@@ -6,8 +6,6 @@
   <title>遊俠接送 - 司機接單與航班管理系統</title>
   <!-- 載入 Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- 載入 Google Identity Services (用於連結 Google 雲端硬碟與試算表) -->
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- 載入 Google Fonts: Noto Sans TC 與 JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -211,6 +209,13 @@
             </div>
             <span id="schedule-day-count" class="px-2.5 py-1 rounded-full bg-cream-pill text-xs font-mono font-bold text-cream-text">0 筆</span>
           </div>
+          <!-- 行程狀態獨立切換膠囊：全部 / 未接 / 已接 / 完成 -->
+          <div class="bg-[#EBE5D9] p-1 rounded-xl flex items-center justify-between text-xs font-bold mb-3 border border-cream-border">
+            <button type="button" onclick="setScheduleStatusFilter('all')" id="sched-tab-all" class="sched-sub-pill flex-1 py-1.5 rounded-lg bg-[#163A63] text-white shadow-2xs transition">全部</button>
+            <button type="button" onclick="setScheduleStatusFilter('pending')" id="sched-tab-pending" class="sched-sub-pill flex-1 py-1.5 rounded-lg text-cream-muted transition">未接 <span id="sched-cnt-pending" class="font-mono">0</span></button>
+            <button type="button" onclick="setScheduleStatusFilter('accepted')" id="sched-tab-accepted" class="sched-sub-pill flex-1 py-1.5 rounded-lg text-cream-muted transition">已接 <span id="sched-cnt-accepted" class="font-mono">0</span></button>
+            <button type="button" onclick="setScheduleStatusFilter('completed')" id="sched-tab-completed" class="sched-sub-pill flex-1 py-1.5 rounded-lg text-cream-muted transition">完成 <span id="sched-cnt-completed" class="font-mono">0</span></button>
+          </div>
           <div id="schedule-timeline" class="space-y-4"></div>
         </div>
       </section>
@@ -252,27 +257,22 @@
           </div>
         </div>
 
-        <!-- Google 雲端硬碟「營收」資料夾 & 週日自動上傳試算表卡片 -->
+        <!-- 複製到 Google 文件（配合 Gemini 排程自動填入試算表） -->
         <div class="bg-gradient-to-br from-[#163A63] to-[#0F2947] text-white rounded-[22px] p-4 border border-white/10 shadow-md space-y-3">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-2.5">
-              <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-xl shrink-0">📊</div>
+              <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-xl shrink-0">📄</div>
               <div>
-                <div class="flex items-center gap-1.5">
-                  <h3 class="text-sm font-black tracking-wide">Google 雲端硬碟「營收」同步</h3>
-                </div>
-                <p id="gdrive-status-text" class="text-[11px] text-white/75 mt-0.5">目標資料夾：我的雲端硬碟 / 營收 (Google 試算表)</p>
+                <h3 class="text-sm font-black tracking-wide">營收明細一鍵複製（給文件排程用）</h3>
+                <p id="gdrive-status-text" class="text-[11px] text-white/75 mt-0.5">整理已完成之「日期 • 現金 / 刷卡」格式，貼入文件即可</p>
               </div>
             </div>
-            <button onclick="openGDriveConfigModal()" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold shrink-0 transition">
-              ⚙️ 設定
-            </button>
           </div>
 
           <div class="bg-white/10 rounded-xl p-3 flex items-center justify-between gap-2">
             <div>
-              <div class="text-xs font-bold text-amber-300">🗓 每星期日自動上傳 Google 試算表</div>
-              <div id="gdrive-last-sync" class="text-[11px] text-white/70 mt-0.5">尚未執行自動同步 • 週日開啟即自動上傳本週營收</div>
+              <div class="text-xs font-bold text-amber-300">🗓 每星期日提醒複製到 Google 文件</div>
+              <div id="gdrive-last-sync" class="text-[11px] text-white/70 mt-0.5">貼上文件後，時間到由 Gemini 排程自動填入試算表</div>
             </div>
             <label class="relative inline-flex items-center cursor-pointer shrink-0">
               <input type="checkbox" id="sunday-auto-upload-toggle" onchange="toggleSundayAutoUpload(this.checked)" class="sr-only peer">
@@ -281,11 +281,11 @@
           </div>
 
           <div class="flex gap-2">
-            <button onclick="uploadRevenueToGoogleDrive(false)" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0B2214] font-black text-xs shadow-sm active:scale-98 transition flex items-center justify-center gap-1.5">
-              <span>☁️ 一鍵上傳雲端「營收」試算表</span>
+            <button onclick="copyRevenueForGoogleDoc()" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0B2214] font-black text-xs shadow-sm active:scale-98 transition flex items-center justify-center gap-1.5">
+              <span>📋 一鍵複製到文件</span>
             </button>
-            <button onclick="downloadRevenueCSV()" class="py-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs active:scale-98 transition" title="下載試算表 CSV 檔案">
-              📥 下載 CSV
+            <button onclick="openGoogleDocsHome()" class="py-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs active:scale-98 transition" title="開啟 Google 文件">
+              📄 開啟文件
             </button>
           </div>
         </div>
@@ -501,33 +501,6 @@
       </div>
     </div>
 
-    <!-- Google 雲端硬碟 Client ID 設定彈窗 -->
-    <div id="gdrive-config-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
-      <div class="w-full max-w-[390px] bg-cream-card rounded-[28px] p-5 shadow-2xl border border-cream-border space-y-3.5">
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-black text-cream-text">☁️ Google 雲端硬碟 API 設定</h3>
-          <button onclick="closeGDriveConfigModal()" class="w-8 h-8 rounded-full bg-cream-pill flex items-center justify-center text-sm font-bold">✕</button>
-        </div>
-        <p class="text-xs text-cream-muted leading-relaxed">
-          系統會自動在您的 Google 雲端硬碟中尋找（或自動建立）名為 <strong class="text-cream-text">「營收」</strong> 的資料夾，並將訂單轉換為 <strong class="text-cream-text">Google 試算表</strong> 格式上傳。
-        </p>
-        <div class="space-y-1.5">
-          <label class="text-[11px] font-bold text-cream-muted block">Google OAuth 2.0 用戶端 ID (Client ID)：</label>
-          <input id="gdrive-client-id-input" type="text" placeholder="貼上 xxxx.apps.googleusercontent.com" class="w-full rounded-xl bg-white border border-cream-border px-3 py-2 text-xs font-mono text-cream-text focus:outline-none focus:border-[#163A63]">
-          <p class="text-[10px] text-cream-muted">※ 若未填寫 Client ID，點擊一鍵上傳時會自動為您匯出 Google 試算表專用 CSV 檔並開啟雲端硬碟「營收」搜尋頁。</p>
-        </div>
-        <div class="space-y-1.5">
-          <label class="text-[11px] font-bold text-cream-muted block">雲端目標資料夾名稱：</label>
-          <input id="gdrive-folder-name-input" type="text" value="營收" class="w-full rounded-xl bg-white border border-cream-border px-3 py-2 text-xs font-bold text-cream-text">
-        </div>
-        <div class="flex gap-2 pt-1">
-          <button onclick="saveGDriveConfig()" class="flex-1 py-2.5 rounded-xl bg-[#163A63] text-white font-black text-xs active:scale-98 transition">
-            儲存設定
-          </button>
-        </div>
-      </div>
-    </div>
-
   </div>
 
   <script>
@@ -536,11 +509,12 @@
     // ==========================================
     const STORAGE_KEY = 'youxia_dispatch_orders_v3';
     const REMINDER_KEY = 'youxia_reminder_prefs_v3';
-    const GDRIVE_KEY = 'youxia_gdrive_prefs_v1';
+    const GDRIVE_KEY = 'youxia_gdrive_prefs_v3';
     const DEFAULT_ORDERS = [];
 
     let orders = [];
     let currentFilter = 'all';
+    let scheduleStatusFilter = 'all';
     let financeSubFilter = 'all';
     let isOnline = true;
     let activeOrderId = null;
@@ -550,8 +524,6 @@
     let selectedCalendarDate = null;
     let reminderPrefs = { leadMinutes: 90, soundEnabled: true, notifiedFlags: {} };
     let gdrivePrefs = {
-      clientId: '',
-      folderName: '營收',
       autoUploadSunday: true,
       lastUploadedWeekKey: '',
       lastSyncDisplay: ''
@@ -2626,14 +2598,22 @@
       displayOrders.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
       if (dayCountEl) dayCountEl.textContent = `${displayOrders.length} 筆`;
 
+      const pendingOrders = displayOrders.filter(o => o.status === 'pending');
+      const acceptedOrders = displayOrders.filter(o => o.status === 'accepted');
+      const completedOrders = displayOrders.filter(o => o.status === 'completed');
+
+      const cntPending = document.getElementById('sched-cnt-pending');
+      const cntAccepted = document.getElementById('sched-cnt-accepted');
+      const cntCompleted = document.getElementById('sched-cnt-completed');
+      if (cntPending) cntPending.textContent = pendingOrders.length;
+      if (cntAccepted) cntAccepted.textContent = acceptedOrders.length;
+      if (cntCompleted) cntCompleted.textContent = completedOrders.length;
+
       const timeline = document.getElementById('schedule-timeline');
       if (timeline) {
         if (displayOrders.length === 0) {
           timeline.innerHTML = `<div class="text-center py-6 text-xs text-cream-muted">此區間目前無排定接送任務</div>`;
         } else {
-          const incompleteOrders = displayOrders.filter(o => o.status !== 'completed');
-          const completedOrders = displayOrders.filter(o => o.status === 'completed');
-
           const renderScheduleCard = (o) => `
             <div onclick="openOrderDetail('${o.id}')" class="flex gap-3 items-start ${o.status === 'completed' ? 'bg-slate-50/90 opacity-90' : 'bg-white'} p-3.5 rounded-2xl border border-cream-border cursor-pointer active:scale-[0.99] transition">
               <div class="w-16 shrink-0 text-center bg-cream-bg rounded-xl py-2 border border-cream-border">
@@ -2644,8 +2624,9 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="px-2 py-0.5 rounded text-[10px] font-bold text-white ${o.type === 'pickup' ? 'bg-brand-navy' : 'bg-brand-green'}">${o.type === 'pickup' ? '接機' : '送機'}</span>
                   ${o.flightNo ? `<span class="font-mono text-xs font-extrabold text-amber-800">✈ ${o.flightNo}</span>` : ''}
-                  ${o.status === 'accepted' ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">已接單</span>` : ''}
-                  ${o.status === 'completed' ? `<span class="text-[10px] font-bold text-slate-500">✓ 已完成</span>` : ''}
+                  ${o.status === 'pending' ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">待接單</span>` : ''}
+                  ${o.status === 'accepted' ? `<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold">已接單</span>` : ''}
+                  ${o.status === 'completed' ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">✓ 已完成</span>` : ''}
                 </div>
                 <div class="text-sm font-black text-cream-text mt-1 truncate">${o.originShort} › ${o.destinationShort}</div>
                 <div class="text-xs text-cream-muted mt-0.5 truncate">乘客：${o.contactName} (${o.passengers}位) • NT$ ${Number(o.price || 0).toLocaleString()}</div>
@@ -2653,31 +2634,57 @@
             </div>
           `;
 
-          timeline.innerHTML = `
-            <div class="space-y-2.5">
-              <div class="flex items-center justify-between px-1">
-                <span class="text-xs font-black text-[#163A63] flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-amber-500"></span>未完成任務 (${incompleteOrders.length})
-                </span>
-              </div>
-              ${incompleteOrders.length > 0
-                ? `<div class="space-y-2.5">${incompleteOrders.map(renderScheduleCard).join('')}</div>`
-                : `<div class="text-center py-3 text-xs text-cream-muted bg-cream-bg/60 rounded-xl">目前無未完成任務</div>`
-              }
-            </div>
+          let sectionsHtml = '';
 
-            <div class="pt-3 border-t border-dashed border-cream-border space-y-2.5">
-              <div class="flex items-center justify-between px-1">
-                <span class="text-xs font-black text-slate-600 flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-emerald-600"></span>已完成任務 (${completedOrders.length})
-                </span>
+          if (scheduleStatusFilter === 'all' || scheduleStatusFilter === 'pending') {
+            sectionsHtml += `
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between px-1">
+                  <span class="text-xs font-black text-amber-800 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>🟠 未接單 (${pendingOrders.length})
+                  </span>
+                </div>
+                ${pendingOrders.length > 0
+                  ? `<div class="space-y-2.5">${pendingOrders.map(renderScheduleCard).join('')}</div>`
+                  : `<div class="text-center py-3 text-xs text-cream-muted bg-cream-bg/60 rounded-xl">目前無未接單任務</div>`
+                }
               </div>
-              ${completedOrders.length > 0
-                ? `<div class="space-y-2.5">${completedOrders.map(renderScheduleCard).join('')}</div>`
-                : `<div class="text-center py-3 text-xs text-cream-muted bg-cream-bg/60 rounded-xl">尚無已完成任務</div>`
-              }
-            </div>
-          `;
+            `;
+          }
+
+          if (scheduleStatusFilter === 'all' || scheduleStatusFilter === 'accepted') {
+            sectionsHtml += `
+              <div class="${scheduleStatusFilter === 'all' ? 'pt-3 border-t border-dashed border-cream-border' : ''} space-y-2.5">
+                <div class="flex items-center justify-between px-1">
+                  <span class="text-xs font-black text-[#163A63] flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-[#163A63]"></span>🔵 已接單 (${acceptedOrders.length})
+                  </span>
+                </div>
+                ${acceptedOrders.length > 0
+                  ? `<div class="space-y-2.5">${acceptedOrders.map(renderScheduleCard).join('')}</div>`
+                  : `<div class="text-center py-3 text-xs text-cream-muted bg-cream-bg/60 rounded-xl">目前無已接單待執行任務</div>`
+                }
+              </div>
+            `;
+          }
+
+          if (scheduleStatusFilter === 'all' || scheduleStatusFilter === 'completed') {
+            sectionsHtml += `
+              <div class="${scheduleStatusFilter === 'all' ? 'pt-3 border-t border-dashed border-cream-border' : ''} space-y-2.5">
+                <div class="flex items-center justify-between px-1">
+                  <span class="text-xs font-black text-brand-green flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-brand-green"></span>🟢 已完成 (${completedOrders.length})
+                  </span>
+                </div>
+                ${completedOrders.length > 0
+                  ? `<div class="space-y-2.5">${completedOrders.map(renderScheduleCard).join('')}</div>`
+                  : `<div class="text-center py-3 text-xs text-cream-muted bg-cream-bg/60 rounded-xl">尚無已完成任務</div>`
+                }
+              </div>
+            `;
+          }
+
+          timeline.innerHTML = sectionsHtml;
         }
       }
 
@@ -2773,21 +2780,76 @@
       renderScheduleAndFinance();
     }
 
+    function setScheduleStatusFilter(statusKey) {
+      scheduleStatusFilter = statusKey;
+      document.querySelectorAll('.sched-sub-pill').forEach(btn => {
+        btn.classList.remove('bg-[#163A63]', 'text-white', 'shadow-2xs');
+        btn.classList.add('text-cream-muted');
+      });
+      const activeBtn = document.getElementById(`sched-tab-${statusKey}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-[#163A63]', 'text-white', 'shadow-2xs');
+        activeBtn.classList.remove('text-cream-muted');
+      }
+      renderScheduleAndFinance();
+    }
+
     // ==========================================
-    // 10. Google 雲端硬碟「營收」資料夾 & 週日自動上傳 Google 試算表
+    // 10. 一鍵複製營收明細到 Google 文件（配合 Gemini 排程自動填入試算表）
     // ==========================================
+    function getCashAndCardCompletedOrders() {
+      return orders
+        .filter(o => o.status === 'completed' && (o.paymentMethod === 'cash' || o.paymentMethod === 'card'))
+        .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+    }
+
+    function formatSheetDateLabel(dateStr) {
+      const parts = (dateStr || '').split('-');
+      if (parts.length < 3) return dateStr;
+      return `${parseInt(parts[1], 10)}月${parseInt(parts[2], 10)}日`;
+    }
+
+    function buildGoogleDocRevenueText(targetOrders) {
+      // 產生清晰易讀、Gemini 排程可直接無誤解析填入「日期 / 現金 / 刷卡」的純文字格式
+      const lines = targetOrders.map(o => {
+        const dLabel = formatSheetDateLabel(o.date);
+        const payLabel = o.paymentMethod === 'cash' ? '現金' : '刷卡';
+        const amount = Number(o.price || 0);
+        return `${dLabel} ${payLabel} ${amount}`;
+      });
+      return lines.join('\n');
+    }
+
+    function copyRevenueForGoogleDoc() {
+      const targetOrders = getCashAndCardCompletedOrders();
+      if (targetOrders.length === 0) {
+        showBanner('尚無現金或刷卡已完成訂單', '請先將訂單完成並選擇「現金」或「刷卡」收款。', false);
+        return;
+      }
+
+      const docText = buildGoogleDocRevenueText(targetOrders);
+      const todayStr = formatDateISO(new Date());
+      const nowTime = `${todayStr} ${formatTime24H(`${new Date().getHours()}:${new Date().getMinutes()}`)}`;
+      gdrivePrefs.lastSyncDisplay = `${nowTime} (已複製 ${targetOrders.length} 筆)`;
+      gdrivePrefs.lastUploadedWeekKey = todayStr;
+      saveGDrivePrefs();
+      updateGDriveUIState();
+
+      copyText(docText, `已複製 ${targetOrders.length} 筆「日期＋現金/刷卡」明細，請直接貼上您的 Google 文件！`);
+    }
+
+    function openGoogleDocsHome() {
+      window.open('https://docs.google.com/document/u/0/', '_blank', 'noopener,noreferrer');
+    }
+
     function updateGDriveUIState() {
       const toggle = document.getElementById('sunday-auto-upload-toggle');
-      const statusText = document.getElementById('gdrive-status-text');
       const lastSyncEl = document.getElementById('gdrive-last-sync');
       if (toggle) toggle.checked = !!gdrivePrefs.autoUploadSunday;
-      if (statusText) {
-        statusText.textContent = `目標資料夾：我的雲端硬碟 / ${gdrivePrefs.folderName || '營收'} (Google 試算表)`;
-      }
       if (lastSyncEl) {
         lastSyncEl.textContent = gdrivePrefs.lastSyncDisplay
-          ? `上次同步：${gdrivePrefs.lastSyncDisplay}`
-          : (gdrivePrefs.autoUploadSunday ? '已開啟每週日自動上傳排程' : '已關閉自動上傳排程');
+          ? `上次複製：${gdrivePrefs.lastSyncDisplay}`
+          : (gdrivePrefs.autoUploadSunday ? '每週日提醒複製，貼入文件後等排程自動填入' : '已關閉週日提醒');
       }
     }
 
@@ -2796,209 +2858,21 @@
       saveGDrivePrefs();
       updateGDriveUIState();
       showBanner(
-        enabled ? '🗓 已開啟週日自動上傳' : '已暫停週日自動上傳',
-        enabled ? `每逢星期日開啟系統將自動上傳營收至雲端「${gdrivePrefs.folderName || '營收'}」試算表。` : '您仍可隨時點擊一鍵上傳按鈕手動同步。',
+        enabled ? '🗓 已開啟週日複製提醒' : '已關閉週日複製提醒',
+        enabled ? '每逢星期日將提醒您一鍵複製本週現金/刷卡明細貼到文件。' : '您仍可隨時點擊「一鍵複製到文件」使用。',
         false
       );
       if (enabled) checkSundayAutoUpload();
     }
 
-    function openGDriveConfigModal() {
-      document.getElementById('gdrive-client-id-input').value = gdrivePrefs.clientId || '';
-      document.getElementById('gdrive-folder-name-input').value = gdrivePrefs.folderName || '營收';
-      document.getElementById('gdrive-config-modal').classList.remove('hidden');
-    }
-
-    function closeGDriveConfigModal() {
-      document.getElementById('gdrive-config-modal').classList.add('hidden');
-    }
-
-    function saveGDriveConfig() {
-      gdrivePrefs.clientId = document.getElementById('gdrive-client-id-input').value.trim();
-      gdrivePrefs.folderName = document.getElementById('gdrive-folder-name-input').value.trim() || '營收';
-      saveGDrivePrefs();
-      updateGDriveUIState();
-      closeGDriveConfigModal();
-      showBanner('✓ 雲端硬碟設定已儲存', `目標資料夾：「${gdrivePrefs.folderName}」`, false);
-    }
-
-    function buildRevenueCSVContent() {
-      const payNames = { cash: '現金', card: '刷卡', transfer: '匯款' };
-      const headers = ['訂單編號', '日期', '時間', '類型', '航班編號', '上車地點', '下車目的地', '乘客姓名', '聯絡電話', '人數', '行李', '車資(NT$)', '訂單狀態', '收款方式'];
-      const sorted = [...orders].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
-      const rows = sorted.map(o => [
-        o.orderNo,
-        o.date,
-        formatTime24H(o.time),
-        o.type === 'pickup' ? '接機' : '送機',
-        o.flightNo || '',
-        `"${(o.origin || '').replace(/"/g, '""')}"`,
-        `"${(o.destinations || []).map(d => d.address).join(' / ').replace(/"/g, '""')}"`,
-        `"${(o.contactName || '').replace(/"/g, '""')}"`,
-        o.contactPhone || '',
-        o.passengers || 1,
-        `"${(o.luggage || '').replace(/"/g, '""')}"`,
-        Number(o.price || 0),
-        o.status === 'completed' ? '已完成' : '未完成',
-        o.paymentMethod ? payNames[o.paymentMethod] : '未收款'
-      ].join(','));
-
-      const completedSum = orders.filter(o => o.status === 'completed').reduce((s, o) => s + Number(o.price || 0), 0);
-      const pendingSum = orders.filter(o => o.status !== 'completed').reduce((s, o) => s + Number(o.price || 0), 0);
-      rows.push('');
-      rows.push(`"已完成入帳合計",,,,,,,,,,,${completedSum}`);
-      rows.push(`"未完成待結合計",,,,,,,,,,,${pendingSum}`);
-      rows.push(`"全部預估總營收",,,,,,,,,,,${completedSum + pendingSum}`);
-
-      return '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
-    }
-
-    function downloadRevenueCSV() {
-      const csv = buildRevenueCSVContent();
-      const todayStr = formatDateISO(new Date());
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `遊俠接送_營收報表_${todayStr}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showBanner('📥 營收試算表已下載', `已匯出「遊俠接送_營收報表_${todayStr}.csv」，可直接匯入 Google 試算表。`, false);
-    }
-
-    async function ensureDriveRevenueFolder(token, folderName) {
-      const q = encodeURIComponent(`name='${folderName}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
-      const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      const searchData = await searchRes.json();
-      if (searchData.files && searchData.files.length > 0) {
-        return searchData.files[0].id;
-      }
-      const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          name: folderName,
-          mimeType: 'application/vnd.google-apps.folder'
-        })
-      });
-      const created = await createRes.json();
-      return created.id;
-    }
-
-    async function performGoogleSheetUpload(token) {
-      const folderName = gdrivePrefs.folderName || '營收';
-      const folderId = await ensureDriveRevenueFolder(token, folderName);
-      const csvContent = buildRevenueCSVContent();
-      const todayStr = formatDateISO(new Date());
-      const sheetName = `遊俠接送_週結營收試算表_${todayStr}`;
-
-      const metadata = {
-        name: sheetName,
-        mimeType: 'application/vnd.google-apps.spreadsheet',
-        parents: [folderId]
-      };
-
-      const boundary = '-------youxia_gdrive_boundary_2026';
-      const multipartBody =
-        `--${boundary}\r\n` +
-        `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
-        `${JSON.stringify(metadata)}\r\n` +
-        `--${boundary}\r\n` +
-        `Content-Type: text/csv; charset=UTF-8\r\n\r\n` +
-        `${csvContent}\r\n` +
-        `--${boundary}--`;
-
-      const uploadRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': `multipart/related; boundary=${boundary}`
-        },
-        body: multipartBody
-      });
-
-      if (!uploadRes.ok) {
-        throw new Error('Google Drive Upload Failed');
-      }
-
-      const fileInfo = await uploadRes.json();
-      const nowTime = `${todayStr} ${formatTime24H(`${new Date().getHours()}:${new Date().getMinutes()}`)}`;
-      gdrivePrefs.lastSyncDisplay = `${nowTime} (${sheetName})`;
-      gdrivePrefs.lastUploadedWeekKey = todayStr;
-      saveGDrivePrefs();
-      updateGDriveUIState();
-
-      showBanner('☁️ 已上傳至 Google 試算表！', `已存入雲端硬碟「${folderName}」資料夾：${sheetName}`, true);
-      if (fileInfo.webViewLink) {
-        window.open(fileInfo.webViewLink, '_blank', 'noopener,noreferrer');
-      }
-    }
-
-    function uploadRevenueToGoogleDrive(isAutoSundayTrigger = false) {
-      if (orders.length === 0) {
-        if (!isAutoSundayTrigger) {
-          showBanner('目前無營收訂單資料', '請先匯入訂單後再執行雲端試算表上傳。', false);
-        }
-        return;
-      }
-
-      if (!gdrivePrefs.clientId) {
-        if (isAutoSundayTrigger) {
-          showBanner('🗓 今日為星期日營收結算日', '請點擊「帳務」分頁一鍵匯出或連結 Google 雲端硬碟「營收」資料夾。', true);
-          return;
-        }
-        downloadRevenueCSV();
-        const folderQuery = encodeURIComponent(gdrivePrefs.folderName || '營收');
-        window.open(`https://drive.google.com/drive/search?q=${folderQuery}`, '_blank', 'noopener,noreferrer');
-        showBanner(
-          '☁️ 已下載試算表並開啟雲端「營收」資料夾',
-          '若需免手動全自動直傳 Google 試算表，請點「⚙️ 設定」填入 Google Client ID。',
-          true
-        );
-        return;
-      }
-
-      if (googleAccessToken) {
-        performGoogleSheetUpload(googleAccessToken).catch(() => {
-          googleAccessToken = null;
-          uploadRevenueToGoogleDrive(isAutoSundayTrigger);
-        });
-        return;
-      }
-
-      if (window.google && google.accounts && google.accounts.oauth2) {
-        const tokenClient = google.accounts.oauth2.initTokenClient({
-          client_id: gdrivePrefs.clientId,
-          scope: 'https://www.googleapis.com/auth/drive.file',
-          callback: (resp) => {
-            if (resp && resp.access_token) {
-              googleAccessToken = resp.access_token;
-              performGoogleSheetUpload(googleAccessToken).catch(() => {
-                showBanner('⚠️ 上傳失敗', '請確認 Google Client ID 權限已開啟 Drive API。', false);
-              });
-            }
-          }
-        });
-        tokenClient.requestAccessToken({ prompt: isAutoSundayTrigger ? '' : 'consent' });
-      } else {
-        downloadRevenueCSV();
-      }
-    }
-
     function checkSundayAutoUpload() {
       if (!gdrivePrefs.autoUploadSunday) return;
       const now = new Date();
-      // 星期日 (getDay() === 0)
       if (now.getDay() === 0) {
         const todayKey = formatDateISO(now);
         if (gdrivePrefs.lastUploadedWeekKey !== todayKey) {
           setTimeout(() => {
-            uploadRevenueToGoogleDrive(true);
+            showBanner('🗓 今日為星期日營收結算日', '請至「帳務」分頁點擊「一鍵複製到文件」貼上，等排程自動填入試算表！', true);
           }, 1500);
         }
       }
