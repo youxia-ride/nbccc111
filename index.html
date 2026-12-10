@@ -1,0 +1,3119 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>遊俠接送 - 司機接單與航班管理系統</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Identity Services (用於連結 Google 雲端硬碟與試算表) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <!-- 載入 Google Fonts: Noto Sans TC 與 JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            cream: {
+              bg: '#F4EFE6',
+              card: '#FAF8F5',
+              pill: '#EAE3D5',
+              border: '#E5DEC9',
+              text: '#1E1B16',
+              muted: '#7A7265',
+            },
+            brand: {
+              navy: '#163A63',
+              green: '#16803D',
+              line: '#06C755',
+              pink: '#C81E78',
+              bluebtn: '#18508C'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #DCD6CB;
+      font-family: 'Noto Sans TC', sans-serif;
+      color: #1E1B16;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .slide-track {
+      background: linear-gradient(90deg, #E8EEF5 0%, #DCE6F2 100%);
+      box-shadow: inset 0 1px 3px rgba(22, 58, 99, 0.12);
+    }
+    .complete-track {
+      background: linear-gradient(90deg, #E6F6EC 0%, #D1F0DC 100%);
+      box-shadow: inset 0 1px 3px rgba(22, 128, 61, 0.14);
+    }
+    .bottom-nav-shadow {
+      box-shadow: 0 -4px 20px rgba(30, 27, 22, 0.06);
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      70% { transform: scale(1.25); opacity: 0; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+    .animate-pulse-ring::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background-color: #06C755;
+      z-index: -1;
+      animation: pulse-ring 2s infinite;
+    }
+    @keyframes shake-horizontal {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake-horizontal 0.35s ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:py-4">
+
+  <!-- 手機外框容器 -->
+  <div id="app-shell" class="w-full max-w-[440px] min-h-screen sm:min-h-[860px] sm:max-h-[900px] bg-cream-bg sm:rounded-[38px] sm:shadow-2xl sm:border-[6px] sm:border-[#2A2621] relative flex flex-col overflow-hidden">
+
+    <!-- 頂部通知推播橫幅 -->
+    <div id="notification-banner" class="hidden absolute top-3 left-3 right-3 z-50 bg-[#163A63] text-white p-3.5 rounded-2xl shadow-xl border border-white/15 transition-all duration-300">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl bg-amber-400 text-[#1E1B16] flex items-center justify-center shrink-0 font-black text-lg">✈</div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <span id="banner-title" class="text-xs font-bold tracking-wide text-amber-300">航班動態提醒</span>
+            <button onclick="hideBanner()" class="text-white/70 hover:text-white text-xs px-1.5 py-0.5">✕</button>
+          </div>
+          <p id="banner-body" class="text-sm font-bold mt-0.5 leading-snug"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 主畫面可捲動內容區 -->
+    <main id="main-scroll" class="flex-1 overflow-y-auto no-scrollbar pb-28">
+
+      <!-- 頁首問候語、即時天氣與品牌標籤 -->
+      <header class="px-5 pt-6 pb-3 flex items-start justify-between">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 id="dynamic-greeting" class="text-[28px] font-black tracking-tight text-cream-text leading-tight">早安，智俊</h1>
+            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-cream-pill text-cream-muted border border-cream-border">遊俠接送</span>
+          </div>
+          <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+            <span id="weather-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/80 border border-cream-border text-xs font-bold text-[#163A63] shadow-2xs">
+              <span id="weather-icon">⛅</span>
+              <span id="weather-city">桃園機場周邊</span>
+              <span class="text-cream-muted">•</span>
+              <span id="weather-temp" class="font-mono">載入氣象中...</span>
+            </span>
+          </div>
+          <p id="greeting-subtext" class="text-[13px] font-medium text-cream-muted mt-1">塞車難免，深呼吸別急</p>
+        </div>
+        <!-- 航班鬧鐘狀態按鈕 -->
+        <button onclick="openReminderModal()" class="relative mt-1 p-2.5 rounded-2xl bg-cream-card border border-cream-border shadow-xs active:scale-95 transition" title="航班提醒設定">
+          <svg class="w-5 h-5 text-cream-text" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+          </svg>
+          <span id="alarm-active-dot" class="absolute top-2 right-2 w-2 h-2 rounded-full bg-emerald-500"></span>
+        </button>
+      </header>
+
+      <!-- 分頁 1：接單大廳 -->
+      <section id="tab-orders" class="px-4 space-y-3.5">
+
+        <!-- 頂部篩選膠囊列 -->
+        <div class="bg-[#EBE5D9] p-1 rounded-2xl flex items-center justify-between text-[13px] font-bold overflow-x-auto no-scrollbar border border-cream-border">
+          <button onclick="setFilter('all')" id="filter-all" class="filter-pill px-3 py-2 rounded-xl whitespace-nowrap transition bg-[#163A63] text-white shadow-xs">
+            全部 <span id="count-all" class="font-mono text-xs ml-0.5">0</span>
+          </button>
+          <button onclick="setFilter('pickup')" id="filter-pickup" class="filter-pill px-3 py-2 rounded-xl whitespace-nowrap transition text-cream-muted hover:text-cream-text">
+            接機 <span id="count-pickup" class="font-mono text-xs ml-0.5">0</span>
+          </button>
+          <button onclick="setFilter('dropoff')" id="filter-dropoff" class="filter-pill px-3 py-2 rounded-xl whitespace-nowrap transition text-cream-muted hover:text-cream-text">
+            送機 <span id="count-dropoff" class="font-mono text-xs ml-0.5">0</span>
+          </button>
+          <button onclick="setFilter('accepted')" id="filter-accepted" class="filter-pill px-3 py-2 rounded-xl whitespace-nowrap transition text-cream-muted hover:text-cream-text">
+            已接單 <span id="count-accepted" class="font-mono text-xs ml-0.5">0</span>
+          </button>
+          <button onclick="setFilter('completed')" id="filter-completed" class="filter-pill px-3 py-2 rounded-xl whitespace-nowrap transition text-cream-muted hover:text-cream-text">
+            已完成 <span id="count-completed" class="font-mono text-xs ml-0.5">0</span>
+          </button>
+        </div>
+
+        <!-- 重點航班降落資訊與即時提醒卡片（自動抓取行程中當日最早航班） -->
+        <div id="flight-tracker-card" class="bg-gradient-to-br from-[#163A63] to-[#0E2744] text-white rounded-[22px] p-4 shadow-md border border-white/10">
+          <!-- 由 JS 動態渲染 -->
+        </div>
+
+        <!-- 訂單卡片清單容器 -->
+        <div id="orders-list" class="space-y-3.5 pb-4">
+          <!-- 由 JS 動態渲染卡片 -->
+        </div>
+      </section>
+
+      <!-- 分頁 2：整月份互動行事曆與行程表 -->
+      <section id="tab-schedule" class="hidden px-4 space-y-4">
+        <div class="bg-cream-card rounded-[22px] p-4 border border-cream-border shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <button onclick="changeCalendarMonth(-1)" class="w-8 h-8 rounded-xl bg-cream-pill flex items-center justify-center font-black text-cream-text active:scale-95 transition">‹</button>
+              <h2 id="calendar-month-title" class="text-base font-black text-cream-text font-mono tracking-tight">2026 年 12 月</h2>
+              <button onclick="changeCalendarMonth(1)" class="w-8 h-8 rounded-xl bg-cream-pill flex items-center justify-center font-black text-cream-text active:scale-95 transition">›</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="jumpToTodayCalendar()" class="px-2.5 py-1 rounded-xl bg-cream-pill text-cream-text text-xs font-bold active:scale-95 transition">今天</button>
+              <button onclick="exportAllICS()" class="px-2.5 py-1 rounded-xl bg-[#163A63] text-white text-xs font-bold active:scale-95 transition">匯出 .ics</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-7 text-center text-[11px] font-bold text-cream-muted mb-1.5">
+            <div class="text-red-500">日</div>
+            <div>一</div>
+            <div>二</div>
+            <div>三</div>
+            <div>四</div>
+            <div>五</div>
+            <div class="text-emerald-700">六</div>
+          </div>
+
+          <div id="calendar-grid" class="grid grid-cols-7 gap-1"></div>
+
+          <div class="mt-3 pt-2.5 border-t border-cream-border flex items-center justify-between text-[11px] text-cream-muted">
+            <div class="flex items-center gap-3">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-brand-navy inline-block"></span>接機</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-brand-green inline-block"></span>送機</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-400 inline-block"></span>已完成</span>
+            </div>
+            <button onclick="clearCalendarDateFilter()" id="cal-show-all-btn" class="text-[#163A63] font-bold underline hidden">顯示整月全部</button>
+          </div>
+        </div>
+
+        <div class="bg-cream-card rounded-[22px] p-4 border border-cream-border shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 id="schedule-list-title" class="text-base font-black text-cream-text">整月任務列表</h3>
+              <p id="schedule-list-subtitle" class="text-xs text-cream-muted mt-0.5">點擊行事曆日期可篩選當日行程</p>
+            </div>
+            <span id="schedule-day-count" class="px-2.5 py-1 rounded-full bg-cream-pill text-xs font-mono font-bold text-cream-text">0 筆</span>
+          </div>
+          <div id="schedule-timeline" class="space-y-4"></div>
+        </div>
+      </section>
+
+      <!-- 分頁 3：帳務統計與 Google 雲端硬碟營收同步 -->
+      <section id="tab-finance" class="hidden px-4 space-y-3.5">
+        <div class="bg-cream-card rounded-[22px] p-5 border border-cream-border shadow-xs">
+          <span class="text-xs font-bold text-cream-muted">本月預估總車資</span>
+          <div class="flex items-baseline gap-1 mt-1">
+            <span class="text-base font-bold text-cream-text">NT$</span>
+            <span id="finance-total" class="text-4xl font-mono font-extrabold text-cream-text">0</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 mt-4">
+            <div class="bg-cream-bg p-3 rounded-2xl border border-cream-border">
+              <div class="text-xs text-cream-muted font-bold">已完成入帳</div>
+              <div id="finance-completed" class="text-lg font-mono font-extrabold text-brand-green mt-0.5">NT$ 0</div>
+            </div>
+            <div class="bg-cream-bg p-3 rounded-2xl border border-cream-border">
+              <div class="text-xs text-cream-muted font-bold">待執行 / 未結</div>
+              <div id="finance-pending" class="text-lg font-mono font-extrabold text-brand-navy mt-0.5">NT$ 0</div>
+            </div>
+          </div>
+          <div class="mt-3 pt-3 border-t border-cream-border">
+            <div class="text-[11px] font-bold text-cream-muted mb-2">已結案收款方式統計</div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2">
+                <div class="text-[11px] font-bold text-emerald-800">💵 現金</div>
+                <div id="finance-cash" class="text-xs font-mono font-extrabold text-emerald-900 mt-0.5">NT$ 0</div>
+              </div>
+              <div class="bg-blue-50 border border-blue-200 rounded-xl p-2">
+                <div class="text-[11px] font-bold text-blue-800">💳 刷卡</div>
+                <div id="finance-card" class="text-xs font-mono font-extrabold text-blue-900 mt-0.5">NT$ 0</div>
+              </div>
+              <div class="bg-amber-50 border border-amber-200 rounded-xl p-2">
+                <div class="text-[11px] font-bold text-amber-800">🏦 匯款</div>
+                <div id="finance-transfer" class="text-xs font-mono font-extrabold text-amber-900 mt-0.5">NT$ 0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Google 雲端硬碟「營收」資料夾 & 週日自動上傳試算表卡片 -->
+        <div class="bg-gradient-to-br from-[#163A63] to-[#0F2947] text-white rounded-[22px] p-4 border border-white/10 shadow-md space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-xl shrink-0">📊</div>
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <h3 class="text-sm font-black tracking-wide">Google 雲端硬碟「營收」同步</h3>
+                </div>
+                <p id="gdrive-status-text" class="text-[11px] text-white/75 mt-0.5">目標資料夾：我的雲端硬碟 / 營收 (Google 試算表)</p>
+              </div>
+            </div>
+            <button onclick="openGDriveConfigModal()" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold shrink-0 transition">
+              ⚙️ 設定
+            </button>
+          </div>
+
+          <div class="bg-white/10 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-amber-300">🗓 每星期日自動上傳 Google 試算表</div>
+              <div id="gdrive-last-sync" class="text-[11px] text-white/70 mt-0.5">尚未執行自動同步 • 週日開啟即自動上傳本週營收</div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input type="checkbox" id="sunday-auto-upload-toggle" onchange="toggleSundayAutoUpload(this.checked)" class="sr-only peer">
+              <div class="w-11 h-6 bg-white/25 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-400"></div>
+            </label>
+          </div>
+
+          <div class="flex gap-2">
+            <button onclick="uploadRevenueToGoogleDrive(false)" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#0B2214] font-black text-xs shadow-sm active:scale-98 transition flex items-center justify-center gap-1.5">
+              <span>☁️ 一鍵上傳雲端「營收」試算表</span>
+            </button>
+            <button onclick="downloadRevenueCSV()" class="py-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs active:scale-98 transition" title="下載試算表 CSV 檔案">
+              📥 下載 CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- 後台帳務：未完成 與 已完成 分開顯示 -->
+        <div class="flex items-center justify-between bg-[#EBE5D9] p-1 rounded-xl border border-cream-border text-xs font-bold">
+          <button onclick="setFinanceSubFilter('all')" id="fin-tab-all" class="fin-sub-pill flex-1 py-1.5 rounded-lg bg-[#163A63] text-white shadow-2xs transition">全部帳務</button>
+          <button onclick="setFinanceSubFilter('pending')" id="fin-tab-pending" class="fin-sub-pill flex-1 py-1.5 rounded-lg text-cream-muted transition">未完成 / 待結</button>
+          <button onclick="setFinanceSubFilter('completed')" id="fin-tab-completed" class="fin-sub-pill flex-1 py-1.5 rounded-lg text-cream-muted transition">已完成入帳</button>
+        </div>
+
+        <div id="finance-list" class="space-y-4"></div>
+      </section>
+
+      <!-- 分頁 4：個人與設定 -->
+      <section id="tab-profile" class="hidden px-4 space-y-3.5">
+        <div class="bg-cream-card rounded-[22px] p-5 border border-cream-border shadow-xs space-y-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-2xl bg-[#163A63] text-white flex items-center justify-center text-xl font-black">智俊</div>
+            <div>
+              <h3 class="text-lg font-black text-cream-text">遊俠接送 • 特約車隊</h3>
+              <p class="text-xs text-cream-muted mt-0.5">車型：九座商務車 • 桃園機場 / 新竹專線</p>
+            </div>
+          </div>
+          <div class="border-t border-cream-border pt-3 space-y-2.5 text-sm">
+            <div class="flex justify-between items-center py-1">
+              <span class="font-bold text-cream-muted">接單狀態</span>
+              <button onclick="toggleOnlineStatus()" id="profile-status-btn" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">● 聽單中</button>
+            </div>
+            <div class="flex justify-between items-center py-1">
+              <span class="font-bold text-cream-muted">航班落地前提醒</span>
+              <button onclick="openReminderModal()" class="text-xs font-bold text-[#163A63] underline">設定提前時間</button>
+            </div>
+            <div class="pt-2">
+              <button onclick="resetDemoData()" class="w-full py-2.5 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-bold active:scale-98 transition">
+                清空所有訂單資料
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 懸浮狀態與開啟 LINE 操作列 -->
+    <div class="absolute bottom-[74px] left-0 right-0 px-3.5 pointer-events-none z-20 flex flex-col gap-1.5">
+      <div class="flex items-center justify-between">
+        <button onclick="openLineApp()" class="pointer-events-auto flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-brand-line text-white shadow-md text-xs font-black active:scale-95 transition">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+            <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
+          </svg>
+          <span>開啟 LINE</span>
+        </button>
+
+        <button onclick="toggleOnlineStatus()" id="floating-status-pill" class="pointer-events-auto flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#EAE3D5]/95 backdrop-blur-md border border-cream-border shadow-md text-xs font-bold text-cream-text active:scale-95 transition">
+          <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span id="status-label">上線中</span>
+        </button>
+      </div>
+
+      <div id="status-ticker" class="bg-[#F4EFE6]/95 backdrop-blur-xs border border-cream-border/80 rounded-full px-3 py-1 text-[11px] font-medium text-cream-muted flex items-center justify-center gap-2 shadow-2xs">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+        <span id="ticker-text">已上線接單 • 航班動態即時同步中</span>
+      </div>
+    </div>
+
+    <!-- 底部導覽列 -->
+    <nav class="h-[72px] bg-white border-t border-cream-border bottom-nav-shadow px-2 flex items-center justify-around relative z-30 shrink-0">
+      <button onclick="switchTab('orders')" id="nav-orders" class="nav-btn flex flex-col items-center justify-center w-14 py-1 text-[#163A63] font-bold">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+        </svg>
+        <span class="text-[11px] mt-0.5">接單</span>
+        <span class="nav-dot w-1 h-1 rounded-full bg-[#163A63] mt-0.5"></span>
+      </button>
+
+      <button onclick="switchTab('schedule')" id="nav-schedule" class="nav-btn flex flex-col items-center justify-center w-14 py-1 text-cream-muted font-medium">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+        </svg>
+        <span class="text-[11px] mt-0.5">行程</span>
+        <span class="nav-dot w-1 h-1 rounded-full bg-transparent mt-0.5"></span>
+      </button>
+
+      <div class="relative -top-3">
+        <button onclick="openImportModal()" class="relative animate-pulse-ring w-[62px] h-[62px] rounded-full bg-brand-line text-white shadow-xl border-4 border-white flex flex-col items-center justify-center active:scale-95 transition">
+          <span class="text-[13px] font-black leading-none tracking-tight">LINE</span>
+          <span class="text-[10px] font-bold leading-tight mt-0.5">派單匯入</span>
+        </button>
+      </div>
+
+      <button onclick="switchTab('finance')" id="nav-finance" class="nav-btn flex flex-col items-center justify-center w-14 py-1 text-cream-muted font-medium">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+        </svg>
+        <span class="text-[11px] mt-0.5">帳務</span>
+        <span class="nav-dot w-1 h-1 rounded-full bg-transparent mt-0.5"></span>
+      </button>
+
+      <button onclick="switchTab('profile')" id="nav-profile" class="nav-btn flex flex-col items-center justify-center w-14 py-1 text-cream-muted font-medium">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+        </svg>
+        <span class="text-[11px] mt-0.5">個人</span>
+        <span class="nav-dot w-1 h-1 rounded-full bg-transparent mt-0.5"></span>
+      </button>
+    </nav>
+
+    <!-- 訂單詳情底部抽屜 -->
+    <div id="order-detail-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[1px]">
+      <div class="w-full max-w-[440px] bg-cream-card rounded-t-[32px] sm:rounded-[32px] max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-[slideUp_0.22s_ease-out]">
+        <div class="pt-3 pb-1 flex justify-center shrink-0">
+          <div class="w-10 h-1.5 rounded-full bg-[#D8D0C1]"></div>
+        </div>
+        <div id="detail-modal-body" class="flex-1 overflow-y-auto no-scrollbar px-5 pb-4">
+          <!-- 由 JS 動態填入詳情 -->
+        </div>
+        <div id="detail-modal-footer" class="p-4 pt-2 bg-cream-card border-t border-cream-border shrink-0">
+          <!-- 滑動接單 / 必選付款方式+完成任務 / 長按刪單 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 訂車單匯入彈窗（支援多筆批次貼上與編輯） -->
+    <div id="import-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-[1px]">
+      <div class="w-full max-w-[440px] bg-cream-card rounded-t-[32px] sm:rounded-[32px] max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+        <div class="p-5 pb-3 flex items-center justify-between border-b border-cream-border shrink-0">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-brand-line text-white flex items-center justify-center font-black text-sm">LINE</div>
+            <div>
+              <h3 class="text-base font-black text-cream-text">遊俠接送 • 訂車單匯入</h3>
+              <p class="text-[11px] text-cream-muted">支援單筆或多筆訂車單一次貼上，自動拆解與個別微調</p>
+            </div>
+          </div>
+          <button onclick="closeImportModal()" class="w-9 h-9 rounded-full bg-cream-pill flex items-center justify-center text-cream-text font-bold">✕</button>
+        </div>
+
+        <div class="p-5 space-y-3 overflow-y-auto no-scrollbar flex-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-cream-muted">貼上訂車單訊息 (支援多筆一次貼入)：</span>
+            <button onclick="clearImportText()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-cream-pill text-cream-muted hover:text-cream-text transition">清空</button>
+          </div>
+
+          <textarea id="import-textarea" rows="6" class="w-full rounded-2xl bg-white border border-cream-border p-3 text-xs font-medium text-cream-text focus:outline-none focus:border-[#163A63] leading-relaxed" placeholder="請貼上單筆或多筆「遊俠接送-乘客訂車單」LINE 訊息..."></textarea>
+
+          <div id="import-preview-box" class="hidden bg-emerald-50/90 border border-emerald-200 rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span id="import-count-badge" class="text-xs font-black text-emerald-900">✓ 已辨識 1 筆訂單 (可逐筆修改欄位)：</span>
+            </div>
+            <div id="import-preview-list" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <div class="p-4 bg-cream-card border-t border-cream-border flex gap-2.5 shrink-0">
+          <button onclick="previewParsedOrder()" class="flex-1 py-3 rounded-2xl bg-cream-pill text-cream-text font-bold text-xs active:scale-98 transition">
+            預覽 / 解析多筆
+          </button>
+          <button id="confirm-import-btn" onclick="confirmImportOrder()" class="flex-1 py-3 rounded-2xl bg-brand-line text-white font-black text-xs shadow-md active:scale-98 transition">
+            確認匯入並建立訂單
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 航班降落提醒設定彈窗 -->
+    <div id="reminder-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+      <div class="w-full max-w-[390px] bg-cream-card rounded-[28px] p-5 shadow-2xl border border-cream-border space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-black text-cream-text">✈ 當日航班降落提醒設定</h3>
+          <button onclick="closeReminderModal()" class="w-8 h-8 rounded-full bg-cream-pill flex items-center justify-center text-sm font-bold">✕</button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-cream-border space-y-2 text-xs">
+          <div class="flex justify-between">
+            <span class="text-cream-muted">監控目標航班</span>
+            <span id="modal-target-flight" class="font-mono font-bold text-[#163A63]">尚無航班</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-cream-muted">表定落地台灣時間</span>
+            <span id="modal-target-time" class="font-mono font-bold">--</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-cream-muted">上車航廈</span>
+            <span id="modal-target-origin" class="font-bold">--</span>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label class="text-xs font-bold text-cream-muted block">出發前往機場前提醒時機：</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="setReminderLead(60)" id="lead-60" class="lead-btn py-2.5 rounded-xl text-xs font-bold border border-cream-border bg-white text-cream-text">落地前 60 分</button>
+            <button onclick="setReminderLead(90)" id="lead-90" class="lead-btn py-2.5 rounded-xl text-xs font-bold border border-[#163A63] bg-[#163A63] text-white">落地前 90 分</button>
+            <button onclick="setReminderLead(120)" id="lead-120" class="lead-btn py-2.5 rounded-xl text-xs font-bold border border-cream-border bg-white text-cream-text">落地前 2 小時</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between bg-white p-3 rounded-2xl border border-cream-border">
+          <div>
+            <div class="text-xs font-bold text-cream-text">航班提前 / 延誤自動音效提醒</div>
+            <div class="text-[11px] text-cream-muted">當班機提早落地時立即響鈴通知</div>
+          </div>
+          <input type="checkbox" id="sound-alert-toggle" checked class="w-5 h-5 accent-[#163A63] rounded">
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button onclick="triggerManualReminder()" class="flex-1 py-3 rounded-2xl bg-amber-400 text-[#1E1B16] font-black text-xs active:scale-98 transition">
+            🔔 立即測試提醒
+          </button>
+          <button onclick="closeReminderModal()" class="flex-1 py-3 rounded-2xl bg-[#163A63] text-white font-bold text-xs active:scale-98 transition">
+            完成設定
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Google 雲端硬碟 Client ID 設定彈窗 -->
+    <div id="gdrive-config-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+      <div class="w-full max-w-[390px] bg-cream-card rounded-[28px] p-5 shadow-2xl border border-cream-border space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-black text-cream-text">☁️ Google 雲端硬碟 API 設定</h3>
+          <button onclick="closeGDriveConfigModal()" class="w-8 h-8 rounded-full bg-cream-pill flex items-center justify-center text-sm font-bold">✕</button>
+        </div>
+        <p class="text-xs text-cream-muted leading-relaxed">
+          系統會自動在您的 Google 雲端硬碟中尋找（或自動建立）名為 <strong class="text-cream-text">「營收」</strong> 的資料夾，並將訂單轉換為 <strong class="text-cream-text">Google 試算表</strong> 格式上傳。
+        </p>
+        <div class="space-y-1.5">
+          <label class="text-[11px] font-bold text-cream-muted block">Google OAuth 2.0 用戶端 ID (Client ID)：</label>
+          <input id="gdrive-client-id-input" type="text" placeholder="貼上 xxxx.apps.googleusercontent.com" class="w-full rounded-xl bg-white border border-cream-border px-3 py-2 text-xs font-mono text-cream-text focus:outline-none focus:border-[#163A63]">
+          <p class="text-[10px] text-cream-muted">※ 若未填寫 Client ID，點擊一鍵上傳時會自動為您匯出 Google 試算表專用 CSV 檔並開啟雲端硬碟「營收」搜尋頁。</p>
+        </div>
+        <div class="space-y-1.5">
+          <label class="text-[11px] font-bold text-cream-muted block">雲端目標資料夾名稱：</label>
+          <input id="gdrive-folder-name-input" type="text" value="營收" class="w-full rounded-xl bg-white border border-cream-border px-3 py-2 text-xs font-bold text-cream-text">
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button onclick="saveGDriveConfig()" class="flex-1 py-2.5 rounded-xl bg-[#163A63] text-white font-black text-xs active:scale-98 transition">
+            儲存設定
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 狀態初始化與資料模型
+    // ==========================================
+    const STORAGE_KEY = 'youxia_dispatch_orders_v3';
+    const REMINDER_KEY = 'youxia_reminder_prefs_v3';
+    const GDRIVE_KEY = 'youxia_gdrive_prefs_v1';
+    const DEFAULT_ORDERS = [];
+
+    let orders = [];
+    let currentFilter = 'all';
+    let financeSubFilter = 'all';
+    let isOnline = true;
+    let activeOrderId = null;
+    let isEditingOrder = false;
+    let calendarYear = new Date().getFullYear();
+    let calendarMonth = new Date().getMonth();
+    let selectedCalendarDate = null;
+    let reminderPrefs = { leadMinutes: 90, soundEnabled: true, notifiedFlags: {} };
+    let gdrivePrefs = {
+      clientId: '',
+      folderName: '營收',
+      autoUploadSunday: true,
+      lastUploadedWeekKey: '',
+      lastSyncDisplay: ''
+    };
+    let googleAccessToken = null;
+
+    function formatDateISO(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatTime24H(rawTime) {
+      if (!rawTime) return '00:00';
+      const cleaned = String(rawTime).trim();
+      const match = cleaned.match(/(\d{1,2})\s*[:：]\s*(\d{1,2})/);
+      if (!match) return '00:00';
+      let hh = parseInt(match[1], 10);
+      let mm = parseInt(match[2], 10);
+      if (/pm|下午|晚上/i.test(cleaned) && hh < 12) hh += 12;
+      if (/am|上午|早上|凌晨/i.test(cleaned) && hh === 12) hh = 0;
+      hh = Math.max(0, Math.min(23, isNaN(hh) ? 0 : hh));
+      mm = Math.max(0, Math.min(59, isNaN(mm) ? 0 : mm));
+      return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    }
+
+    function build24HourSelectOptions(selectedTime) {
+      const normalized = formatTime24H(selectedTime);
+      const [selH, selM] = normalized.split(':');
+      let hourOpts = '';
+      for (let h = 0; h < 24; h++) {
+        const val = String(h).padStart(2, '0');
+        hourOpts += `<option value="${val}" ${val === selH ? 'selected' : ''}>${val} 時</option>`;
+      }
+      let minOpts = '';
+      for (let m = 0; m < 60; m++) {
+        const val = String(m).padStart(2, '0');
+        minOpts += `<option value="${val}" ${val === selM ? 'selected' : ''}>${val} 分</option>`;
+      }
+      return { hourOpts, minOpts };
+    }
+
+    function loadState() {
+      try {
+        const savedOrders = localStorage.getItem(STORAGE_KEY);
+        orders = savedOrders ? JSON.parse(savedOrders) : [...DEFAULT_ORDERS];
+      } catch (e) {
+        orders = [...DEFAULT_ORDERS];
+      }
+      try {
+        const savedPref = localStorage.getItem(REMINDER_KEY);
+        if (savedPref) reminderPrefs = { ...reminderPrefs, ...JSON.parse(savedPref) };
+      } catch (e) {}
+      try {
+        const savedGDrive = localStorage.getItem(GDRIVE_KEY);
+        if (savedGDrive) gdrivePrefs = { ...gdrivePrefs, ...JSON.parse(savedGDrive) };
+      } catch (e) {}
+    }
+
+    function saveOrders() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+      } catch (e) {}
+    }
+
+    function saveReminderPrefs() {
+      try {
+        localStorage.setItem(REMINDER_KEY, JSON.stringify(reminderPrefs));
+      } catch (e) {}
+    }
+
+    function saveGDrivePrefs() {
+      try {
+        localStorage.setItem(GDRIVE_KEY, JSON.stringify(gdrivePrefs));
+      } catch (e) {}
+    }
+
+    function saveReminderPrefs() {
+      try {
+        localStorage.setItem(REMINDER_KEY, JSON.stringify(reminderPrefs));
+      } catch (e) {}
+    }
+
+    function resetDemoData() {
+      orders = [];
+      saveOrders();
+      renderAll();
+      showBanner('資料已清空', '所有本機訂單資料已清除完成。', false);
+    }
+
+    // ==========================================
+    // 2. 動態時段問候語與當地天氣狀況
+    // ==========================================
+    function updateTimeGreeting() {
+      const now = new Date();
+      const hour = now.getHours();
+      let period = '早安';
+      let defaultTip = '早起出車精神好，祝您行車平安順心';
+
+      if (hour >= 5 && hour < 11) {
+        period = '早安';
+        defaultTip = '早起出車精神好，祝您行車平安順心';
+      } else if (hour >= 11 && hour < 18) {
+        period = '午安';
+        defaultTip = '午後路況多變，適時補充水分保持專注';
+      } else {
+        period = '晚安';
+        defaultTip = '夜間接送視線較暗，塞車難免深呼吸別急';
+      }
+
+      const greetingEl = document.getElementById('dynamic-greeting');
+      if (greetingEl) greetingEl.textContent = `${period}，智俊`;
+
+      const subEl = document.getElementById('greeting-subtext');
+      if (subEl && !subEl.dataset.weatherTip) {
+        subEl.textContent = defaultTip;
+      }
+    }
+
+    function mapWeatherCode(code) {
+      if (code === 0) return { icon: '☀️', text: '晴朗無雲', tip: '天氣晴朗能見度佳，祝您接單順利' };
+      if (code === 1 || code === 2) return { icon: '⛅', text: '晴時多雲', tip: '氣候舒適宜人，行車順暢好心情' };
+      if (code === 3) return { icon: '☁️', text: '陰天多雲', tip: '天色微陰，注意前車動態保持安全距離' };
+      if (code === 45 || code === 48) return { icon: '🌫️', text: '起霧注意', tip: '局部路段有霧，請開啟霧燈減速慢行' };
+      if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
+        return { icon: '🌧️', text: '有雨路滑', tip: '天雨路滑，上下車請留意乘客防滑與雨具' };
+      }
+      if (code >= 95) return { icon: '⛈️', text: '雷陣雨', tip: '雷雨天氣能見度低，請開啟大燈小心駕駛' };
+      return { icon: '🌤️', text: '多雲舒適', tip: '塞車難免，深呼吸別急' };
+    }
+
+    async function fetchLocalWeather() {
+      const cityEl = document.getElementById('weather-city');
+      const tempEl = document.getElementById('weather-temp');
+      const iconEl = document.getElementById('weather-icon');
+      const subEl = document.getElementById('greeting-subtext');
+
+      let lat = 25.0797;
+      let lon = 121.2342;
+      let locationLabel = '桃園機場周邊';
+
+      try {
+        if ('geolocation' in navigator) {
+          const pos = await new Promise((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 3500 });
+          });
+          lat = pos.coords.latitude;
+          lon = pos.coords.longitude;
+          locationLabel = '目前所在地';
+        }
+      } catch (e) {}
+
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,weather_code&timezone=Asia%2FTaipei`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Weather API failed');
+        const data = await res.json();
+        const temp = Math.round(data.current.temperature_2m);
+        const wInfo = mapWeatherCode(data.current.weather_code);
+
+        if (cityEl) cityEl.textContent = locationLabel;
+        if (iconEl) iconEl.textContent = wInfo.icon;
+        if (tempEl) tempEl.textContent = `${wInfo.text} ${temp}°C`;
+        if (subEl) {
+          subEl.textContent = wInfo.tip;
+          subEl.dataset.weatherTip = '1';
+        }
+      } catch (err) {
+        if (cityEl) cityEl.textContent = locationLabel;
+        if (iconEl) iconEl.textContent = '⛅';
+        if (tempEl) tempEl.textContent = '多雲時晴 22°C';
+      }
+    }
+
+    // ==========================================
+    // 3. 通知橫幅與 Web Audio 提示音效
+    // ==========================================
+    let bannerTimer = null;
+
+    function playChime() {
+      if (!reminderPrefs.soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        [587.33, 880].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+          gain.gain.setValueAtTime(0.18, now + idx * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.16);
+          osc.stop(now + idx * 0.16 + 0.48);
+        });
+      } catch (e) {}
+    }
+
+    function showBanner(title, body, withSound = true) {
+      const banner = document.getElementById('notification-banner');
+      document.getElementById('banner-title').textContent = title;
+      document.getElementById('banner-body').textContent = body;
+      banner.classList.remove('hidden');
+      if (withSound) playChime();
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(hideBanner, 5500);
+    }
+
+    function hideBanner() {
+      const banner = document.getElementById('notification-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    // ==========================================
+    // 4. 當日最早航班動態監控
+    // ==========================================
+    function getEarliestTodayFlightOrder() {
+      const todayStr = formatDateISO(new Date());
+      const activeFlights = orders.filter(o => o.flightNo && o.flightNo.trim() !== '' && o.status !== 'completed');
+      if (activeFlights.length === 0) return null;
+
+      activeFlights.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+      const todayFlights = activeFlights.filter(o => o.date === todayStr);
+      if (todayFlights.length > 0) return { order: todayFlights[0], isToday: true };
+
+      const upcomingFlights = activeFlights.filter(o => o.date >= todayStr);
+      if (upcomingFlights.length > 0) return { order: upcomingFlights[0], isToday: false };
+
+      return { order: activeFlights[0], isToday: false };
+    }
+
+    function getAdjustedTimeStr(baseTime, delayMin) {
+      const [hh, mm] = (baseTime || '00:00').split(':').map(Number);
+      const total = hh * 60 + mm + (delayMin || 0);
+      const wrapped = ((total % 1440) + 1440) % 1440;
+      const nh = Math.floor(wrapped / 60);
+      const nm = wrapped % 60;
+      return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`;
+    }
+
+    function renderFlightTracker() {
+      const card = document.getElementById('flight-tracker-card');
+      const modalFlight = document.getElementById('modal-target-flight');
+      const modalTime = document.getElementById('modal-target-time');
+      const modalOrigin = document.getElementById('modal-target-origin');
+
+      const result = getEarliestTodayFlightOrder();
+
+      if (!result) {
+        if (modalFlight) modalFlight.textContent = '尚無航班';
+        if (modalTime) modalTime.textContent = '--';
+        if (modalOrigin) modalOrigin.textContent = '--';
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-md bg-white/15 text-white/80 text-[11px] font-black tracking-wider">當日航班監控</span>
+                <span class="text-xs text-white/70">尚無航班行程</span>
+              </div>
+              <div class="text-lg font-black tracking-tight mt-1 text-white/95">等待匯入含航班編號之訂單</div>
+              <div class="text-xs text-white/70 mt-0.5">系統將自動追蹤當日最早班機落地動態與提醒</div>
+            </div>
+            <button onclick="openImportModal()" class="shrink-0 px-3 py-2 rounded-xl bg-brand-line text-white text-xs font-black shadow-sm active:scale-95 transition">
+              + 匯入訂單
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const { order: fOrder, isToday } = result;
+      const delay = fOrder.flightDelayMin || 0;
+      const baseTime24 = formatTime24H(fOrder.time);
+      const actualTime = getAdjustedTimeStr(baseTime24, delay);
+      const shortDate = fOrder.date.slice(5).replace('-', '/');
+      const terminalText = fOrder.originShort || fOrder.origin || '桃園機場';
+
+      if (modalFlight) modalFlight.textContent = `${fOrder.flightNo} (${fOrder.type === 'pickup' ? '接機' : '送機'})`;
+      if (modalTime) modalTime.textContent = `${shortDate} ${baseTime24}`;
+      if (modalOrigin) modalOrigin.textContent = terminalText;
+
+      let statusLabel = '預計準點';
+      let badgeClass = 'bg-emerald-400/20 text-emerald-300 border-emerald-400/30';
+      if (fOrder.flightStatus === 'early') {
+        statusLabel = `提前 ${Math.abs(delay)} 分`;
+        badgeClass = 'bg-amber-400/25 text-amber-200 border-amber-300/40';
+      } else if (fOrder.flightStatus === 'delayed') {
+        statusLabel = `延誤 ${delay} 分`;
+        badgeClass = 'bg-rose-500/25 text-rose-200 border-rose-400/40';
+      } else if (fOrder.flightStatus === 'landed') {
+        statusLabel = '班機已落地';
+        badgeClass = 'bg-sky-400/25 text-sky-200 border-sky-300/40';
+      }
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2 py-0.5 rounded-md bg-amber-400 text-[#1E1B16] text-[11px] font-black tracking-wider">${isToday ? '當日最早航班' : '近期最早航班'}</span>
+            <span class="font-mono font-extrabold text-base tracking-tight">${fOrder.flightNo}</span>
+            <span class="text-xs text-white/80">• ${shortDate}${fOrder.weekday ? `(${fOrder.weekday})` : ''}</span>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badgeClass}">
+            ${statusLabel}
+          </span>
+        </div>
+
+        <div class="mt-3 flex items-center justify-between bg-white/10 rounded-2xl px-3.5 py-2.5">
+          <div>
+            <div class="text-[11px] text-white/75">${fOrder.type === 'pickup' ? '預計落地台灣時間' : '預約上車起飛參考'}</div>
+            <div class="flex items-baseline gap-2 mt-0.5">
+              <span class="text-2xl font-mono font-extrabold text-white">${actualTime}</span>
+              ${delay !== 0 ? `<span class="text-xs font-mono line-through text-white/50">${baseTime24}</span>` : ''}
+            </div>
+            <div class="text-[11px] text-amber-200 mt-0.5 truncate max-w-[180px]">📍 ${terminalText}</div>
+          </div>
+
+          <div class="text-right">
+            <div class="text-[11px] text-white/75">距離落地倒數</div>
+            <div id="flight-countdown" class="text-base font-mono font-bold text-amber-300 mt-0.5">計算中...</div>
+            <button onclick="openOrderDetail('${fOrder.id}')" class="mt-1 text-[11px] font-bold underline text-white/90 hover:text-white">
+              查看訂車單 ›
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-2.5 flex items-center justify-between gap-1.5 text-[11px]">
+          <span class="text-white/70 shrink-0">動態模擬：</span>
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+            <button onclick="simulateFlightStatus('scheduled')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium whitespace-nowrap">準點</button>
+            <button onclick="simulateFlightStatus('early')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-amber-200 font-medium whitespace-nowrap">提前15分</button>
+            <button onclick="simulateFlightStatus('delayed')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-rose-200 font-medium whitespace-nowrap">延誤20分</button>
+            <button onclick="simulateFlightStatus('landed')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-sky-200 font-medium whitespace-nowrap">已落地</button>
+          </div>
+        </div>
+      `;
+      updateCountdown();
+    }
+
+    function updateCountdown() {
+      const el = document.getElementById('flight-countdown');
+      if (!el) return;
+      const result = getEarliestTodayFlightOrder();
+      if (!result) return;
+
+      const fOrder = result.order;
+      if (fOrder.flightStatus === 'landed') {
+        el.textContent = '已抵達航廈';
+        return;
+      }
+      const actualTime = getAdjustedTimeStr(fOrder.time, fOrder.flightDelayMin || 0);
+      const target = new Date(`${fOrder.date}T${actualTime}:00`);
+      const now = new Date();
+      const diffMs = target - now;
+
+      if (isNaN(target.getTime())) {
+        el.textContent = `${fOrder.date.slice(5)} ${actualTime}`;
+        return;
+      }
+
+      if (diffMs <= 0) {
+        el.textContent = '已過表定時間';
+      } else {
+        const totalMin = Math.floor(diffMs / 60000);
+        const days = Math.floor(totalMin / 1440);
+        const hours = Math.floor((totalMin % 1440) / 60);
+        const mins = totalMin % 60;
+        el.textContent = days > 0 ? `${days}天 ${hours}時 ${mins}分` : `${hours}時 ${mins}分`;
+      }
+    }
+
+    function simulateFlightStatus(status) {
+      const result = getEarliestTodayFlightOrder();
+      if (!result) return;
+      const o = result.order;
+
+      o.flightStatus = status;
+      if (status === 'scheduled') {
+        o.flightDelayMin = 0;
+        showBanner(`✈ ${o.flightNo} 恢復準點`, `預計 ${o.time} 抵達 ${o.originShort || '機場'}`, true);
+      } else if (status === 'early') {
+        o.flightDelayMin = -15;
+        const t = getAdjustedTimeStr(o.time, -15);
+        showBanner(`⚡ ${o.flightNo} 提早 15 分落地`, `預估提前至 ${t} 落地，請提早出發！`, true);
+      } else if (status === 'delayed') {
+        o.flightDelayMin = 20;
+        const t = getAdjustedTimeStr(o.time, 20);
+        showBanner(`⏳ ${o.flightNo} 延誤 20 分鐘`, `最新預估落地時間調整為 ${t}`, true);
+      } else if (status === 'landed') {
+        o.flightDelayMin = 0;
+        showBanner(`🛬 ${o.flightNo} 班機已落地`, `乘客 ${o.contactName} 正在辦理入境提領行李`, true);
+      }
+      saveOrders();
+      renderFlightTracker();
+      renderOrders();
+    }
+
+    function triggerManualReminder() {
+      const result = getEarliestTodayFlightOrder();
+      if (!result) {
+        showBanner('🔔 提醒系統正常', '目前尚無航班訂單，匯入後將自動監控當日最早班機。', true);
+        closeReminderModal();
+        return;
+      }
+      const o = result.order;
+      const actualTime = getAdjustedTimeStr(o.time, o.flightDelayMin || 0);
+      showBanner(
+        `🔔 接機出發提醒 (${o.flightNo})`,
+        `${o.date.slice(5)} ${actualTime} 落地 • 乘客 ${o.contactName} (${o.passengers}位/${o.luggage})`,
+        true
+      );
+      closeReminderModal();
+    }
+
+    // ==========================================
+    // 5. 多點地址與聯絡人輔助函式
+    // ==========================================
+    function expandStopsForDisplay(stops, fallbackLabel) {
+      if (!stops || stops.length === 0) return [];
+      const expanded = [];
+      stops.forEach(stop => {
+        const rawAddr = (stop.address || '').trim();
+        if (!rawAddr) return;
+        const parts = rawAddr.split(/\s*[、；;]\s*|\s+\/\s+/).map(s => s.trim()).filter(Boolean);
+        if (parts.length > 1) {
+          parts.forEach((p, pIdx) => {
+            const noteMatch = p.match(/[（(]([^)）]+)[)）]/);
+            const cleanAddr = p.replace(/[（(][^)）]+[)）]/g, '').trim();
+            expanded.push({
+              label: `${fallbackLabel}-${expanded.length + 1}`,
+              address: cleanAddr || p,
+              note: noteMatch ? noteMatch[1] : (pIdx === 0 ? (stop.note || '') : '')
+            });
+          });
+        } else {
+          expanded.push({
+            label: stop.label || fallbackLabel,
+            address: rawAddr,
+            note: stop.note || ''
+          });
+        }
+      });
+      return expanded;
+    }
+
+    function extractMultipleContacts(halfWidthText) {
+      const contacts = [];
+      const seenKeys = new Set();
+
+      function pushContact(rawName, rawPhone) {
+        let name = (rawName || '')
+          .replace(/^(?:聯絡人姓名與電話|聯絡人姓名|聯絡人|乘客姓名|乘客|訂車人|租車人)\s*[:：]?\s*/g, '')
+          .replace(/^[\d\.\-、\s:：\/]+|[\s:：\/\-~～]+$/g, '')
+          .replace(/(?:先生|小姐|女士|太太)$/g, m => m)
+          .trim();
+        const phone = (rawPhone || '').replace(/[\s\-]/g, '').trim();
+        if (!name && !phone) return;
+        if (!name) name = '乘客';
+        if (/(?:身分證|身份證|行李|安全座椅|人數|費用|車資|日期|時間|出發|目的地)/.test(name)) return;
+
+        const key = `${name}|${phone}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          contacts.push({ name, phone });
+        }
+      }
+
+      const contactSectionMatch = halfWidthText.match(/(?:聯絡人姓名與電話|聯絡人姓名|聯絡人|乘客資訊|聯繫方式)\s*[:：]\s*([\s\S]*?)(?=\n\s*(?:\d+[\.、]\s*)?(?:租車人|身份證|身分證|費用|車資|備註|單程|來回|總計)|$)/);
+      if (contactSectionMatch) {
+        const block = contactSectionMatch[1].trim();
+        const lines = block.split(/\r?\n|、|；|;/).map(l => l.trim()).filter(Boolean);
+        lines.forEach(line => {
+          const phoneMatch = line.match(/(09\d{2}[\s\-]?\d{3}[\s\-]?\d{3}|\+886[\s\-]?9\d{2}[\s\-]?\d{3}[\s\-]?\d{3})/);
+          if (phoneMatch) {
+            const phone = phoneMatch[1].replace(/[\s\-]/g, '');
+            const namePart = line.replace(phoneMatch[0], '').replace(/[\/\|｜,，:：()（）]/g, ' ').trim();
+            pushContact(namePart, phone);
+          } else if (line.length <= 15 && !/\d{4,}/.test(line)) {
+            pushContact(line, '');
+          }
+        });
+      }
+
+      if (contacts.length === 0) {
+        const lineList = halfWidthText.split(/\r?\n/);
+        for (let i = 0; i < lineList.length; i++) {
+          const line = lineList[i].trim();
+          const phoneRegex = /(09\d{2}[\s\-]?\d{3}[\s\-]?\d{3})/g;
+          let m;
+          while ((m = phoneRegex.exec(line)) !== null) {
+            const phone = m[1].replace(/[\s\-]/g, '');
+            const before = line.slice(0, m.index).replace(/^(?:\d+[\.、]\s*)?(?:聯絡人姓名與電話|聯絡人|電話|手機)\s*[:：]?\s*/, '').replace(/[\/\|｜,，:：\-()（）]/g, ' ').trim();
+            const after = line.slice(m.index + m[0].length).replace(/[\/\|｜,，:：\-()（）]/g, ' ').trim();
+            let candidateName = before || after;
+            if (!candidateName && i > 0) {
+              const prevLine = lineList[i - 1].trim();
+              if (/^[\u4e00-\u9fa5A-Za-z\s]{2,10}$/.test(prevLine)) {
+                candidateName = prevLine;
+              }
+            }
+            pushContact(candidateName, phone);
+          }
+        }
+      }
+
+      if (contacts.length === 0) {
+        contacts.push({ name: '乘客', phone: '' });
+      }
+
+      return {
+        contacts,
+        contactName: contacts.map(c => c.name).join('、'),
+        contactPhone: contacts.map(c => c.phone).filter(Boolean).join(' / ')
+      };
+    }
+
+    function openGoogleMapsNav(address) {
+      if (!address) return;
+      const cleanAddr = address.replace(/^(\d+\s*-\s*\d+|第?\s*\d+\s*站|\d+[\.、\)])\s*[:：]?\s*/, '').replace(/[（(][^)）]+[)）]/g, '').trim();
+      const query = encodeURIComponent(cleanAddr || address);
+      const url = `https://www.google.com/maps/dir/?api=1&destination=${query}&travelmode=driving`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function buildShortLocationLabel(stops) {
+      if (!stops || stops.length === 0) return '未指定';
+      const firstAddr = stops[0].address || '';
+      let base = '';
+      if (firstAddr.includes('第一航廈')) base = '桃園機場 T1';
+      else if (firstAddr.includes('第二航廈')) base = '桃園機場 T2';
+      else if (firstAddr.includes('桃園機場')) base = '桃園機場';
+      else {
+        const distMatch = firstAddr.match(/([^\s市縣]+[區鄉鎮市])/);
+        base = distMatch ? distMatch[1] : firstAddr.slice(0, 7);
+      }
+      return stops.length > 1 ? `${base}等${stops.length}點` : base;
+    }
+
+    // ==========================================
+    // 6. 訂單卡片渲染與篩選
+    // ==========================================
+    function setFilter(filterKey) {
+      currentFilter = filterKey;
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        btn.classList.remove('bg-[#163A63]', 'text-white', 'shadow-xs');
+        btn.classList.add('text-cream-muted');
+      });
+      const activeBtn = document.getElementById(`filter-${filterKey}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-[#163A63]', 'text-white', 'shadow-xs');
+        activeBtn.classList.remove('text-cream-muted');
+      }
+      renderOrders();
+    }
+
+    function updateFilterCounts() {
+      document.getElementById('count-all').textContent = orders.length;
+      document.getElementById('count-pickup').textContent = orders.filter(o => o.type === 'pickup').length;
+      document.getElementById('count-dropoff').textContent = orders.filter(o => o.type === 'dropoff').length;
+      document.getElementById('count-accepted').textContent = orders.filter(o => o.status === 'accepted').length;
+      document.getElementById('count-completed').textContent = orders.filter(o => o.status === 'completed').length;
+    }
+
+    function renderOrders() {
+      updateFilterCounts();
+      const container = document.getElementById('orders-list');
+
+      const filtered = orders.filter(o => {
+        if (currentFilter === 'all') return true;
+        if (currentFilter === 'pickup') return o.type === 'pickup';
+        if (currentFilter === 'dropoff') return o.type === 'dropoff';
+        if (currentFilter === 'accepted') return o.status === 'accepted';
+        if (currentFilter === 'completed') return o.status === 'completed';
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-cream-card rounded-[24px] p-8 text-center border border-cream-border">
+            <div class="text-3xl mb-2">📭</div>
+            <div class="text-sm font-bold text-cream-text">目前沒有符合條件的訂車單</div>
+            <div class="text-xs text-cream-muted mt-1">點擊下方綠色「LINE 派單匯入」可新增訂單</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(order => {
+        const isPickup = order.type === 'pickup';
+        const typeBadge = isPickup
+          ? `<span class="px-2.5 py-1 rounded-lg bg-brand-navy text-white text-xs font-bold tracking-wide">接機</span>`
+          : `<span class="px-2.5 py-1 rounded-lg bg-brand-green text-white text-xs font-bold tracking-wide">送機</span>`;
+
+        const flightBadge = order.flightNo
+          ? `<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 font-mono text-xs font-extrabold">✈ ${order.flightNo}</span>`
+          : '';
+
+        const paymentMap = { cash: '💵 現金', card: '💳 刷卡', transfer: '🏦 匯款' };
+        let statusBadge = '';
+        if (order.status === 'accepted') {
+          statusBadge = `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold">✓ 已接單</span>`;
+        } else if (order.status === 'completed') {
+          const payLabel = order.paymentMethod ? ` • ${paymentMap[order.paymentMethod]}` : '';
+          statusBadge = `<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[11px] font-bold">🏁 已完成${payLabel}</span>`;
+        }
+
+        const origStops = expandStopsForDisplay(
+          (order.origins && order.origins.length > 0) ? order.origins : [{ label: '上車', address: order.origin, note: '' }],
+          '上車'
+        );
+        const destStops = expandStopsForDisplay(
+          order.destinations || [],
+          '下車'
+        );
+
+        const origCountBadge = origStops.length > 1
+          ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">${origStops.length}點上車</span>`
+          : '';
+        const destCountBadge = destStops.length > 1
+          ? `<span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold">${destStops.length}點下車</span>`
+          : '';
+
+        const displayTime = formatTime24H(order.flightNo && order.flightDelayMin
+          ? getAdjustedTimeStr(order.time, order.flightDelayMin)
+          : order.time);
+
+        return `
+          <article onclick="openOrderDetail('${order.id}')" class="bg-cream-card rounded-[24px] p-4 border border-cream-border shadow-xs hover:shadow-md active:scale-[0.99] transition cursor-pointer">
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${typeBadge}
+                <span class="px-2.5 py-1 rounded-lg bg-cream-pill text-cream-text text-xs font-bold">${order.vehicle}</span>
+                ${flightBadge}
+                ${origCountBadge}
+                ${destCountBadge}
+                ${statusBadge}
+              </div>
+              <span class="font-mono text-xs font-bold text-cream-muted">${order.orderNo} ⌃</span>
+            </div>
+
+            <div class="mt-3.5 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-cream-text shrink-0"></span>
+                <span class="text-[20px] font-black text-cream-text truncate">${order.originShort}</span>
+              </div>
+
+              <div class="flex-1 flex items-center justify-center px-1 min-w-[36px]">
+                <div class="w-full border-t-2 border-dashed border-[#D5CEC0]"></div>
+                <span class="text-cream-muted text-xs ml-1">›</span>
+              </div>
+
+              <div class="flex items-center gap-2 min-w-0 justify-end">
+                <span class="text-[20px] font-black text-cream-text truncate">${order.destinationShort}</span>
+                <span class="w-2.5 h-2.5 rounded-full border-2 border-cream-text bg-white shrink-0"></span>
+              </div>
+            </div>
+
+            <div class="mt-3 flex items-end justify-between">
+              <div>
+                <div class="font-mono text-[19px] font-extrabold text-cream-text leading-tight">
+                  ${order.date} <span class="text-cream-muted font-normal">•</span>
+                </div>
+                <div class="flex items-center gap-2 mt-0.5">
+                  <span class="font-mono text-[20px] font-extrabold text-cream-text leading-tight">${displayTime}</span>
+                  <span class="text-xs font-bold text-cream-muted">${order.contactName} • ${order.passengers}位</span>
+                </div>
+              </div>
+
+              <div class="text-right">
+                <div class="text-xs font-bold text-[#163A63] mb-1">點開看詳情 ⌃</div>
+                <div class="flex items-baseline justify-end gap-0.5">
+                  <span class="text-xs font-bold text-cream-text">NT$</span>
+                  <span class="font-mono text-[24px] font-extrabold text-cream-text tracking-tight leading-none">${Number(order.price || 0).toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 7. 訂單詳情彈窗、編輯、上下車互換、滑動與長按操作
+    // ==========================================
+    function openOrderDetail(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      activeOrderId = orderId;
+      isEditingOrder = false;
+
+      const modal = document.getElementById('order-detail-modal');
+      modal.classList.remove('hidden');
+      renderOrderDetailModal();
+    }
+
+    function toggleOrderEditMode() {
+      isEditingOrder = !isEditingOrder;
+      renderOrderDetailModal();
+    }
+
+    function saveEditedOrder(orderId) {
+      const o = orders.find(item => item.id === orderId);
+      if (!o) return;
+
+      const newType = document.getElementById('edit-type').value;
+      const newFlight = document.getElementById('edit-flight').value.trim().toUpperCase();
+      const newDate = document.getElementById('edit-date').value;
+      const editHour = document.getElementById('edit-time-hour').value;
+      const editMinute = document.getElementById('edit-time-minute').value;
+      const newTime = formatTime24H(`${editHour}:${editMinute}`);
+      const newPrice = parseInt(document.getElementById('edit-price').value, 10) || 0;
+      const newOriginRaw = document.getElementById('edit-origin').value.trim();
+      const newDestRaw = document.getElementById('edit-destinations').value.trim();
+      const newPax = parseInt(document.getElementById('edit-passengers').value, 10) || 1;
+      const newLuggage = document.getElementById('edit-luggage').value.trim() || '依現場件數';
+      const newCarSeat = document.getElementById('edit-carseat').value.trim() || '不需要';
+      const newContactsRaw = document.getElementById('edit-contacts').value.trim();
+      const newIdPrefix = document.getElementById('edit-idprefix').value.trim().toUpperCase() || '未提供';
+      const newNote = document.getElementById('edit-note').value.trim();
+
+      const parsedOrigins = parseLocationLines(newOriginRaw, '上車');
+      const parsedDests = parseLocationLines(newDestRaw, '下車');
+      const parsedContacts = parseContactLines(newContactsRaw);
+
+      o.type = newType;
+      o.flightNo = newFlight;
+      o.date = newDate || o.date;
+      if (newDate) {
+        const dObj = new Date(newDate + 'T00:00:00');
+        const wk = ['日', '一', '二', '三', '四', '五', '六'];
+        if (!isNaN(dObj.getTime())) o.weekday = wk[dObj.getDay()];
+      }
+      o.time = newTime || o.time;
+      o.price = newPrice;
+      o.origins = parsedOrigins;
+      o.origin = parsedOrigins.map(u => `${u.address}${u.note ? `(${u.note})` : ''}`).join(' / ');
+      o.originShort = buildShortLocationLabel(parsedOrigins);
+      o.destinations = parsedDests;
+      o.destinationShort = buildShortLocationLabel(parsedDests);
+      o.passengers = newPax;
+      o.luggage = newLuggage;
+      o.carSeat = newCarSeat;
+      o.contacts = parsedContacts;
+      o.contactName = parsedContacts.map(c => c.name).join('、');
+      o.contactPhone = parsedContacts.map(c => c.phone).filter(Boolean).join(' / ');
+      o.idPrefix = newIdPrefix;
+      o.note = newNote;
+      if (newFlight && !o.flightStatus) o.flightStatus = 'scheduled';
+
+      saveOrders();
+      isEditingOrder = false;
+      renderOrderDetailModal();
+      renderAll();
+      showBanner('✓ 訂單修改已儲存', `${o.contactName} • NT$ ${o.price.toLocaleString()}`, false);
+    }
+
+    function renderOrderDetailModal() {
+      const order = orders.find(o => o.id === activeOrderId);
+      if (!order) return;
+
+      const body = document.getElementById('detail-modal-body');
+      const footer = document.getElementById('detail-modal-footer');
+      const isPickup = order.type === 'pickup';
+
+      if (isEditingOrder) {
+        const originLinesStr = (order.origins && order.origins.length > 0)
+          ? order.origins.map(u => `${u.label ? u.label + ':' : ''}${u.address}${u.note ? '(' + u.note + ')' : ''}`).join('\n')
+          : order.origin;
+        const destLinesStr = (order.destinations || []).map(d => `${d.label ? d.label + ':' : ''}${d.address}${d.note ? '(' + d.note + ')' : ''}`).join('\n');
+        const contactsLinesStr = (order.contacts && order.contacts.length > 0)
+          ? order.contacts.map(c => c.phone ? `${c.name}/${c.phone}` : c.name).join('\n')
+          : (order.contactPhone ? `${order.contactName}/${order.contactPhone}` : order.contactName);
+        const { hourOpts, minOpts } = build24HourSelectOptions(order.time);
+
+        body.innerHTML = `
+          <div class="flex items-center justify-between mt-1 mb-3">
+            <h2 class="text-lg font-black text-cream-text">✏️ 修改訂車單資料</h2>
+            <button onclick="toggleOrderEditMode()" class="px-3 py-1 rounded-full bg-cream-pill text-xs font-bold text-cream-text">取消編輯</button>
+          </div>
+          <div class="space-y-3 text-xs">
+            <div class="grid grid-cols-3 gap-2.5">
+              <div>
+                <label class="font-bold text-cream-muted block mb-1">接送類型</label>
+                <select id="edit-type" class="w-full rounded-xl bg-white border border-cream-border px-2.5 py-2 font-bold">
+                  <option value="pickup" ${order.type === 'pickup' ? 'selected' : ''}>接機</option>
+                  <option value="dropoff" ${order.type === 'dropoff' ? 'selected' : ''}>送機</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-bold text-cream-muted block mb-1">航班編號</label>
+                <input id="edit-flight" type="text" value="${order.flightNo || ''}" placeholder="如 CX451" class="w-full rounded-xl bg-white border border-cream-border px-2.5 py-2 font-mono font-bold uppercase">
+              </div>
+              <div>
+                <label class="font-bold text-cream-muted block mb-1">車資費用 (NT$)</label>
+                <input id="edit-price" type="number" value="${order.price || 0}" class="w-full rounded-xl bg-white border border-amber-400 px-2.5 py-2 font-mono font-black text-[#163A63]">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div class="min-w-0">
+                <label class="font-bold text-cream-muted block mb-1">日期</label>
+                <input id="edit-date" type="date" value="${order.date}" class="w-full h-[38px] rounded-xl bg-white border border-cream-border px-2.5 font-mono font-bold text-cream-text shadow-2xs">
+              </div>
+              <div class="min-w-0">
+                <label class="font-bold text-cream-muted block mb-1">時間 (24小時制)</label>
+                <div class="h-[38px] rounded-xl bg-white border border-cream-border px-2 flex items-center justify-between gap-1 shadow-2xs focus-within:border-[#163A63]">
+                  <select id="edit-time-hour" aria-label="小時" class="flex-1 min-w-0 bg-transparent font-mono font-extrabold text-cream-text text-center focus:outline-none cursor-pointer">
+                    ${hourOpts}
+                  </select>
+                  <span class="font-mono font-black text-cream-muted">:</span>
+                  <select id="edit-time-minute" aria-label="分鐘" class="flex-1 min-w-0 bg-transparent font-mono font-extrabold text-cream-text text-center focus:outline-none cursor-pointer">
+                    ${minOpts}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="font-bold text-cream-muted block mb-1">上車地點 (多點請換行，如 3-1:地址)</label>
+              <textarea id="edit-origin" rows="2" class="w-full rounded-xl bg-white border border-cream-border px-3 py-2 font-bold">${originLinesStr}</textarea>
+            </div>
+
+            <div class="flex justify-center -my-1">
+              <button type="button" onclick="swapEditLocations()" class="px-3.5 py-1.5 rounded-full bg-[#163A63] text-white text-xs font-black shadow-xs active:scale-95 transition flex items-center gap-1">
+                ⇅ 上下車地點互換
+              </button>
+            </div>
+
+            <div>
+              <label class="font-bold text-cream-muted block mb-1">下車目的地 (多點請換行，如 4-1:地址)</label>
+              <textarea id="edit-destinations" rows="2" class="w-full rounded-xl bg-white border border-cream-border px-3 py-2 font-bold">${destLinesStr}</textarea>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="font-bold text-cream-muted block mb-1">乘客人數</label>
+                <input id="edit-passengers" type="number" value="${order.passengers}" class="w-full rounded-xl bg-white border border-cream-border px-2.5 py-2 font-bold">
+              </div>
+              <div>
+                <label class="font-bold text-cream-muted block mb-1">行李件數</label>
+                <input id="edit-luggage" type="text" value="${order.luggage}" class="w-full rounded-xl bg-white border border-cream-border px-2.5 py-2 font-bold">
+              </div>
+              <div>
+                <label class="font-bold text-cream-muted block mb-1">安全座椅/增高墊</label>
+                <input id="edit-carseat" type="text" value="${order.carSeat}" class="w-full rounded-xl bg-white border border-cream-border px-2.5 py-2 font-bold">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-2">
+                <label class="font-bold text-cream-muted block mb-1">聯絡人與電話 (多位請換行，如 王小明/0912345678)</label>
+                <textarea id="edit-contacts" rows="2" class="w-full rounded-xl bg-white border border-cream-border px-2.5 py-2 font-bold">${contactsLinesStr}</textarea>
+              </div>
+              <div>
+                <label class="font-bold text-cream-muted block mb-1">身分證前幾碼</label>
+                <input id="edit-idprefix" type="text" value="${order.idPrefix}" class="w-full rounded-xl bg-white border border-cream-border px-2.5 py-2 font-mono font-bold uppercase">
+              </div>
+            </div>
+
+            <div>
+              <label class="font-bold text-cream-muted block mb-1">備註事項</label>
+              <input id="edit-note" type="text" value="${order.note || ''}" class="w-full rounded-xl bg-white border border-cream-border px-3 py-2 font-bold">
+            </div>
+          </div>
+        `;
+
+        footer.innerHTML = `
+          <div class="flex gap-2.5">
+            <button onclick="toggleOrderEditMode()" class="flex-1 py-3 rounded-2xl bg-cream-pill text-cream-text font-bold text-xs">取消</button>
+            <button onclick="saveEditedOrder('${order.id}')" class="flex-1 py-3 rounded-2xl bg-[#163A63] text-white font-black text-xs shadow-md">✓ 儲存修改內容</button>
+          </div>
+        `;
+        return;
+      }
+
+      const originList = expandStopsForDisplay(
+        (order.origins && order.origins.length > 0) ? order.origins : [{ label: '上車', address: order.origin, note: '' }],
+        '上車'
+      );
+
+      const originsHtml = originList.map((u, idx) => {
+        const cleanAddress = u.address.replace(/^(\d+\s*-\s*\d+|第?\s*\d+\s*站|\d+[\.、\)])\s*[:：]?\s*/, '').trim();
+        const escapedAddr = cleanAddress.replace(/'/g, "\\'");
+        const stopBadge = originList.length > 1 ? `第${idx + 1}站：` : '';
+        return `
+          <div class="flex items-start gap-2.5 ${idx > 0 ? 'mt-2.5 pt-2.5 border-t border-dashed border-cream-border' : ''}">
+            <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-bold shrink-0 mt-0.5">上車</span>
+            <div class="flex-1 min-w-0">
+              <div class="text-[15px] font-bold text-cream-text leading-snug">
+                ${stopBadge}${cleanAddress}
+                ${u.note ? `<span class="ml-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200">${u.note}</span>` : ''}
+              </div>
+              <button type="button" onclick="openGoogleMapsNav('${escapedAddr}')" class="mt-1 inline-flex items-center gap-1 text-xs font-bold text-[#163A63] hover:underline">
+                <span>📍 開啟 Google 地圖導航${originList.length > 1 ? ` (上車點 ${idx + 1})` : ' (上車點)'}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const destList = expandStopsForDisplay(order.destinations || [], '下車');
+      const destinationsHtml = destList.map((d, idx) => {
+        const cleanAddress = d.address.replace(/^(\d+\s*-\s*\d+|第?\s*\d+\s*站|\d+[\.、\)])\s*[:：]?\s*/, '').trim();
+        const escapedAddr = cleanAddress.replace(/'/g, "\\'");
+        const stopBadge = destList.length > 1 ? `第${idx + 1}站：` : '';
+        return `
+          <div class="flex items-start gap-2.5 ${idx > 0 ? 'mt-2.5 pt-2.5 border-t border-dashed border-cream-border' : ''}">
+            <span class="px-2 py-0.5 rounded-md bg-cream-pill text-cream-muted text-xs font-bold shrink-0 mt-0.5">下車</span>
+            <div class="flex-1 min-w-0">
+              <div class="text-[15px] font-bold text-cream-text leading-snug">
+                ${stopBadge}${cleanAddress}
+                ${d.note ? `<span class="ml-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">${d.note}</span>` : ''}
+              </div>
+              <button type="button" onclick="openGoogleMapsNav('${escapedAddr}')" class="mt-1 inline-flex items-center gap-1 text-xs font-bold text-[#163A63] hover:underline">
+                <span>📍 開啟 Google 地圖導航${destList.length > 1 ? ` (下車點 ${idx + 1})` : ' (下車點)'}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const contactsList = (order.contacts && order.contacts.length > 0)
+        ? order.contacts
+        : [{ name: order.contactName || '乘客', phone: order.contactPhone || '' }];
+
+      const contactsHtml = contactsList.map((c, idx) => `
+        <div class="${idx > 0 ? 'mt-2 pt-2 border-t border-dashed border-cream-border' : ''}">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-sm font-black text-cream-text truncate">${contactsList.length > 1 ? `${idx + 1}. ` : ''}${c.name}</span>
+          </div>
+          ${c.phone
+            ? `<div class="mt-1 flex items-center gap-1.5 flex-wrap">
+                <a href="tel:${c.phone}" class="font-mono text-xs font-bold text-[#163A63] underline">${c.phone}</a>
+                <button type="button" onclick="copyText('${c.phone}', '已複製 ${c.name} 電話號碼')" class="px-1.5 py-0.5 rounded bg-cream-pill text-[10px] font-bold text-cream-text">複製</button>
+              </div>`
+            : `<span class="text-[11px] text-cream-muted">無電話</span>`
+          }
+        </div>
+      `).join('');
+
+      body.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mt-1">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="px-2.5 py-1 rounded-lg ${isPickup ? 'bg-brand-navy' : 'bg-brand-green'} text-white text-xs font-bold">${isPickup ? '接機' : '送機'}</span>
+            <span class="px-2.5 py-1 rounded-lg bg-cream-pill text-cream-text text-xs font-bold">${order.vehicle}</span>
+            ${order.flightNo ? `<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 font-mono text-xs font-extrabold">✈ ${order.flightNo}</span>` : ''}
+          </div>
+          <div class="flex items-center gap-1.5">
+            <div class="flex items-baseline gap-0.5 mr-1">
+              <span class="text-xs font-bold text-cream-text">NT$</span>
+              <span class="font-mono text-[24px] font-extrabold text-cream-text leading-none">${Number(order.price || 0).toLocaleString()}</span>
+            </div>
+            <button onclick="closeOrderDetail()" class="w-9 h-9 rounded-full bg-cream-pill flex items-center justify-center text-cream-text font-bold hover:bg-cream-border transition">✕</button>
+          </div>
+        </div>
+
+        <div class="mt-3 flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h2 class="text-[21px] font-black text-cream-text leading-snug">
+              ${order.originShort} <span class="text-cream-muted font-normal">›</span> ${order.destinationShort}
+            </h2>
+            <div class="mt-1 font-mono text-sm font-bold text-cream-muted">
+              ${order.date}${order.weekday ? ` (${order.weekday})` : ''} • ${formatTime24H(order.time)} <span class="text-xs font-sans">(${order.timeNote || ''})</span>
+            </div>
+          </div>
+          <div class="flex flex-col items-end gap-1.5 shrink-0">
+            <button onclick="toggleOrderEditMode()" class="px-3 py-1.5 rounded-full bg-cream-pill border border-cream-border text-xs font-bold text-[#163A63] active:scale-95 transition">
+              ✏️ 修改資料
+            </button>
+            <button onclick="swapOrderLocations('${order.id}')" class="px-3 py-1 rounded-full bg-[#163A63] text-white text-[11px] font-bold active:scale-95 transition">
+              ⇅ 上下車互換
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-3 gap-2.5">
+          <div class="bg-[#F6F2EA] border border-[#D98276]/50 rounded-2xl p-3">
+            <div class="text-xs font-bold text-[#C85A4B]">車型</div>
+            <div class="text-xl font-black text-cream-text mt-1">${order.vehicle}</div>
+          </div>
+          <div class="bg-[#F6F2EA] border border-[#D98276]/50 rounded-2xl p-3">
+            <div class="text-xs font-bold text-[#C85A4B]">乘客</div>
+            <div class="text-xl font-black text-cream-text mt-1">${order.passengers} 位</div>
+          </div>
+          <div class="bg-[#F6F2EA] border border-[#D98276]/50 rounded-2xl p-3">
+            <div class="text-xs font-bold text-[#C85A4B]">行李</div>
+            <div class="text-[13px] font-black text-cream-text mt-1 leading-tight break-words">${order.luggage}</div>
+          </div>
+        </div>
+
+        <div class="mt-4 space-y-2.5 border-b border-dashed border-cream-border pb-4">
+          ${originsHtml}
+          <div class="pt-1">${destinationsHtml}</div>
+        </div>
+
+        <div class="mt-3.5 grid grid-cols-2 gap-2.5">
+          <div class="bg-white rounded-2xl p-3 border border-cream-border">
+            <div class="text-[11px] font-bold text-cream-muted">聯絡人與電話 ${contactsList.length > 1 ? `(${contactsList.length}位)` : ''}</div>
+            <div class="mt-1">${contactsHtml}</div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-3 border border-cream-border">
+            <div class="text-[11px] font-bold text-cream-muted">安全座椅 / 增高墊</div>
+            <div class="text-sm font-black text-cream-text mt-0.5">${order.carSeat}</div>
+            <div class="text-[11px] font-bold text-cream-muted mt-1.5">身份證字號前幾碼</div>
+            <div class="font-mono text-sm font-extrabold text-cream-text">${order.idPrefix}</div>
+          </div>
+        </div>
+
+        <div class="mt-3.5 space-y-2.5 text-sm">
+          <div>
+            <div class="text-xs font-bold text-cream-muted">派單方</div>
+            <div class="font-bold text-cream-text mt-0.5">${order.source}</div>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-cream-muted">備註</div>
+            <div class="font-bold text-cream-text mt-0.5">${order.note || '無特殊備註'}</div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-cream-muted">原始單訊</span>
+              <button onclick="copyOrderRaw('${order.id}')" class="text-xs font-bold text-[#163A63] underline">複製全文</button>
+            </div>
+            <pre class="mt-1 bg-white border border-cream-border rounded-2xl p-3 text-xs font-sans whitespace-pre-wrap text-cream-text leading-relaxed">${order.rawText}</pre>
+          </div>
+        </div>
+      `;
+
+      const deleteHoldBtnHtml = `
+        <button id="hold-delete-btn" type="button" class="relative w-full h-[42px] rounded-full bg-rose-50 border border-rose-200 overflow-hidden select-none flex items-center justify-center text-rose-700 font-bold text-xs active:scale-[0.99] transition">
+          <div id="hold-delete-fill" class="absolute inset-y-0 left-0 bg-rose-500/25 w-0 pointer-events-none"></div>
+          <span id="hold-delete-label" class="relative z-10 flex items-center gap-1.5 pointer-events-none">
+            <span>🗑 長按 1.2 秒刪除此訂單</span>
+          </span>
+        </button>
+      `;
+
+      if (order.status === 'pending') {
+        footer.innerHTML = `
+          <div class="space-y-2.5">
+            <div>
+              <div id="slide-accept-container" class="relative w-full h-[54px] rounded-full slide-track border border-[#CBD8E8] overflow-hidden select-none flex items-center justify-center">
+                <div id="slide-progress-fill" class="absolute inset-y-0 left-0 bg-[#18508C]/15 w-0 pointer-events-none"></div>
+                <span id="slide-label" class="text-[15px] font-black text-[#18508C] tracking-wide pointer-events-none">滑動接單</span>
+                <div id="slide-knob" class="absolute left-1 top-1 w-[44px] h-[44px] rounded-full bg-[#18508C] text-white shadow-md flex items-center justify-center cursor-grab active:cursor-grabbing touch-none">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                  </svg>
+                </div>
+              </div>
+              <p class="text-center text-[11px] font-medium text-cream-muted mt-1.5">滑動後再確認，避免誤觸接單</p>
+            </div>
+            ${deleteHoldBtnHtml}
+          </div>
+        `;
+        initSlideToAccept(order.id);
+        initHoldAction('hold-delete-btn', 'hold-delete-fill', 'hold-delete-label', 1200, () => deleteOrderById(order.id));
+      } else if (order.status === 'accepted') {
+        const pay = order.paymentMethod || '';
+        const payBtnClass = (key) => pay === key
+          ? 'border-[#163A63] bg-[#163A63] text-white shadow-xs'
+          : 'border-cream-border bg-white text-cream-text hover:bg-cream-pill/50';
+
+        footer.innerHTML = `
+          <div class="space-y-2.5">
+            <div id="payment-selector-box" class="bg-cream-bg p-2.5 rounded-2xl border border-cream-border">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] font-bold text-cream-text">1. 任務完成前必選付款方式：</span>
+                <span class="text-[11px] font-bold ${pay ? 'text-brand-green' : 'text-rose-600'}">${pay ? '✓ 已選擇' : '尚未選擇'}</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="selectPaymentMethod('${order.id}', 'cash')" class="py-2 rounded-xl border text-xs font-black transition ${payBtnClass('cash')}">💵 現金</button>
+                <button type="button" onclick="selectPaymentMethod('${order.id}', 'card')" class="py-2 rounded-xl border text-xs font-black transition ${payBtnClass('card')}">💳 刷卡</button>
+                <button type="button" onclick="selectPaymentMethod('${order.id}', 'transfer')" class="py-2 rounded-xl border text-xs font-black transition ${payBtnClass('transfer')}">🏦 匯款</button>
+              </div>
+            </div>
+
+            <div id="complete-action-container" class="relative w-full h-[52px] rounded-full complete-track border border-emerald-300 overflow-hidden select-none flex items-center justify-center">
+              <div id="complete-progress-fill" class="absolute inset-y-0 left-0 bg-brand-green/25 w-0 pointer-events-none"></div>
+              <span id="complete-action-label" class="relative z-10 text-[14px] font-black text-brand-green tracking-wide pointer-events-none">
+                2. 向右滑動或長按完成任務
+              </span>
+              <div id="complete-slide-knob" class="z-20 absolute left-1 top-1 w-[42px] h-[42px] rounded-full bg-brand-green text-white shadow-md flex items-center justify-center cursor-grab active:cursor-grabbing touch-none">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                </svg>
+              </div>
+            </div>
+
+            ${deleteHoldBtnHtml}
+          </div>
+        `;
+        initCompleteSlideOrHold(order.id);
+        initHoldAction('hold-delete-btn', 'hold-delete-fill', 'hold-delete-label', 1200, () => deleteOrderById(order.id));
+      } else {
+        const payLabelMap = { cash: '💵 現金收款', card: '💳 刷卡收款', transfer: '🏦 匯款入帳' };
+        footer.innerHTML = `
+          <div class="space-y-2.5">
+            <div class="w-full py-3 rounded-full bg-slate-200 text-slate-700 font-black text-center text-sm">
+              🏁 任務已完成結案 ${order.paymentMethod ? `(${payLabelMap[order.paymentMethod]})` : ''}
+            </div>
+            ${deleteHoldBtnHtml}
+          </div>
+        `;
+        initHoldAction('hold-delete-btn', 'hold-delete-fill', 'hold-delete-label', 1200, () => deleteOrderById(order.id));
+      }
+    }
+
+    function selectPaymentMethod(orderId, method) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      order.paymentMethod = method;
+      saveOrders();
+      renderOrderDetailModal();
+    }
+
+    function initHoldAction(btnId, fillId, labelId, durationMs, onTrigger) {
+      const btn = document.getElementById(btnId);
+      const fill = document.getElementById(fillId);
+      const label = document.getElementById(labelId);
+      if (!btn || !fill) return;
+
+      const origText = label ? label.innerHTML : '';
+      let rafId = null;
+      let startTime = 0;
+      let triggered = false;
+
+      function cancelHold() {
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+        if (!triggered) {
+          fill.style.width = '0%';
+          if (label) label.innerHTML = origText;
+        }
+      }
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const pct = Math.min(100, (elapsed / durationMs) * 100);
+        fill.style.width = `${pct}%`;
+        if (label) label.textContent = `持續按住確認刪除... ${Math.ceil((durationMs - elapsed) / 100) / 10}s`;
+        if (pct >= 100 && !triggered) {
+          triggered = true;
+          onTrigger();
+          return;
+        }
+        rafId = requestAnimationFrame(step);
+      }
+
+      function startHold(e) {
+        if (e.type === 'mousedown' && e.button !== 0) return;
+        triggered = false;
+        startTime = performance.now();
+        rafId = requestAnimationFrame(step);
+      }
+
+      btn.addEventListener('mousedown', startHold);
+      btn.addEventListener('touchstart', startHold, { passive: true });
+      btn.addEventListener('mouseup', cancelHold);
+      btn.addEventListener('mouseleave', cancelHold);
+      btn.addEventListener('touchend', cancelHold);
+      btn.addEventListener('touchcancel', cancelHold);
+    }
+
+    function initCompleteSlideOrHold(orderId) {
+      const track = document.getElementById('complete-action-container');
+      const knob = document.getElementById('complete-slide-knob');
+      const fill = document.getElementById('complete-progress-fill');
+      const label = document.getElementById('complete-action-label');
+      if (!track || !knob) return;
+
+      let isDragging = false;
+      let startX = 0;
+      let currentX = 0;
+      let holdRaf = null;
+      let holdStart = 0;
+      let completedTriggered = false;
+      const HOLD_MS = 1200;
+
+      function verifyPaymentSelected() {
+        const order = orders.find(o => o.id === orderId);
+        if (!order || !order.paymentMethod) {
+          const payBox = document.getElementById('payment-selector-box');
+          if (payBox) {
+            payBox.classList.remove('animate-shake');
+            void payBox.offsetWidth;
+            payBox.classList.add('animate-shake');
+            payBox.classList.add('border-rose-500');
+          }
+          showBanner('⚠️ 請先選擇付款方式', '完成任務前請先點選「現金」、「刷卡」或「匯款」。', false);
+          return false;
+        }
+        return true;
+      }
+
+      function resetVisuals() {
+        if (holdRaf) cancelAnimationFrame(holdRaf);
+        holdRaf = null;
+        if (!completedTriggered) {
+          knob.style.transition = 'transform 0.25s ease';
+          fill.style.transition = 'width 0.25s ease';
+          knob.style.transform = 'translateX(0px)';
+          fill.style.width = '0px';
+          if (label) label.textContent = '2. 向右滑動或長按完成任務';
+        }
+      }
+
+      function holdStep(now) {
+        if (currentX > 12) return;
+        const elapsed = now - holdStart;
+        const pct = Math.min(100, (elapsed / HOLD_MS) * 100);
+        fill.style.width = `${pct}%`;
+        if (label) label.textContent = `持續按住完成任務... ${Math.ceil((HOLD_MS - elapsed) / 100) / 10}s`;
+        if (pct >= 100 && !completedTriggered) {
+          completedTriggered = true;
+          completeOrder(orderId);
+          return;
+        }
+        holdRaf = requestAnimationFrame(holdStep);
+      }
+
+      const onStart = (clientX) => {
+        if (!verifyPaymentSelected()) return;
+        isDragging = true;
+        completedTriggered = false;
+        startX = clientX;
+        currentX = 0;
+        knob.style.transition = 'none';
+        fill.style.transition = 'none';
+        holdStart = performance.now();
+        holdRaf = requestAnimationFrame(holdStep);
+      };
+
+      const onMove = (clientX) => {
+        if (!isDragging || completedTriggered) return;
+        const maxSlide = track.clientWidth - knob.clientWidth - 8;
+        currentX = Math.max(0, Math.min(clientX - startX, maxSlide));
+        if (currentX > 12 && holdRaf) {
+          cancelAnimationFrame(holdRaf);
+          holdRaf = null;
+          if (label) label.textContent = '向右滑動到底完成任務 ›';
+        }
+        knob.style.transform = `translateX(${currentX}px)`;
+        fill.style.width = `${currentX + knob.clientWidth / 2}px`;
+      };
+
+      const onEnd = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        const maxSlide = track.clientWidth - knob.clientWidth - 8;
+        if (currentX >= maxSlide * 0.78 && !completedTriggered) {
+          completedTriggered = true;
+          if (holdRaf) cancelAnimationFrame(holdRaf);
+          knob.style.transform = `translateX(${maxSlide}px)`;
+          fill.style.width = '100%';
+          setTimeout(() => completeOrder(orderId), 120);
+        } else {
+          resetVisuals();
+        }
+      };
+
+      track.addEventListener('mousedown', (e) => onStart(e.clientX));
+      window.addEventListener('mousemove', (e) => onMove(e.clientX));
+      window.addEventListener('mouseup', onEnd);
+
+      track.addEventListener('touchstart', (e) => onStart(e.touches[0].clientX), { passive: true });
+      track.addEventListener('touchmove', (e) => onMove(e.touches[0].clientX), { passive: true });
+      track.addEventListener('touchend', onEnd);
+    }
+
+    function initSlideToAccept(orderId) {
+      const track = document.getElementById('slide-accept-container');
+      const knob = document.getElementById('slide-knob');
+      const fill = document.getElementById('slide-progress-fill');
+      if (!track || !knob) return;
+
+      let isDragging = false;
+      let startX = 0;
+      let currentX = 0;
+
+      const onStart = (clientX) => {
+        isDragging = true;
+        startX = clientX;
+        knob.style.transition = 'none';
+        fill.style.transition = 'none';
+      };
+
+      const onMove = (clientX) => {
+        if (!isDragging) return;
+        const maxSlide = track.clientWidth - knob.clientWidth - 8;
+        currentX = Math.max(0, Math.min(clientX - startX, maxSlide));
+        knob.style.transform = `translateX(${currentX}px)`;
+        fill.style.width = `${currentX + knob.clientWidth / 2}px`;
+      };
+
+      const onEnd = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        const maxSlide = track.clientWidth - knob.clientWidth - 8;
+        if (currentX >= maxSlide * 0.78) {
+          knob.style.transform = `translateX(${maxSlide}px)`;
+          fill.style.width = '100%';
+          setTimeout(() => acceptOrder(orderId), 120);
+        } else {
+          knob.style.transition = 'transform 0.25s ease';
+          fill.style.transition = 'width 0.25s ease';
+          knob.style.transform = 'translateX(0px)';
+          fill.style.width = '0px';
+        }
+      };
+
+      knob.addEventListener('mousedown', (e) => onStart(e.clientX));
+      window.addEventListener('mousemove', (e) => onMove(e.clientX));
+      window.addEventListener('mouseup', onEnd);
+
+      knob.addEventListener('touchstart', (e) => onStart(e.touches[0].clientX), { passive: true });
+      window.addEventListener('touchmove', (e) => onMove(e.touches[0].clientX), { passive: true });
+      window.addEventListener('touchend', onEnd);
+    }
+
+    function acceptOrder(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      order.status = 'accepted';
+      saveOrders();
+      closeOrderDetail();
+      renderAll();
+      showBanner('✓ 接單成功！', `已承接 ${order.contactName} (${order.flightNo || order.time}) 任務`, true);
+    }
+
+    function completeOrder(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      if (!order.paymentMethod) {
+        showBanner('⚠️ 請先選擇付款方式', '完成任務前請先點選現金、刷卡或匯款。', false);
+        return;
+      }
+      const payNames = { cash: '現金', card: '刷卡', transfer: '匯款' };
+      order.status = 'completed';
+      saveOrders();
+      closeOrderDetail();
+      renderAll();
+      showBanner('🏁 任務完成結案', `收款方式：${payNames[order.paymentMethod]} • NT$ ${Number(order.price || 0).toLocaleString()} 已計入帳務`, true);
+    }
+
+    function deleteOrderById(orderId) {
+      const idx = orders.findIndex(o => o.id === orderId);
+      if (idx === -1) return;
+      const removed = orders.splice(idx, 1)[0];
+      saveOrders();
+      closeOrderDetail();
+      renderAll();
+      showBanner('🗑 訂單已刪除', `已移除 ${removed.contactName} (${removed.orderNo}) 訂車單`, false);
+    }
+
+    function closeOrderDetail() {
+      document.getElementById('order-detail-modal').classList.add('hidden');
+      activeOrderId = null;
+      isEditingOrder = false;
+    }
+
+    // ==========================================
+    // 8. 多筆訂車單批次切分與智慧解析引擎
+    // ==========================================
+    function openImportModal() {
+      document.getElementById('import-modal').classList.remove('hidden');
+    }
+
+    function closeImportModal() {
+      document.getElementById('import-modal').classList.add('hidden');
+    }
+
+    function clearImportText() {
+      document.getElementById('import-textarea').value = '';
+      document.getElementById('import-preview-box').classList.add('hidden');
+      draftParsedOrders = [];
+    }
+
+    function splitMultipleOrderTexts(rawText) {
+      const normalized = rawText.trim();
+      if (!normalized) return [];
+
+      let chunks = normalized.split(/\n\s*[-—－=_＝*＊]{4,}\s*\n/).map(s => s.trim()).filter(Boolean);
+      if (chunks.length > 1) return chunks;
+
+      const byHeader = normalized.split(/(?=(?:「[^」]*訂車單」|◎\s*(?:接機|送機|包車)))/).map(s => s.trim()).filter(Boolean);
+      if (byHeader.length > 1) return byHeader;
+
+      return [normalized];
+    }
+
+    function parseLocationLines(rawText, defaultPrefix) {
+      const lines = (rawText || '')
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+
+      if (lines.length === 0) {
+        return [{ label: defaultPrefix, address: `待確認${defaultPrefix}地點`, note: '' }];
+      }
+
+      return lines.map((line, i) => {
+        const prefixMatch = line.match(/^(\d+\s*-\s*\d+|第?\s*\d+\s*站|上車(?:-\d+)?|下車(?:-\d+)?)\s*[:：]\s*(.+)$/);
+        const label = prefixMatch ? prefixMatch[1].replace(/\s+/g, '') : (lines.length > 1 ? `${defaultPrefix}-${i + 1}` : defaultPrefix);
+        const content = prefixMatch ? prefixMatch[2].trim() : line;
+        const noteMatch = content.match(/[（(]([^)）]+)[)）]/);
+        const cleanAddr = content.replace(/[（(][^)）]+[)）]/g, '').trim();
+        return {
+          label,
+          address: cleanAddr || content,
+          note: noteMatch ? noteMatch[1] : ''
+        };
+      });
+    }
+
+    function parseContactLines(rawText) {
+      const lines = (rawText || '')
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+
+      if (lines.length === 0) return [{ name: '乘客', phone: '' }];
+
+      return lines.map(line => {
+        const phoneMatch = line.match(/(09\d{2}[\s\-]?\d{3}[\s\-]?\d{3}|\+886[\s\-]?9\d{2}[\s\-]?\d{3}[\s\-]?\d{3})/);
+        if (phoneMatch) {
+          const phone = phoneMatch[1].replace(/[\s\-]/g, '');
+          const name = line.replace(phoneMatch[0], '').replace(/[\/\|｜,，:：\-()（）]/g, ' ').trim() || '乘客';
+          return { name, phone };
+        }
+        return { name: line, phone: '' };
+      });
+    }
+
+    function parseSingleOrderText(text) {
+      const halfWidthText = text.replace(/[！-～]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)).replace(/　/g, ' ');
+
+      // 1. 判斷接機或送機
+      let type = 'pickup';
+      if (/送機|去機場|往機場|出發至桃園機場|出發至松山機場/.test(halfWidthText) && !/◎\s*接機/.test(halfWidthText)) {
+        type = 'dropoff';
+      } else if (/◎\s*送機/.test(halfWidthText)) {
+        type = 'dropoff';
+      }
+
+      // 2. 航班編號
+      let flightNo = '';
+      const flightMatch = halfWidthText.match(/(?:航班編號|航班|班機)\s*[:：]\s*([A-Za-z]{2}\s*\d{2,4})/);
+      if (flightMatch) {
+        flightNo = flightMatch[1].replace(/\s+/g, '').toUpperCase();
+      }
+
+      // 3. 日期與星期
+      const now = new Date();
+      const nowYear = now.getFullYear();
+      let dateStr = formatDateISO(now);
+      const weekdayNames = ['日', '一', '二', '三', '四', '五', '六'];
+      let weekday = weekdayNames[now.getDay()];
+
+      const fullDateMatch = halfWidthText.match(/(?:日期|用車日期|乘車日期|接送日期)?\s*[:：]?\s*(20\d{2})[\/\-\.年](\d{1,2})[\/\-\.月](\d{1,2})日?(?:\s*[（(]\s*([一二三四五六日天])\s*[)）])?/);
+      const shortDateMatch = halfWidthText.match(/(?:日期|用車日期|乘車日期|接送日期)\s*[:：]\s*(\d{1,2})[\/\-\.月](\d{1,2})日?(?:\s*[（(]\s*([一二三四五六日天])\s*[)）])?/);
+      const standaloneShortDate = halfWidthText.match(/(?:^|\n)\s*(?:\d+[\.、]\s*)?(\d{1,2})[\/月](\d{1,2})日?(?:\s*[（(]\s*([一二三四五六日天])\s*[)）])?(?=\s|$|\n)/);
+
+      if (fullDateMatch) {
+        const y = parseInt(fullDateMatch[1], 10);
+        const m = parseInt(fullDateMatch[2], 10);
+        const d = parseInt(fullDateMatch[3], 10);
+        dateStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const parsedD = new Date(y, m - 1, d);
+        weekday = fullDateMatch[4] || (!isNaN(parsedD.getTime()) ? weekdayNames[parsedD.getDay()] : '');
+      } else if (shortDateMatch) {
+        const m = parseInt(shortDateMatch[1], 10);
+        const d = parseInt(shortDateMatch[2], 10);
+        dateStr = `${nowYear}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const parsedD = new Date(nowYear, m - 1, d);
+        weekday = shortDateMatch[3] || (!isNaN(parsedD.getTime()) ? weekdayNames[parsedD.getDay()] : '');
+      } else if (standaloneShortDate) {
+        const m = parseInt(standaloneShortDate[1], 10);
+        const d = parseInt(standaloneShortDate[2], 10);
+        if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+          dateStr = `${nowYear}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const parsedD = new Date(nowYear, m - 1, d);
+          weekday = standaloneShortDate[3] || (!isNaN(parsedD.getTime()) ? weekdayNames[parsedD.getDay()] : '');
+        }
+      }
+
+      // 4. 時間與備註
+      let timeStr = '12:00';
+      let timeNote = type === 'pickup' ? '班機落地台灣時間' : '預約上車時間';
+
+      function normalizeParsedTime(hourRaw, minRaw, meridiemRaw) {
+        let hh = parseInt(hourRaw, 10);
+        const mm = parseInt(minRaw || '0', 10);
+        const mer = (meridiemRaw || '').toLowerCase();
+        if ((mer === 'pm' || /下午|晚上|傍晚/.test(mer)) && hh < 12) hh += 12;
+        if ((mer === 'am' || /上午|早上|清晨|凌晨/.test(mer)) && hh === 12) hh = 0;
+        if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+          return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+        }
+        return null;
+      }
+
+      const labeledTimeMatch = halfWidthText.match(/(?:時間|落地時間|上車時間|出發時間|用車時間)\s*[:：]\s*(上午|下午|晚上|早上|凌晨)?\s*(\d{1,2})\s*[:：點時]\s*(\d{1,2}|半)?\s*分?\s*(am|pm)?\s*([^\n\r]*)/i);
+      const chineseTimeMatch = halfWidthText.match(/(上午|下午|晚上|早上|凌晨)\s*(\d{1,2})\s*[點時]\s*(\d{1,2}|半)?\s*分?/);
+      const colonTimeMatch = halfWidthText.match(/(?:^|\s|[^\d:])(\d{1,2})\s*:\s*(\d{2})\s*(am|pm)?/i);
+      const fourDigitTimeMatch = halfWidthText.match(/(?:時間|落地|上車|接|送)\s*[:：]?\s*([01]\d|2[0-3])([0-5]\d)(?!\d)/);
+
+      if (labeledTimeMatch) {
+        const minVal = labeledTimeMatch[3] === '半' ? '30' : (labeledTimeMatch[3] || '00');
+        const norm = normalizeParsedTime(labeledTimeMatch[2], minVal, labeledTimeMatch[1] || labeledTimeMatch[4]);
+        if (norm) timeStr = norm;
+        if (labeledTimeMatch[5] && labeledTimeMatch[5].trim()) {
+          timeNote = labeledTimeMatch[5].trim();
+        }
+      } else if (chineseTimeMatch) {
+        const minVal = chineseTimeMatch[3] === '半' ? '30' : (chineseTimeMatch[3] || '00');
+        const norm = normalizeParsedTime(chineseTimeMatch[2], minVal, chineseTimeMatch[1]);
+        if (norm) timeStr = norm;
+      } else if (colonTimeMatch) {
+        const norm = normalizeParsedTime(colonTimeMatch[1], colonTimeMatch[2], colonTimeMatch[3]);
+        if (norm) timeStr = norm;
+      } else if (fourDigitTimeMatch) {
+        timeStr = `${fourDigitTimeMatch[1]}:${fourDigitTimeMatch[2]}`;
+      }
+
+      // 5. 出發地點 / 上車地點
+      let origins = [];
+      const arrowRouteMatch = halfWidthText.match(/(?:^|\n)\s*([^\n\r:：]{2,35}?)\s*(?:->|→|➜|➡|至|到)\s*([^\n\r:：]{2,35})\s*(?:\n|$)/);
+
+      const originBlockMatch = halfWidthText.match(/(?:出發地點|上車地點|上車處|上車|接送地點|起點|接機地點)\s*(?:[（(][^)）]*[)）])?\s*[:：]\s*([\s\S]*?)(?=\n\s*(?:\d+[\.、]\s*)?(?:目的地|下車地點|下車處|下車|送達地點|終點|人數|乘客人數|是否需|兒童|安全座椅|行李|聯絡人|租車人|費用|車資)|$)/);
+      if (originBlockMatch) {
+        const rawOrigLines = originBlockMatch[1]
+          .split(/\r?\n/)
+          .map(l => l.trim())
+          .filter(l => l && !/^[（(].*[)）]$/.test(l));
+
+        rawOrigLines.forEach((line, idx) => {
+          const subMatch = line.match(/^(\d+\s*-\s*\d+|第?\s*\d+\s*站|\d+[\.、\)])\s*[:：]?\s*(.+)$/);
+          const label = subMatch ? subMatch[1].replace(/\s+/g, '') : (rawOrigLines.length > 1 ? `上車-${idx + 1}` : '上車');
+          const content = (subMatch ? subMatch[2] : line).replace(/^(?:出發地點|上車地點|上車)\s*[:：]\s*/, '').trim();
+          if (content) {
+            const noteMatch = content.match(/[（(]([^)）]+)[)）]/);
+            const cleanAddr = content.replace(/[（(][^)）]+[)）]/g, '').trim();
+            origins.push({
+              label,
+              address: cleanAddr || content,
+              note: noteMatch ? noteMatch[1] : ''
+            });
+          }
+        });
+      }
+
+      if (origins.length === 0 && arrowRouteMatch) {
+        origins.push({ label: '上車', address: arrowRouteMatch[1].trim(), note: '' });
+      }
+
+      // 6. 目的地 / 下車地點
+      let destinations = [];
+      const destBlockMatch = halfWidthText.match(/(?:目的地|下車地點|下車處|下車|送達地點|終點)\s*(?:[（(][^)）]*[)）])?\s*[:：]\s*([\s\S]*?)(?=\n\s*(?:\d+[\.、]\s*)?(?:人數|乘客人數|是否需|兒童|安全座椅|行李|聯絡人|租車人|費用|車資|備註)|$)/);
+      if (destBlockMatch) {
+        const rawDestLines = destBlockMatch[1]
+          .split(/\r?\n/)
+          .map(l => l.trim())
+          .filter(l => l && !/^[（(].*[)）]$/.test(l));
+
+        rawDestLines.forEach((line, idx) => {
+          const subMatch = line.match(/^(\d+\s*-\s*\d+|第?\s*\d+\s*站|\d+[\.、\)])\s*[:：]?\s*(.+)$/);
+          const label = subMatch ? subMatch[1].replace(/\s+/g, '') : (rawDestLines.length > 1 ? `下車-${idx + 1}` : '下車');
+          const content = (subMatch ? subMatch[2] : line).replace(/^(?:目的地|下車地點|下車)\s*[:：]\s*/, '').trim();
+          if (content) {
+            const noteMatch = content.match(/[（(]([^)）]+)[)）]/);
+            const cleanAddr = content.replace(/[（(][^)）]+[)）]/g, '').trim();
+            destinations.push({
+              label,
+              address: cleanAddr || content,
+              note: noteMatch ? noteMatch[1] : ''
+            });
+          }
+        });
+      }
+
+      if (destinations.length === 0 && arrowRouteMatch) {
+        destinations.push({ label: '下車', address: arrowRouteMatch[2].trim(), note: '' });
+      }
+
+      if (origins.length === 0 || destinations.length === 0) {
+        const addrCandidates = halfWidthText
+          .split(/\r?\n/)
+          .map(l => l.replace(/^(?:\d+[\.、]\s*)?(?:出發地點|上車地點|上車|目的地|下車地點|下車)\s*[:：]?\s*/, '').trim())
+          .filter(l => l.length >= 4 && !/(?:聯絡人|電話|身份證|身分證|行李|人數|安全座椅|費用|車資|航班|日期|時間)/.test(l))
+          .filter(l => /(?:桃園機場|松山機場|小港機場|清泉崗|高鐵|車站|航廈|[縣市區鄉鎮].*[路街大道段巷弄號])/.test(l));
+
+        if (origins.length === 0 && addrCandidates.length >= 1) {
+          origins.push({ label: '上車', address: addrCandidates[0], note: '' });
+        }
+        if (destinations.length === 0 && addrCandidates.length >= 2) {
+          destinations.push({ label: '下車', address: addrCandidates[1], note: '' });
+        } else if (destinations.length === 0 && addrCandidates.length === 1 && origins.length > 0 && origins[0].address !== addrCandidates[0]) {
+          destinations.push({ label: '下車', address: addrCandidates[0], note: '' });
+        }
+      }
+
+      if (origins.length === 0) {
+        origins.push({ label: '上車', address: type === 'pickup' ? '桃園機場第一航廈' : '待確認上車地點', note: '' });
+      }
+      if (destinations.length === 0) {
+        destinations.push({ label: '下車', address: type === 'dropoff' ? '桃園機場第一航廈' : '待確認目的地', note: '' });
+      }
+
+      const origin = origins.map(u => `${u.address}${u.note ? `(${u.note})` : ''}`).join(' / ');
+      const originShort = buildShortLocationLabel(origins);
+      const destinationShort = buildShortLocationLabel(destinations);
+
+      // 7. 乘客人數
+      let passengers = 1;
+      let passengerDetailNote = '';
+      const adultChildMatch = halfWidthText.match(/(?:人數|乘客人數)\s*[:：]\s*(\d+)\s*大\s*(\d+)\s*小/);
+      if (adultChildMatch) {
+        passengers = parseInt(adultChildMatch[1], 10) + parseInt(adultChildMatch[2], 10);
+        passengerDetailNote = `${adultChildMatch[1]}大${adultChildMatch[2]}小`;
+      } else {
+        const paxMatch = halfWidthText.match(/(?:人數|乘客人數)\s*[:：]\s*(\d+)/);
+        if (paxMatch) passengers = parseInt(paxMatch[1], 10);
+      }
+
+      // 8. 兒童安全座椅 / 增高墊
+      let carSeat = '不需要';
+      const seatMatch = halfWidthText.match(/(?:是否需兒童安全座椅或增高墊|兒童安全座椅|安全座椅|增高墊)\s*[:：]\s*([^\n\r]+)/);
+      if (seatMatch) {
+        carSeat = seatMatch[1].trim();
+      } else if (/增高墊|安全座椅|汽座/.test(halfWidthText)) {
+        const inlineSeat = halfWidthText.match(/(\d*個?(?:增高墊|安全座椅|汽座)[^\n\r]*)/);
+        if (inlineSeat && !inlineSeat[1].includes('是否需')) {
+          carSeat = inlineSeat[1].trim();
+        }
+      }
+      if (passengerDetailNote && !carSeat.includes(passengerDetailNote)) {
+        carSeat = carSeat === '不需要' ? `不需要 (${passengerDetailNote})` : `${carSeat} (${passengerDetailNote})`;
+      }
+
+      // 9. 行李件數
+      let luggage = '依現場件數';
+      const lugMatch = halfWidthText.match(/(?:行李件數|行李)\s*[:：]\s*([^\n\r]+)/);
+      if (lugMatch) luggage = lugMatch[1].trim();
+
+      // 10. 多位聯絡人姓名與電話
+      const { contacts, contactName, contactPhone } = extractMultipleContacts(halfWidthText);
+
+      // 11. 租車人身份證字號前幾碼
+      let idPrefix = '未提供';
+      const idMatch = halfWidthText.match(/(?:身份證字號前[四五六七八九十\d]*碼|身分證字號前[四五六七八九十\d]*碼|身份證|身分證)\s*(?:[（(][^)）]*[)）])?\s*[:：]\s*([A-Za-z0-9]+)/);
+      if (idMatch) idPrefix = idMatch[1].toUpperCase();
+
+      // 12. 費用解析
+      let price = 0;
+      const explicitFeeMatch = halfWidthText.match(/(?:費用|車資|報價|金額|單程|來回|總計|實收)\s*[:：]?\s*(?:NT\$|\$|台幣)?\s*(\d{1,3}(?:,\d{3})+|\d{3,5})\s*(?:元|塊|\$)?/i);
+      const currencySymbolMatch = halfWidthText.match(/(?:NT\$|\$)\s*(\d{1,3}(?:,\d{3})+|\d{3,5})|(\d{1,3}(?:,\d{3})+|\d{3,5})\s*(?:元|塊|\$)/i);
+      const bottomStandaloneMatch = halfWidthText.match(/(?:^|\n)\s*(\d{1,3}(?:,\d{3})+|\d{3,5})\s*(?:元|塊|\$)?\s*(?:$|\n)/);
+
+      if (explicitFeeMatch) {
+        price = parseInt(explicitFeeMatch[1].replace(/,/g, ''), 10);
+      } else if (currencySymbolMatch) {
+        const numRaw = currencySymbolMatch[1] || currencySymbolMatch[2];
+        price = parseInt(numRaw.replace(/,/g, ''), 10);
+      } else if (bottomStandaloneMatch) {
+        price = parseInt(bottomStandaloneMatch[1].replace(/,/g, ''), 10);
+      }
+
+      return {
+        id: `ORD-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
+        orderNo: `#${dateStr.slice(5).replace('-', '')}-${String(Math.floor(Math.random() * 8999 + 1000))}`,
+        type,
+        vehicle: '九座',
+        source: 'LINE 匯入 (手動)',
+        flightNo,
+        date: dateStr,
+        weekday,
+        time: timeStr,
+        timeNote,
+        origin,
+        originShort,
+        origins,
+        destinationShort,
+        destinations,
+        passengers,
+        carSeat,
+        luggage,
+        contacts,
+        contactName,
+        contactPhone,
+        idPrefix,
+        price,
+        status: 'pending',
+        paymentMethod: null,
+        flightStatus: flightNo ? 'scheduled' : null,
+        flightDelayMin: 0,
+        note: destinations.length > 1 ? `多點下車共 ${destinations.length} 站` : (origins.length > 1 ? `多點上車共 ${origins.length} 站` : 'LINE 匯入訂車單'),
+        rawText: text.trim()
+      };
+    }
+
+    let draftParsedOrders = [];
+
+    function previewParsedOrder() {
+      const raw = document.getElementById('import-textarea').value;
+      if (!raw.trim()) {
+        showBanner('請先貼上訂車單內容', '請貼上 LINE 訂車單訊息後再點擊預覽解析。', false);
+        return;
+      }
+      const chunks = splitMultipleOrderTexts(raw);
+      draftParsedOrders = chunks.map(chunk => parseSingleOrderText(chunk));
+      renderDraftParsedOrders();
+    }
+
+    function renderDraftParsedOrders() {
+      const previewBox = document.getElementById('import-preview-box');
+      const countBadge = document.getElementById('import-count-badge');
+      const listContainer = document.getElementById('import-preview-list');
+      const confirmBtn = document.getElementById('confirm-import-btn');
+
+      previewBox.classList.remove('hidden');
+      countBadge.textContent = `✓ 已辨識 ${draftParsedOrders.length} 筆訂單 (可逐筆修改欄位)：`;
+      confirmBtn.textContent = draftParsedOrders.length > 1
+        ? `一次匯入全部 ${draftParsedOrders.length} 筆訂單`
+        : '確認匯入並建立訂單';
+
+      listContainer.innerHTML = draftParsedOrders.map((item, idx) => {
+        const origStr = (item.origins || []).map(u => `${u.label ? u.label + ':' : ''}${u.address}${u.note ? '(' + u.note + ')' : ''}`).join('\n');
+        const destStr = (item.destinations || []).map(d => `${d.label ? d.label + ':' : ''}${d.address}${d.note ? '(' + d.note + ')' : ''}`).join('\n');
+        const contactStr = (item.contacts && item.contacts.length > 0)
+          ? item.contacts.map(c => c.phone ? `${c.name}/${c.phone}` : c.name).join('\n')
+          : (item.contactPhone ? `${item.contactName}/${item.contactPhone}` : item.contactName);
+        const { hourOpts, minOpts } = build24HourSelectOptions(item.time);
+        return `
+          <div class="bg-white rounded-xl p-3 border border-emerald-200 shadow-2xs space-y-2 text-xs">
+            <div class="flex items-center justify-between border-b border-cream-border pb-1.5">
+              <span class="font-black text-white bg-[#163A63] px-2.5 py-0.5 rounded-full">第 ${idx + 1} 筆 • ${item.type === 'pickup' ? '接機' : '送機'} • ${item.contactName}</span>
+              ${draftParsedOrders.length > 1 ? `<button type="button" onclick="removeDraftOrder(${idx})" class="text-red-500 font-bold hover:underline">移除此筆</button>` : ''}
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="text-[10px] font-bold text-cream-muted block">類型</label>
+                <select onchange="updateDraftField(${idx}, 'type', this.value)" class="w-full rounded-lg border border-cream-border px-2 py-1 font-bold bg-white">
+                  <option value="pickup" ${item.type === 'pickup' ? 'selected' : ''}>接機</option>
+                  <option value="dropoff" ${item.type === 'dropoff' ? 'selected' : ''}>送機</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[10px] font-bold text-cream-muted block">航班編號</label>
+                <input type="text" value="${item.flightNo}" placeholder="無則留空" onchange="updateDraftField(${idx}, 'flightNo', this.value.toUpperCase())" class="w-full rounded-lg border border-cream-border px-2 py-1 font-mono font-bold uppercase">
+              </div>
+              <div>
+                <label class="text-[10px] font-bold text-cream-muted block">車資 (NT$)</label>
+                <input type="number" value="${item.price}" onchange="updateDraftField(${idx}, 'price', Number(this.value))" class="w-full rounded-lg border border-amber-300 bg-amber-50/40 px-2 py-1 font-mono font-black text-amber-800">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="min-w-0">
+                <label class="text-[10px] font-bold text-cream-muted block mb-0.5">日期</label>
+                <input type="date" value="${item.date}" onchange="updateDraftField(${idx}, 'date', this.value)" class="w-full h-[34px] rounded-lg border border-cream-border px-2 font-mono font-bold bg-white">
+              </div>
+              <div class="min-w-0">
+                <label class="text-[10px] font-bold text-cream-muted block mb-0.5">時間 (24小時制)</label>
+                <div class="h-[34px] rounded-lg border border-cream-border bg-white px-1.5 flex items-center justify-between gap-1 focus-within:border-[#163A63]">
+                  <select id="draft-hour-${idx}" aria-label="小時" onchange="updateDraftTimePart(${idx})" class="flex-1 min-w-0 bg-transparent font-mono font-extrabold text-cream-text text-center focus:outline-none cursor-pointer">
+                    ${hourOpts}
+                  </select>
+                  <span class="font-mono font-black text-cream-muted">:</span>
+                  <select id="draft-min-${idx}" aria-label="分鐘" onchange="updateDraftTimePart(${idx})" class="flex-1 min-w-0 bg-transparent font-mono font-extrabold text-cream-text text-center focus:outline-none cursor-pointer">
+                    ${minOpts}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="text-[10px] font-bold text-cream-muted block">上車地點 (多點請換行，如 3-1:地址)</label>
+              <textarea rows="2" onchange="updateDraftField(${idx}, 'origin', this.value)" class="w-full rounded-lg border border-cream-border px-2.5 py-1.5 font-bold">${origStr}</textarea>
+            </div>
+
+            <div class="flex justify-center -my-1">
+              <button type="button" onclick="swapDraftLocations(${idx})" class="px-3 py-1 rounded-full bg-[#163A63] text-white text-[11px] font-black shadow-2xs active:scale-95 transition flex items-center gap-1" title="上下車地點互換">
+                ⇅ 上下車互換
+              </button>
+            </div>
+
+            <div>
+              <label class="text-[10px] font-bold text-cream-muted block">下車目的地 (多點請換行，如 4-1:地址)</label>
+              <textarea rows="2" onchange="updateDraftField(${idx}, 'destinations', this.value)" class="w-full rounded-lg border border-cream-border px-2.5 py-1.5 font-bold">${destStr}</textarea>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="text-[10px] font-bold text-cream-muted block">人數</label>
+                <input type="number" value="${item.passengers}" onchange="updateDraftField(${idx}, 'passengers', Number(this.value))" class="w-full rounded-lg border border-cream-border px-2 py-1 font-bold">
+              </div>
+              <div>
+                <label class="text-[10px] font-bold text-cream-muted block">行李</label>
+                <input type="text" value="${item.luggage}" onchange="updateDraftField(${idx}, 'luggage', this.value)" class="w-full rounded-lg border border-cream-border px-2 py-1 font-bold">
+              </div>
+              <div>
+                <label class="text-[10px] font-bold text-cream-muted block">安全座椅</label>
+                <input type="text" value="${item.carSeat}" onchange="updateDraftField(${idx}, 'carSeat', this.value)" class="w-full rounded-lg border border-cream-border px-2 py-1 font-bold">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-2">
+                <label class="text-[10px] font-bold text-cream-muted block">聯絡人與電話 (多位請換行，如 王小明/0912345678)</label>
+                <textarea rows="2" onchange="updateDraftField(${idx}, 'contactsText', this.value)" class="w-full rounded-lg border border-cream-border px-2 py-1 font-bold">${contactStr}</textarea>
+              </div>
+              <div>
+                <label class="text-[10px] font-bold text-cream-muted block">證號前幾碼</label>
+                <input type="text" value="${item.idPrefix}" onchange="updateDraftField(${idx}, 'idPrefix', this.value.toUpperCase())" class="w-full rounded-lg border border-cream-border px-2 py-1 font-mono font-bold uppercase">
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function swapDraftLocations(idx) {
+      const item = draftParsedOrders[idx];
+      if (!item) return;
+
+      const oldOrigins = (item.origins && item.origins.length > 0)
+        ? item.origins
+        : [{ label: '上車', address: item.origin, note: '' }];
+      const oldDests = (item.destinations && item.destinations.length > 0)
+        ? item.destinations
+        : [{ label: '下車', address: '待確認目的地', note: '' }];
+
+      item.origins = oldDests.map((d, i) => ({
+        label: oldDests.length > 1 ? `上車-${i + 1}` : '上車',
+        address: d.address,
+        note: d.note || ''
+      }));
+      item.destinations = oldOrigins.map((u, i) => ({
+        label: oldOrigins.length > 1 ? `下車-${i + 1}` : '下車',
+        address: u.address,
+        note: u.note || ''
+      }));
+
+      item.origin = item.origins.map(u => `${u.address}${u.note ? `(${u.note})` : ''}`).join(' / ');
+      item.originShort = buildShortLocationLabel(item.origins);
+      item.destinationShort = buildShortLocationLabel(item.destinations);
+
+      renderDraftParsedOrders();
+      showBanner('已互換上下車地點', `第 ${idx + 1} 筆起訖點已對調。`, false);
+    }
+
+    function swapEditLocations() {
+      const origEl = document.getElementById('edit-origin');
+      const destEl = document.getElementById('edit-destinations');
+      if (!origEl || !destEl) return;
+      const temp = origEl.value;
+      origEl.value = destEl.value;
+      destEl.value = temp;
+      showBanner('已互換上下車欄位', '請確認內容後點擊下方「儲存修改內容」。', false);
+    }
+
+    function swapOrderLocations(orderId) {
+      const o = orders.find(item => item.id === orderId);
+      if (!o) return;
+
+      const oldOrigins = (o.origins && o.origins.length > 0)
+        ? o.origins
+        : [{ label: '上車', address: o.origin, note: '' }];
+      const oldDests = (o.destinations && o.destinations.length > 0)
+        ? o.destinations
+        : [{ label: '下車', address: '待確認目的地', note: '' }];
+
+      o.origins = oldDests.map((d, i) => ({
+        label: oldDests.length > 1 ? `上車-${i + 1}` : '上車',
+        address: d.address,
+        note: d.note || ''
+      }));
+      o.destinations = oldOrigins.map((u, i) => ({
+        label: oldOrigins.length > 1 ? `下車-${i + 1}` : '下車',
+        address: u.address,
+        note: u.note || ''
+      }));
+
+      o.origin = o.origins.map(u => `${u.address}${u.note ? `(${u.note})` : ''}`).join(' / ');
+      o.originShort = buildShortLocationLabel(o.origins);
+      o.destinationShort = buildShortLocationLabel(o.destinations);
+
+      saveOrders();
+      renderOrderDetailModal();
+      renderAll();
+      showBanner('✓ 已互換上下車地點', `${o.originShort} › ${o.destinationShort}`, false);
+    }
+
+    function updateDraftTimePart(idx) {
+      const hEl = document.getElementById(`draft-hour-${idx}`);
+      const mEl = document.getElementById(`draft-min-${idx}`);
+      if (!hEl || !mEl) return;
+      updateDraftField(idx, 'time', `${hEl.value}:${mEl.value}`);
+    }
+
+    function updateDraftField(idx, field, val) {
+      const item = draftParsedOrders[idx];
+      if (!item) return;
+
+      if (field === 'origin') {
+        item.origins = parseLocationLines(val, '上車');
+        item.origin = item.origins.map(u => `${u.address}${u.note ? `(${u.note})` : ''}`).join(' / ');
+        item.originShort = buildShortLocationLabel(item.origins);
+      } else if (field === 'destinations') {
+        item.destinations = parseLocationLines(val, '下車');
+        item.destinationShort = buildShortLocationLabel(item.destinations);
+      } else if (field === 'contactsText') {
+        item.contacts = parseContactLines(val);
+        item.contactName = item.contacts.map(c => c.name).join('、');
+        item.contactPhone = item.contacts.map(c => c.phone).filter(Boolean).join(' / ');
+      } else if (field === 'date') {
+        item.date = val;
+        const dObj = new Date(val + 'T00:00:00');
+        const wk = ['日', '一', '二', '三', '四', '五', '六'];
+        if (!isNaN(dObj.getTime())) item.weekday = wk[dObj.getDay()];
+      } else if (field === 'time') {
+        item.time = formatTime24H(val);
+        renderDraftParsedOrders();
+      } else if (field === 'flightNo') {
+        item.flightNo = val;
+        item.flightStatus = val ? 'scheduled' : null;
+      } else {
+        item[field] = val;
+      }
+    }
+
+    function removeDraftOrder(idx) {
+      draftParsedOrders.splice(idx, 1);
+      renderDraftParsedOrders();
+    }
+
+    function confirmImportOrder() {
+      const raw = document.getElementById('import-textarea').value;
+      if (!raw.trim() && draftParsedOrders.length === 0) {
+        showBanner('無法匯入空白內容', '請貼上訂車單訊息後再點擊確認匯入。', false);
+        return;
+      }
+      if (draftParsedOrders.length === 0) {
+        const chunks = splitMultipleOrderTexts(raw);
+        draftParsedOrders = chunks.map(chunk => parseSingleOrderText(chunk));
+      }
+
+      for (let i = draftParsedOrders.length - 1; i >= 0; i--) {
+        orders.unshift(draftParsedOrders[i]);
+      }
+
+      const importedCount = draftParsedOrders.length;
+      const firstImported = draftParsedOrders[0];
+      draftParsedOrders = [];
+
+      saveOrders();
+      clearImportText();
+      closeImportModal();
+      setFilter('all');
+      renderAll();
+
+      if (importedCount > 1) {
+        showBanner(`✓ 已一次匯入 ${importedCount} 筆訂車單！`, `首筆：${firstImported.flightNo || firstImported.time} ${firstImported.contactName}`, true);
+      } else {
+        showBanner('✓ 訂車單已成功匯入！', `${firstImported.flightNo ? firstImported.flightNo + ' • ' : ''}${firstImported.contactName} (NT$ ${Number(firstImported.price || 0).toLocaleString()})`, true);
+      }
+    }
+
+    // ==========================================
+    // 9. 整月份互動行事曆、行程時間軸與帳務
+    // ==========================================
+    function changeCalendarMonth(delta) {
+      calendarMonth += delta;
+      if (calendarMonth < 0) {
+        calendarMonth = 11;
+        calendarYear -= 1;
+      } else if (calendarMonth > 11) {
+        calendarMonth = 0;
+        calendarYear += 1;
+      }
+      selectedCalendarDate = null;
+      renderScheduleAndFinance();
+    }
+
+    function jumpToTodayCalendar() {
+      const now = new Date();
+      calendarYear = now.getFullYear();
+      calendarMonth = now.getMonth();
+      selectedCalendarDate = formatDateISO(now);
+      renderScheduleAndFinance();
+    }
+
+    function selectCalendarDate(dateStr) {
+      selectedCalendarDate = (selectedCalendarDate === dateStr) ? null : dateStr;
+      renderScheduleAndFinance();
+    }
+
+    function clearCalendarDateFilter() {
+      selectedCalendarDate = null;
+      renderScheduleAndFinance();
+    }
+
+    function renderScheduleAndFinance() {
+      const monthTitle = document.getElementById('calendar-month-title');
+      const calGrid = document.getElementById('calendar-grid');
+      const showAllBtn = document.getElementById('cal-show-all-btn');
+      const listTitle = document.getElementById('schedule-list-title');
+      const listSubtitle = document.getElementById('schedule-list-subtitle');
+      const dayCountEl = document.getElementById('schedule-day-count');
+
+      const ymPrefix = `${calendarYear}-${String(calendarMonth + 1).padStart(2, '0')}`;
+      if (monthTitle) monthTitle.textContent = `${calendarYear} 年 ${calendarMonth + 1} 月`;
+
+      const firstDayOfMonth = new Date(calendarYear, calendarMonth, 1).getDay();
+      const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+      const todayStr = formatDateISO(new Date());
+
+      let gridHtml = '';
+      for (let i = 0; i < firstDayOfMonth; i++) {
+        gridHtml += `<div class="h-14 rounded-xl bg-transparent"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${ymPrefix}-${String(day).padStart(2, '0')}`;
+        const dayOrders = orders.filter(o => o.date === dateStr);
+        const isSelected = selectedCalendarDate === dateStr;
+        const isToday = todayStr === dateStr;
+
+        const dotsHtml = dayOrders.slice(0, 3).map(o => {
+          const color = o.status === 'completed' ? 'bg-slate-400' : (o.type === 'pickup' ? 'bg-brand-navy' : 'bg-brand-green');
+          return `<span class="w-1.5 h-1.5 rounded-full ${color}"></span>`;
+        }).join('');
+
+        const firstFlightTag = dayOrders[0]
+          ? `<div class="text-[9px] font-mono font-extrabold truncate w-full text-center leading-tight mt-0.5 ${isSelected ? 'text-amber-300' : 'text-[#163A63]'}">${dayOrders[0].flightNo || formatTime24H(dayOrders[0].time)}</div>`
+          : '';
+
+        gridHtml += `
+          <button type="button" onclick="selectCalendarDate('${dateStr}')" class="h-14 rounded-xl p-1 flex flex-col items-center justify-start border transition active:scale-95 ${
+            isSelected
+              ? 'bg-[#163A63] text-white border-[#163A63] shadow-xs'
+              : (dayOrders.length > 0
+                  ? 'bg-white border-amber-300/80 text-cream-text hover:bg-cream-pill/60'
+                  : 'bg-cream-bg/60 border-transparent text-cream-text hover:bg-white')
+          }">
+            <span class="text-xs font-mono font-extrabold leading-none ${isToday && !isSelected ? 'px-1.5 py-0.5 rounded-full bg-amber-400 text-[#1E1B16]' : ''}">${day}</span>
+            <div class="flex items-center gap-0.5 mt-1">${dotsHtml}</div>
+            ${firstFlightTag}
+          </button>
+        `;
+      }
+      if (calGrid) calGrid.innerHTML = gridHtml;
+
+      let displayOrders = [];
+      if (selectedCalendarDate) {
+        displayOrders = orders.filter(o => o.date === selectedCalendarDate);
+        if (showAllBtn) showAllBtn.classList.remove('hidden');
+        if (listTitle) listTitle.textContent = `${selectedCalendarDate} 當日任務`;
+        if (listSubtitle) listSubtitle.textContent = '點擊上方「顯示整月全部」可查看全月行程';
+      } else {
+        displayOrders = orders.filter(o => o.date.startsWith(ymPrefix));
+        if (showAllBtn) showAllBtn.classList.add('hidden');
+        if (listTitle) listTitle.textContent = `${calendarYear} 年 ${calendarMonth + 1} 月全部任務`;
+        if (listSubtitle) listSubtitle.textContent = '點擊行事曆日期可篩選當日行程';
+      }
+
+      displayOrders.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+      if (dayCountEl) dayCountEl.textContent = `${displayOrders.length} 筆`;
+
+      const timeline = document.getElementById('schedule-timeline');
+      if (timeline) {
+        if (displayOrders.length === 0) {
+          timeline.innerHTML = `<div class="text-center py-6 text-xs text-cream-muted">此區間目前無排定接送任務</div>`;
+        } else {
+          const incompleteOrders = displayOrders.filter(o => o.status !== 'completed');
+          const completedOrders = displayOrders.filter(o => o.status === 'completed');
+
+          const renderScheduleCard = (o) => `
+            <div onclick="openOrderDetail('${o.id}')" class="flex gap-3 items-start ${o.status === 'completed' ? 'bg-slate-50/90 opacity-90' : 'bg-white'} p-3.5 rounded-2xl border border-cream-border cursor-pointer active:scale-[0.99] transition">
+              <div class="w-16 shrink-0 text-center bg-cream-bg rounded-xl py-2 border border-cream-border">
+                <div class="text-[11px] font-mono font-bold text-cream-muted">${o.date.slice(5)}</div>
+                <div class="text-sm font-mono font-extrabold text-cream-text">${formatTime24H(o.time)}</div>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold text-white ${o.type === 'pickup' ? 'bg-brand-navy' : 'bg-brand-green'}">${o.type === 'pickup' ? '接機' : '送機'}</span>
+                  ${o.flightNo ? `<span class="font-mono text-xs font-extrabold text-amber-800">✈ ${o.flightNo}</span>` : ''}
+                  ${o.status === 'accepted' ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">已接單</span>` : ''}
+                  ${o.status === 'completed' ? `<span class="text-[10px] font-bold text-slate-500">✓ 已完成</span>` : ''}
+                </div>
+                <div class="text-sm font-black text-cream-text mt-1 truncate">${o.originShort} › ${o.destinationShort}</div>
+                <div class="text-xs text-cream-muted mt-0.5 truncate">乘客：${o.contactName} (${o.passengers}位) • NT$ ${Number(o.price || 0).toLocaleString()}</div>
+              </div>
+            </div>
+          `;
+
+          timeline.innerHTML = `
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between px-1">
+                <span class="text-xs font-black text-[#163A63] flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-amber-500"></span>未完成任務 (${incompleteOrders.length})
+                </span>
+              </div>
+              ${incompleteOrders.length > 0
+                ? `<div class="space-y-2.5">${incompleteOrders.map(renderScheduleCard).join('')}</div>`
+                : `<div class="text-center py-3 text-xs text-cream-muted bg-cream-bg/60 rounded-xl">目前無未完成任務</div>`
+              }
+            </div>
+
+            <div class="pt-3 border-t border-dashed border-cream-border space-y-2.5">
+              <div class="flex items-center justify-between px-1">
+                <span class="text-xs font-black text-slate-600 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-600"></span>已完成任務 (${completedOrders.length})
+                </span>
+              </div>
+              ${completedOrders.length > 0
+                ? `<div class="space-y-2.5">${completedOrders.map(renderScheduleCard).join('')}</div>`
+                : `<div class="text-center py-3 text-xs text-cream-muted bg-cream-bg/60 rounded-xl">尚無已完成任務</div>`
+              }
+            </div>
+          `;
+        }
+      }
+
+      const total = orders.reduce((sum, o) => sum + Number(o.price || 0), 0);
+      const completed = orders.filter(o => o.status === 'completed').reduce((sum, o) => sum + Number(o.price || 0), 0);
+      const pending = total - completed;
+      const cashTotal = orders.filter(o => o.status === 'completed' && o.paymentMethod === 'cash').reduce((sum, o) => sum + Number(o.price || 0), 0);
+      const cardTotal = orders.filter(o => o.status === 'completed' && o.paymentMethod === 'card').reduce((sum, o) => sum + Number(o.price || 0), 0);
+      const transferTotal = orders.filter(o => o.status === 'completed' && o.paymentMethod === 'transfer').reduce((sum, o) => sum + Number(o.price || 0), 0);
+
+      document.getElementById('finance-total').textContent = total.toLocaleString();
+      document.getElementById('finance-completed').textContent = `NT$ ${completed.toLocaleString()}`;
+      document.getElementById('finance-pending').textContent = `NT$ ${pending.toLocaleString()}`;
+      document.getElementById('finance-cash').textContent = `NT$ ${cashTotal.toLocaleString()}`;
+      document.getElementById('finance-card').textContent = `NT$ ${cardTotal.toLocaleString()}`;
+      document.getElementById('finance-transfer').textContent = `NT$ ${transferTotal.toLocaleString()}`;
+
+      updateGDriveUIState();
+
+      const payTagMap = {
+        cash: '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">💵 現金</span>',
+        card: '<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold">💳 刷卡</span>',
+        transfer: '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">🏦 匯款</span>'
+      };
+
+      const renderFinanceCard = (o) => `
+        <div onclick="openOrderDetail('${o.id}')" class="bg-cream-card rounded-2xl p-3.5 border border-cream-border flex items-center justify-between cursor-pointer active:scale-[0.99] transition">
+          <div class="min-w-0 pr-2">
+            <div class="text-xs font-mono text-cream-muted">${o.date} ${formatTime24H(o.time)} • ${o.orderNo}</div>
+            <div class="text-sm font-bold text-cream-text mt-0.5 flex items-center gap-1.5 flex-wrap">
+              <span class="truncate">${o.originShort} › ${o.destinationShort} (${o.contactName})</span>
+              ${o.paymentMethod ? payTagMap[o.paymentMethod] : ''}
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-mono font-extrabold text-base text-cream-text">NT$ ${Number(o.price || 0).toLocaleString()}</div>
+            <div class="text-[11px] font-bold ${o.status === 'completed' ? 'text-brand-green' : 'text-amber-700'}">
+              ${o.status === 'completed' ? '✓ 已入帳' : '⏳ 未結案'}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const finPendingOrders = orders.filter(o => o.status !== 'completed');
+      const finCompletedOrders = orders.filter(o => o.status === 'completed');
+
+      const finList = document.getElementById('finance-list');
+      if (finList) {
+        let finHtml = '';
+        if (financeSubFilter === 'all' || financeSubFilter === 'pending') {
+          finHtml += `
+            <div class="space-y-2">
+              <div class="flex items-center justify-between px-1">
+                <span class="text-xs font-black text-[#163A63]">⏳ 未完成 / 待結案訂單 (${finPendingOrders.length} 筆)</span>
+                <span class="text-xs font-mono font-bold text-cream-muted">小計 NT$ ${pending.toLocaleString()}</span>
+              </div>
+              ${finPendingOrders.length > 0
+                ? finPendingOrders.map(renderFinanceCard).join('')
+                : `<div class="bg-cream-card/70 rounded-2xl p-4 text-center text-xs text-cream-muted border border-cream-border">目前無未完成訂單</div>`
+              }
+            </div>
+          `;
+        }
+        if (financeSubFilter === 'all' || financeSubFilter === 'completed') {
+          finHtml += `
+            <div class="space-y-2 ${financeSubFilter === 'all' ? 'pt-2 border-t border-dashed border-cream-border' : ''}">
+              <div class="flex items-center justify-between px-1">
+                <span class="text-xs font-black text-brand-green">✓ 已完成入帳訂單 (${finCompletedOrders.length} 筆)</span>
+                <span class="text-xs font-mono font-bold text-brand-green">小計 NT$ ${completed.toLocaleString()}</span>
+              </div>
+              ${finCompletedOrders.length > 0
+                ? finCompletedOrders.map(renderFinanceCard).join('')
+                : `<div class="bg-cream-card/70 rounded-2xl p-4 text-center text-xs text-cream-muted border border-cream-border">尚無已完成入帳訂單</div>`
+              }
+            </div>
+          `;
+        }
+        finList.innerHTML = finHtml;
+      }
+    }
+
+    function setFinanceSubFilter(subKey) {
+      financeSubFilter = subKey;
+      document.querySelectorAll('.fin-sub-pill').forEach(btn => {
+        btn.classList.remove('bg-[#163A63]', 'text-white', 'shadow-2xs');
+        btn.classList.add('text-cream-muted');
+      });
+      const activeBtn = document.getElementById(`fin-tab-${subKey}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-[#163A63]', 'text-white', 'shadow-2xs');
+        activeBtn.classList.remove('text-cream-muted');
+      }
+      renderScheduleAndFinance();
+    }
+
+    // ==========================================
+    // 10. Google 雲端硬碟「營收」資料夾 & 週日自動上傳 Google 試算表
+    // ==========================================
+    function updateGDriveUIState() {
+      const toggle = document.getElementById('sunday-auto-upload-toggle');
+      const statusText = document.getElementById('gdrive-status-text');
+      const lastSyncEl = document.getElementById('gdrive-last-sync');
+      if (toggle) toggle.checked = !!gdrivePrefs.autoUploadSunday;
+      if (statusText) {
+        statusText.textContent = `目標資料夾：我的雲端硬碟 / ${gdrivePrefs.folderName || '營收'} (Google 試算表)`;
+      }
+      if (lastSyncEl) {
+        lastSyncEl.textContent = gdrivePrefs.lastSyncDisplay
+          ? `上次同步：${gdrivePrefs.lastSyncDisplay}`
+          : (gdrivePrefs.autoUploadSunday ? '已開啟每週日自動上傳排程' : '已關閉自動上傳排程');
+      }
+    }
+
+    function toggleSundayAutoUpload(enabled) {
+      gdrivePrefs.autoUploadSunday = enabled;
+      saveGDrivePrefs();
+      updateGDriveUIState();
+      showBanner(
+        enabled ? '🗓 已開啟週日自動上傳' : '已暫停週日自動上傳',
+        enabled ? `每逢星期日開啟系統將自動上傳營收至雲端「${gdrivePrefs.folderName || '營收'}」試算表。` : '您仍可隨時點擊一鍵上傳按鈕手動同步。',
+        false
+      );
+      if (enabled) checkSundayAutoUpload();
+    }
+
+    function openGDriveConfigModal() {
+      document.getElementById('gdrive-client-id-input').value = gdrivePrefs.clientId || '';
+      document.getElementById('gdrive-folder-name-input').value = gdrivePrefs.folderName || '營收';
+      document.getElementById('gdrive-config-modal').classList.remove('hidden');
+    }
+
+    function closeGDriveConfigModal() {
+      document.getElementById('gdrive-config-modal').classList.add('hidden');
+    }
+
+    function saveGDriveConfig() {
+      gdrivePrefs.clientId = document.getElementById('gdrive-client-id-input').value.trim();
+      gdrivePrefs.folderName = document.getElementById('gdrive-folder-name-input').value.trim() || '營收';
+      saveGDrivePrefs();
+      updateGDriveUIState();
+      closeGDriveConfigModal();
+      showBanner('✓ 雲端硬碟設定已儲存', `目標資料夾：「${gdrivePrefs.folderName}」`, false);
+    }
+
+    function buildRevenueCSVContent() {
+      const payNames = { cash: '現金', card: '刷卡', transfer: '匯款' };
+      const headers = ['訂單編號', '日期', '時間', '類型', '航班編號', '上車地點', '下車目的地', '乘客姓名', '聯絡電話', '人數', '行李', '車資(NT$)', '訂單狀態', '收款方式'];
+      const sorted = [...orders].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+      const rows = sorted.map(o => [
+        o.orderNo,
+        o.date,
+        formatTime24H(o.time),
+        o.type === 'pickup' ? '接機' : '送機',
+        o.flightNo || '',
+        `"${(o.origin || '').replace(/"/g, '""')}"`,
+        `"${(o.destinations || []).map(d => d.address).join(' / ').replace(/"/g, '""')}"`,
+        `"${(o.contactName || '').replace(/"/g, '""')}"`,
+        o.contactPhone || '',
+        o.passengers || 1,
+        `"${(o.luggage || '').replace(/"/g, '""')}"`,
+        Number(o.price || 0),
+        o.status === 'completed' ? '已完成' : '未完成',
+        o.paymentMethod ? payNames[o.paymentMethod] : '未收款'
+      ].join(','));
+
+      const completedSum = orders.filter(o => o.status === 'completed').reduce((s, o) => s + Number(o.price || 0), 0);
+      const pendingSum = orders.filter(o => o.status !== 'completed').reduce((s, o) => s + Number(o.price || 0), 0);
+      rows.push('');
+      rows.push(`"已完成入帳合計",,,,,,,,,,,${completedSum}`);
+      rows.push(`"未完成待結合計",,,,,,,,,,,${pendingSum}`);
+      rows.push(`"全部預估總營收",,,,,,,,,,,${completedSum + pendingSum}`);
+
+      return '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+    }
+
+    function downloadRevenueCSV() {
+      const csv = buildRevenueCSVContent();
+      const todayStr = formatDateISO(new Date());
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `遊俠接送_營收報表_${todayStr}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showBanner('📥 營收試算表已下載', `已匯出「遊俠接送_營收報表_${todayStr}.csv」，可直接匯入 Google 試算表。`, false);
+    }
+
+    async function ensureDriveRevenueFolder(token, folderName) {
+      const q = encodeURIComponent(`name='${folderName}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+      const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const searchData = await searchRes.json();
+      if (searchData.files && searchData.files.length > 0) {
+        return searchData.files[0].id;
+      }
+      const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          name: folderName,
+          mimeType: 'application/vnd.google-apps.folder'
+        })
+      });
+      const created = await createRes.json();
+      return created.id;
+    }
+
+    async function performGoogleSheetUpload(token) {
+      const folderName = gdrivePrefs.folderName || '營收';
+      const folderId = await ensureDriveRevenueFolder(token, folderName);
+      const csvContent = buildRevenueCSVContent();
+      const todayStr = formatDateISO(new Date());
+      const sheetName = `遊俠接送_週結營收試算表_${todayStr}`;
+
+      const metadata = {
+        name: sheetName,
+        mimeType: 'application/vnd.google-apps.spreadsheet',
+        parents: [folderId]
+      };
+
+      const boundary = '-------youxia_gdrive_boundary_2026';
+      const multipartBody =
+        `--${boundary}\r\n` +
+        `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+        `${JSON.stringify(metadata)}\r\n` +
+        `--${boundary}\r\n` +
+        `Content-Type: text/csv; charset=UTF-8\r\n\r\n` +
+        `${csvContent}\r\n` +
+        `--${boundary}--`;
+
+      const uploadRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': `multipart/related; boundary=${boundary}`
+        },
+        body: multipartBody
+      });
+
+      if (!uploadRes.ok) {
+        throw new Error('Google Drive Upload Failed');
+      }
+
+      const fileInfo = await uploadRes.json();
+      const nowTime = `${todayStr} ${formatTime24H(`${new Date().getHours()}:${new Date().getMinutes()}`)}`;
+      gdrivePrefs.lastSyncDisplay = `${nowTime} (${sheetName})`;
+      gdrivePrefs.lastUploadedWeekKey = todayStr;
+      saveGDrivePrefs();
+      updateGDriveUIState();
+
+      showBanner('☁️ 已上傳至 Google 試算表！', `已存入雲端硬碟「${folderName}」資料夾：${sheetName}`, true);
+      if (fileInfo.webViewLink) {
+        window.open(fileInfo.webViewLink, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    function uploadRevenueToGoogleDrive(isAutoSundayTrigger = false) {
+      if (orders.length === 0) {
+        if (!isAutoSundayTrigger) {
+          showBanner('目前無營收訂單資料', '請先匯入訂單後再執行雲端試算表上傳。', false);
+        }
+        return;
+      }
+
+      if (!gdrivePrefs.clientId) {
+        if (isAutoSundayTrigger) {
+          showBanner('🗓 今日為星期日營收結算日', '請點擊「帳務」分頁一鍵匯出或連結 Google 雲端硬碟「營收」資料夾。', true);
+          return;
+        }
+        downloadRevenueCSV();
+        const folderQuery = encodeURIComponent(gdrivePrefs.folderName || '營收');
+        window.open(`https://drive.google.com/drive/search?q=${folderQuery}`, '_blank', 'noopener,noreferrer');
+        showBanner(
+          '☁️ 已下載試算表並開啟雲端「營收」資料夾',
+          '若需免手動全自動直傳 Google 試算表，請點「⚙️ 設定」填入 Google Client ID。',
+          true
+        );
+        return;
+      }
+
+      if (googleAccessToken) {
+        performGoogleSheetUpload(googleAccessToken).catch(() => {
+          googleAccessToken = null;
+          uploadRevenueToGoogleDrive(isAutoSundayTrigger);
+        });
+        return;
+      }
+
+      if (window.google && google.accounts && google.accounts.oauth2) {
+        const tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: gdrivePrefs.clientId,
+          scope: 'https://www.googleapis.com/auth/drive.file',
+          callback: (resp) => {
+            if (resp && resp.access_token) {
+              googleAccessToken = resp.access_token;
+              performGoogleSheetUpload(googleAccessToken).catch(() => {
+                showBanner('⚠️ 上傳失敗', '請確認 Google Client ID 權限已開啟 Drive API。', false);
+              });
+            }
+          }
+        });
+        tokenClient.requestAccessToken({ prompt: isAutoSundayTrigger ? '' : 'consent' });
+      } else {
+        downloadRevenueCSV();
+      }
+    }
+
+    function checkSundayAutoUpload() {
+      if (!gdrivePrefs.autoUploadSunday) return;
+      const now = new Date();
+      // 星期日 (getDay() === 0)
+      if (now.getDay() === 0) {
+        const todayKey = formatDateISO(now);
+        if (gdrivePrefs.lastUploadedWeekKey !== todayKey) {
+          setTimeout(() => {
+            uploadRevenueToGoogleDrive(true);
+          }, 1500);
+        }
+      }
+    }
+
+    // ==========================================
+    // 11. 導覽分頁、提醒彈窗與共用工具
+    // ==========================================
+    // 10. 導覽分頁、提醒彈窗與共用工具
+    // ==========================================
+    function switchTab(tabName) {
+      ['orders', 'schedule', 'finance', 'profile'].forEach(name => {
+        document.getElementById(`tab-${name}`).classList.add('hidden');
+        const navBtn = document.getElementById(`nav-${name}`);
+        navBtn.classList.remove('text-[#163A63]', 'font-bold');
+        navBtn.classList.add('text-cream-muted', 'font-medium');
+        navBtn.querySelector('.nav-dot').classList.replace('bg-[#163A63]', 'bg-transparent');
+      });
+
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      const activeNav = document.getElementById(`nav-${tabName}`);
+      activeNav.classList.add('text-[#163A63]', 'font-bold');
+      activeNav.classList.remove('text-cream-muted', 'font-medium');
+      activeNav.querySelector('.nav-dot').classList.replace('bg-transparent', 'bg-[#163A63]');
+
+      renderAll();
+    }
+
+    function toggleOnlineStatus() {
+      isOnline = !isOnline;
+      const dot = document.getElementById('status-dot');
+      const label = document.getElementById('status-label');
+      const ticker = document.getElementById('ticker-text');
+      const profileBtn = document.getElementById('profile-status-btn');
+
+      if (isOnline) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+        label.textContent = '上線中';
+        ticker.textContent = '已上線接單 • 航班動態即時同步中';
+        profileBtn.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+        profileBtn.textContent = '● 上線中';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-stone-500';
+        label.textContent = '已離線';
+        ticker.textContent = '離線 • 你已手動下線，收不到新單 • 點右下角上線';
+        profileBtn.className = 'px-3 py-1 rounded-full text-xs font-bold bg-stone-200 text-stone-700';
+        profileBtn.textContent = '● 已離線';
+      }
+    }
+
+    function openLineApp() {
+      showBanner('💬 正在開啟 LINE', '請從派單群組複製訂車單後點擊中間「LINE 派單匯入」。', false);
+      window.location.href = 'line://';
+    }
+
+    function openReminderModal() {
+      renderFlightTracker();
+      document.getElementById('reminder-modal').classList.remove('hidden');
+      setReminderLead(reminderPrefs.leadMinutes);
+    }
+
+    function closeReminderModal() {
+      reminderPrefs.soundEnabled = document.getElementById('sound-alert-toggle').checked;
+      saveReminderPrefs();
+      document.getElementById('reminder-modal').classList.add('hidden');
+    }
+
+    function setReminderLead(mins) {
+      reminderPrefs.leadMinutes = mins;
+      saveReminderPrefs();
+      [60, 90, 120].forEach(m => {
+        const btn = document.getElementById(`lead-${m}`);
+        if (!btn) return;
+        if (m === mins) {
+          btn.className = 'lead-btn py-2.5 rounded-xl text-xs font-bold border border-[#163A63] bg-[#163A63] text-white';
+        } else {
+          btn.className = 'lead-btn py-2.5 rounded-xl text-xs font-bold border border-cream-border bg-white text-cream-text';
+        }
+      });
+    }
+
+    function copyText(text, successMsg) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showBanner('📋 複製成功', successMsg, false);
+    }
+
+    function copyOrderRaw(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (order) copyText(order.rawText, '已將訂車單原文複製到剪貼簿');
+    }
+
+    function renderAll() {
+      renderFlightTracker();
+      renderOrders();
+      renderScheduleAndFinance();
+    }
+
+    window.onload = function () {
+      loadState();
+      const now = new Date();
+      calendarYear = now.getFullYear();
+      calendarMonth = now.getMonth();
+      updateTimeGreeting();
+      fetchLocalWeather();
+      setFilter('all');
+      renderAll();
+      checkSundayAutoUpload();
+      setInterval(updateCountdown, 30000);
+      setInterval(updateTimeGreeting, 30000);
+    };
+  </script>
+</body>
+</html>
