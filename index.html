@@ -81,6 +81,65 @@
     .animate-shake {
       animation: shake-horizontal 0.35s ease-in-out;
     }
+    @keyframes plane-takeoff-bob {
+      0%, 100% { transform: translateY(0px) rotate(-22deg); }
+      50% { transform: translateY(-4px) rotate(-26deg); }
+    }
+    @keyframes plane-cruise-glide {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-2.5px) rotate(1.5deg); }
+    }
+    @keyframes plane-landing-approach {
+      0%, 100% { transform: translateY(-2px) rotate(18deg); }
+      50% { transform: translateY(2px) rotate(22deg); }
+    }
+    @keyframes plane-landed-pulse {
+      0% { transform: scale(1); opacity: 0.85; }
+      70% { transform: scale(1.65); opacity: 0; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+    @keyframes runway-dash {
+      0% { stroke-dashoffset: 24; }
+      100% { stroke-dashoffset: 0; }
+    }
+    .anim-takeoff { animation: plane-takeoff-bob 1.8s ease-in-out infinite; }
+    .anim-cruise { animation: plane-cruise-glide 2.2s ease-in-out infinite; }
+    .anim-landing { animation: plane-landing-approach 1.6s ease-in-out infinite; }
+    .anim-runway-flow { animation: runway-dash 1.2s linear infinite; }
+    .anim-landed-ring { animation: plane-landed-pulse 1.8s ease-out infinite; }
+    @keyframes rgb-flow-shift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes rgb-glow-landing {
+      0%, 100% { box-shadow: 0 0 18px rgba(251, 146, 60, 0.55), 0 0 32px rgba(168, 85, 247, 0.35); }
+      50% { box-shadow: 0 0 24px rgba(56, 189, 248, 0.65), 0 0 38px rgba(244, 63, 94, 0.45); }
+    }
+    @keyframes rgb-glow-landed {
+      0%, 100% { box-shadow: 0 0 20px rgba(16, 185, 129, 0.7), 0 0 36px rgba(6, 182, 212, 0.45); }
+      50% { box-shadow: 0 0 26px rgba(59, 130, 246, 0.7), 0 0 42px rgba(52, 211, 153, 0.55); }
+    }
+    .rgb-card-landing {
+      position: relative;
+      padding: 2.5px;
+      border-radius: 28px;
+      background: linear-gradient(120deg, #FB923C, #F43F5E, #A855F7, #38BDF8, #FB923C);
+      background-size: 300% 300%;
+      animation: rgb-flow-shift 3.5s ease infinite, rgb-glow-landing 2.4s ease-in-out infinite;
+    }
+    .rgb-card-landed {
+      position: relative;
+      padding: 2.5px;
+      border-radius: 28px;
+      background: linear-gradient(120deg, #10B981, #06B6D4, #3B82F6, #A855F7, #34D399);
+      background-size: 300% 300%;
+      animation: rgb-flow-shift 3s ease infinite, rgb-glow-landed 2s ease-in-out infinite;
+    }
+    .rgb-card-normal {
+      border-radius: 28px;
+      padding: 0;
+    }
   </style>
 </head>
 <body class="min-h-screen flex justify-center items-start sm:py-4">
@@ -153,12 +212,14 @@
           </button>
         </div>
 
-        <!-- 重點航班降落資訊與即時提醒卡片（自動抓取行程中當日最早航班） -->
-        <div id="flight-tracker-card" class="bg-gradient-to-br from-[#163A63] to-[#0E2744] text-white rounded-[22px] p-4 shadow-md border border-white/10">
-          <!-- 由 JS 動態渲染 -->
+        <!-- 重點航班降落資訊與即時提醒卡片（放大版駕駛儀表板 + RGB 流光燈效） -->
+        <div id="flight-tracker-wrapper" class="rgb-card-normal transition-all duration-500">
+          <div id="flight-tracker-card" class="bg-gradient-to-br from-[#163A63] via-[#123154] to-[#0B2038] text-white rounded-[26px] p-5 shadow-lg border border-white/15">
+            <!-- 由 JS 動態渲染 -->
+          </div>
         </div>
 
-        <!-- 訂單卡片清單容器 -->
+        <!-- 訂單卡片清單容器（全部檢視下僅顯示對應航班之主要訂單卡） -->
         <div id="orders-list" class="space-y-3.5 pb-4">
           <!-- 由 JS 動態渲染卡片 -->
         </div>
@@ -689,21 +750,33 @@
       }
     }
 
+    function normalizeStandardFlightNo(flightNo) {
+      const clean = (flightNo || '').replace(/\s+/g, '').toUpperCase();
+      const match = clean.match(/^([A-Z]{2,3})(\d{1,4})([A-Z]?)$/);
+      if (!match) return clean;
+      const airline = match[1];
+      const numPadded = match[2].padStart(3, '0');
+      const suffix = match[3] || '';
+      return `${airline}${numPadded}${suffix}`;
+    }
+
     function openFlightradar24(flightNo) {
-      const clean = (flightNo || '').replace(/\s+/g, '').toLowerCase();
-      if (!clean) {
+      const stdFlight = normalizeStandardFlightNo(flightNo);
+      if (!stdFlight) {
         window.open('https://www.flightradar24.com/25.08,121.23/10', '_blank', 'noopener,noreferrer');
         return;
       }
-      window.open(`https://www.flightradar24.com/data/flights/${encodeURIComponent(clean)}`, '_blank', 'noopener,noreferrer');
+      window.open(`https://www.flightradar24.com/data/flights/${encodeURIComponent(stdFlight.toLowerCase())}`, '_blank', 'noopener,noreferrer');
     }
 
     function openTaoyuanAirportLive(flightNo) {
-      const clean = (flightNo || '').replace(/\s+/g, '').toUpperCase();
-      if (clean) {
-        copyText(clean, `已複製航班號 ${clean}，正在開啟桃園機場即時航班動態！`);
+      const stdFlight = normalizeStandardFlightNo(flightNo);
+      if (stdFlight) {
+        copyText(stdFlight, `已自動標準化並複製航班號 ${stdFlight}，開啟桃機動態貼上即可查詢！`);
+        window.open(`https://www.taoyuan-airport.com/flight_arrival?flight=${encodeURIComponent(stdFlight)}`, '_blank', 'noopener,noreferrer');
+      } else {
+        window.open('https://www.taoyuan-airport.com/flight_arrival', '_blank', 'noopener,noreferrer');
       }
-      window.open('https://www.taoyuan-airport.com/flight_arrival', '_blank', 'noopener,noreferrer');
     }
 
     function buildSingleOrderICS(o) {
@@ -956,6 +1029,7 @@
     }
 
     function renderFlightTracker() {
+      const wrapper = document.getElementById('flight-tracker-wrapper');
       const card = document.getElementById('flight-tracker-card');
       const modalFlight = document.getElementById('modal-target-flight');
       const modalTime = document.getElementById('modal-target-time');
@@ -964,21 +1038,22 @@
       const result = getEarliestTodayFlightOrder();
 
       if (!result) {
+        if (wrapper) wrapper.className = 'rgb-card-normal transition-all duration-500';
         if (modalFlight) modalFlight.textContent = '尚無航班';
         if (modalTime) modalTime.textContent = '--';
         if (modalOrigin) modalOrigin.textContent = '--';
 
         card.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center justify-between gap-3 py-2">
             <div>
               <div class="flex items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded-md bg-white/15 text-white/80 text-[11px] font-black tracking-wider">當日航班監控</span>
+                <span class="px-2.5 py-0.5 rounded-md bg-white/15 text-white/85 text-xs font-black tracking-wider">當日航班監控</span>
                 <span class="text-xs text-white/70">尚無航班行程</span>
               </div>
-              <div class="text-lg font-black tracking-tight mt-1 text-white/95">等待匯入含航班編號之訂單</div>
-              <div class="text-xs text-white/70 mt-0.5">系統將自動追蹤當日最早班機落地動態與提醒</div>
+              <div class="text-xl font-black tracking-tight mt-1.5 text-white/95">等待匯入含航班編號之訂單</div>
+              <div class="text-xs text-white/70 mt-1">系統將自動追蹤當日最早班機動態與階段動畫</div>
             </div>
-            <button onclick="openImportModal()" class="shrink-0 px-3 py-2 rounded-xl bg-brand-line text-white text-xs font-black shadow-sm active:scale-95 transition">
+            <button onclick="openImportModal()" class="shrink-0 px-3.5 py-2.5 rounded-2xl bg-brand-line text-white text-xs font-black shadow-md active:scale-95 transition">
               + 匯入訂單
             </button>
           </div>
@@ -997,68 +1072,185 @@
       if (modalTime) modalTime.textContent = `${shortDate} ${baseTime24}`;
       if (modalOrigin) modalOrigin.textContent = terminalText;
 
+      // 決定動態飛機階段（待機中 / 飛行中 / 降落中 / 已降落）
+      let phase = fOrder.flightPhase === 'takeoff' ? 'standby' : (fOrder.flightPhase || '');
+      if (!phase) {
+        if (fOrder.flightStatus === 'landed') {
+          phase = 'landed';
+        } else {
+          const targetDt = new Date(`${fOrder.date}T${actualTime}:00`);
+          const diffMin = (targetDt - new Date()) / 60000;
+          if (!isNaN(diffMin)) {
+            if (diffMin <= 0) phase = 'landed';
+            else if (diffMin <= 35) phase = 'landing';
+            else if (diffMin <= 180) phase = 'cruising';
+            else phase = 'standby';
+          } else {
+            phase = 'cruising';
+          }
+        }
+      }
+
+      // 套用降落中與已降落 RGB 流光邊框燈效
+      if (wrapper) {
+        if (phase === 'landing') {
+          wrapper.className = 'rgb-card-landing transition-all duration-500';
+        } else if (phase === 'landed') {
+          wrapper.className = 'rgb-card-landed transition-all duration-500';
+        } else {
+          wrapper.className = 'rgb-card-normal transition-all duration-500';
+        }
+      }
+
       let statusLabel = '預計準點';
-      let badgeClass = 'bg-emerald-400/20 text-emerald-300 border-emerald-400/30';
+      let badgeClass = 'bg-emerald-400/20 text-emerald-300 border-emerald-400/35';
       if (fOrder.flightStatus === 'early') {
         statusLabel = `提前 ${Math.abs(delay)} 分`;
-        badgeClass = 'bg-amber-400/25 text-amber-200 border-amber-300/40';
+        badgeClass = 'bg-amber-400/25 text-amber-200 border-amber-300/45';
       } else if (fOrder.flightStatus === 'delayed') {
         statusLabel = `延誤 ${delay} 分`;
-        badgeClass = 'bg-rose-500/25 text-rose-200 border-rose-400/40';
-      } else if (fOrder.flightStatus === 'landed') {
-        statusLabel = '班機已落地';
-        badgeClass = 'bg-sky-400/25 text-sky-200 border-sky-300/40';
+        badgeClass = 'bg-rose-500/25 text-rose-200 border-rose-400/45';
+      } else if (phase === 'landed' || fOrder.flightStatus === 'landed') {
+        statusLabel = '班機已降落';
+        badgeClass = 'bg-emerald-400/25 text-emerald-200 border-emerald-300/45';
+      } else if (phase === 'landing') {
+        statusLabel = '降落進場中';
+        badgeClass = 'bg-amber-400/25 text-amber-200 border-amber-300/45';
+      } else if (phase === 'standby') {
+        statusLabel = '班機待機中';
+        badgeClass = 'bg-sky-400/25 text-sky-200 border-sky-300/45';
+      } else {
+        statusLabel = '高空飛行中';
       }
+
+      // 動態飛機階段 SVG 視覺化軌道
+      const phaseConfig = {
+        standby: {
+          title: '⏳ 待機中 • 停機坪待命 / 尚未到達進場時段',
+          pct: '12%',
+          planeAnim: '',
+          color: '#38BDF8',
+          stepIdx: 0
+        },
+        cruising: {
+          title: '✈️ 飛行階段 • 高空巡航前往台灣',
+          pct: '52%',
+          planeAnim: 'anim-cruise',
+          color: '#FBBF24',
+          stepIdx: 1
+        },
+        landing: {
+          title: '🛬 降落階段 • RGB 進場預警中，請準備前往接機',
+          pct: '82%',
+          planeAnim: 'anim-landing',
+          color: '#FB923C',
+          stepIdx: 2
+        },
+        landed: {
+          title: '🏁 已降落 • RGB 極光提醒：班機已落地航廈',
+          pct: '96%',
+          planeAnim: '',
+          color: '#34D399',
+          stepIdx: 3
+        }
+      }[phase];
+
+      const planeSvg = `
+        <svg class="w-7 h-7 ${phaseConfig.planeAnim} drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]" viewBox="0 0 24 24" fill="${phaseConfig.color}">
+          <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" transform="rotate(90 12 12)"/>
+        </svg>
+      `;
+
+      const stageBtnClass = (key) => phase === key
+        ? 'bg-amber-400 text-[#1E1B16] font-black shadow-xs'
+        : 'bg-white/10 hover:bg-white/20 text-white/85 font-bold';
 
       card.innerHTML = `
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="px-2 py-0.5 rounded-md bg-amber-400 text-[#1E1B16] text-[11px] font-black tracking-wider">${isToday ? '當日最早航班' : '近期最早航班'}</span>
-            <span class="font-mono font-extrabold text-base tracking-tight">${fOrder.flightNo}</span>
-            <span class="text-xs text-white/80">• ${shortDate}${fOrder.weekday ? `(${fOrder.weekday})` : ''}</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-400 text-[#1E1B16] text-xs font-black tracking-wider">${isToday ? '當日最早航班' : '近期最早航班'}</span>
+            <span class="font-mono font-black text-xl tracking-tight">${fOrder.flightNo}</span>
+            <span class="text-xs font-bold text-white/80">• ${shortDate}${fOrder.weekday ? `(${fOrder.weekday})` : ''}</span>
           </div>
-          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badgeClass}">
+          <span class="px-3 py-1 rounded-full text-xs font-extrabold border ${badgeClass}">
             ${statusLabel}
           </span>
         </div>
 
-        <div class="mt-3 flex items-center justify-between bg-white/10 rounded-2xl px-3.5 py-2.5">
+        <!-- 動態飛機飛行階段圖卡區 -->
+        <div class="mt-3.5 bg-[#0A1D33]/80 rounded-2xl p-3.5 border border-white/10">
+          <div class="flex items-center justify-between text-xs font-bold mb-2">
+            <span class="text-amber-300">${phaseConfig.title}</span>
+            <span class="font-mono text-[11px] text-white/70">${fOrder.passengers}位 • ${fOrder.contactName}</span>
+          </div>
+
+          <div class="relative h-10 flex items-center px-2">
+            <!-- 底部虛線航道 -->
+            <svg class="w-full h-4 overflow-visible" viewBox="0 0 300 16" preserveAspectRatio="none">
+              <line x1="8" y1="8" x2="292" y2="8" stroke="rgba(255,255,255,0.2)" stroke-width="2.5" stroke-dasharray="6 6" class="${phase === 'standby' ? '' : 'anim-runway-flow'}" />
+              <line x1="8" y1="8" x2="${parseInt(phaseConfig.pct, 10) * 2.84}" y2="8" stroke="${phaseConfig.color}" stroke-width="3" stroke-linecap="round" />
+            </svg>
+
+            <!-- 起點停機坪標記 -->
+            <div class="absolute left-1 w-3 h-3 rounded-full bg-sky-400 border-2 border-[#0A1D33]"></div>
+
+            <!-- 動態飛機圖示定位 -->
+            <div class="absolute -translate-x-1/2 transition-all duration-500 flex items-center justify-center" style="left: ${phaseConfig.pct};">
+              ${phase === 'landed' ? `<span class="absolute w-8 h-8 rounded-full bg-emerald-400/40 anim-landed-ring"></span>` : ''}
+              ${planeSvg}
+            </div>
+
+            <!-- 終點降落跑道標記 -->
+            <div class="absolute right-1 w-3.5 h-3.5 rounded-full ${phase === 'landed' ? 'bg-emerald-400 ring-4 ring-emerald-400/30' : 'bg-white/30 border-2 border-white/60'}"></div>
+          </div>
+
+          <div class="grid grid-cols-4 text-center text-[11px] font-bold mt-1">
+            <span class="${phaseConfig.stepIdx === 0 ? 'text-sky-300 font-black' : 'text-white/50'}">⏳ 待機中</span>
+            <span class="${phaseConfig.stepIdx === 1 ? 'text-amber-300 font-black' : 'text-white/50'}">✈️ 飛行中</span>
+            <span class="${phaseConfig.stepIdx === 2 ? 'text-orange-300 font-black' : 'text-white/50'}">🛬 降落中</span>
+            <span class="${phaseConfig.stepIdx === 3 ? 'text-emerald-300 font-black' : 'text-white/50'}">🏁 已降落</span>
+          </div>
+        </div>
+
+        <!-- 放大版時間與倒數資訊面板 -->
+        <div class="mt-3 flex items-center justify-between bg-white/10 rounded-2xl px-4 py-3.5">
           <div>
-            <div class="text-[11px] text-white/75">${fOrder.type === 'pickup' ? '預計落地台灣時間' : '預約上車起飛參考'}</div>
+            <div class="text-xs font-bold text-white/75">${fOrder.type === 'pickup' ? '預計落地台灣時間' : '預約上車起飛參考'}</div>
             <div class="flex items-baseline gap-2 mt-0.5">
-              <span class="text-2xl font-mono font-extrabold text-white">${actualTime}</span>
+              <span class="text-[32px] font-mono font-black text-white leading-none">${actualTime}</span>
               ${delay !== 0 ? `<span class="text-xs font-mono line-through text-white/50">${baseTime24}</span>` : ''}
             </div>
-            <div class="text-[11px] text-amber-200 mt-0.5 truncate max-w-[180px]">📍 ${terminalText}</div>
+            <div class="text-xs font-bold text-amber-200 mt-1.5 truncate max-w-[195px]">📍 ${terminalText}</div>
           </div>
 
           <div class="text-right">
-            <div class="text-[11px] text-white/75">距離落地倒數</div>
-            <div id="flight-countdown" class="text-base font-mono font-bold text-amber-300 mt-0.5">計算中...</div>
-            <button onclick="openOrderDetail('${fOrder.id}')" class="mt-1 text-[11px] font-bold underline text-white/90 hover:text-white">
+            <div class="text-xs font-bold text-white/75">距離落地倒數</div>
+            <div id="flight-countdown" class="text-lg font-mono font-black text-amber-300 mt-1">計算中...</div>
+            <button onclick="openOrderDetail('${fOrder.id}')" class="mt-1.5 inline-block px-2.5 py-1 rounded-lg bg-white/15 text-xs font-bold text-white hover:bg-white/25 transition">
               查看訂車單 ›
             </button>
           </div>
         </div>
 
-        <div class="mt-2.5 flex items-center justify-between gap-1.5 text-[11px]">
-          <span class="text-white/70 shrink-0">動態模擬：</span>
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
-            <button onclick="simulateFlightStatus('scheduled')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium whitespace-nowrap">準點</button>
-            <button onclick="simulateFlightStatus('early')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-amber-200 font-medium whitespace-nowrap">提前15分</button>
-            <button onclick="simulateFlightStatus('delayed')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-rose-200 font-medium whitespace-nowrap">延誤20分</button>
-            <button onclick="simulateFlightStatus('landed')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-sky-200 font-medium whitespace-nowrap">已落地</button>
+        <!-- 飛機動態階段切換模擬 -->
+        <div class="mt-3 flex items-center justify-between gap-1.5 text-[11px]">
+          <span class="text-white/70 font-bold shrink-0">動態切換：</span>
+          <div class="grid grid-cols-4 gap-1.5 flex-1">
+            <button onclick="setFlightPhase('standby')" class="py-1.5 rounded-lg transition ${stageBtnClass('standby')}">⏳ 待機中</button>
+            <button onclick="setFlightPhase('cruising')" class="py-1.5 rounded-lg transition ${stageBtnClass('cruising')}">✈️ 飛行中</button>
+            <button onclick="setFlightPhase('landing')" class="py-1.5 rounded-lg transition ${stageBtnClass('landing')}">🛬 降落中</button>
+            <button onclick="setFlightPhase('landed')" class="py-1.5 rounded-lg transition ${stageBtnClass('landed')}">🏁 已降落</button>
           </div>
         </div>
 
-        <div class="mt-2.5 pt-2.5 border-t border-white/15 grid grid-cols-3 gap-1.5 text-[11px]">
-          <button onclick="openFlightradar24('${fOrder.flightNo}')" class="py-2 px-2 rounded-xl bg-amber-400 text-[#1E1B16] font-black flex items-center justify-center gap-1 active:scale-95 transition">
+        <div class="mt-3 pt-3 border-t border-white/15 grid grid-cols-3 gap-2 text-xs">
+          <button onclick="openFlightradar24('${fOrder.flightNo}')" class="py-2.5 px-2 rounded-xl bg-amber-400 text-[#1E1B16] font-black flex items-center justify-center gap-1 active:scale-95 transition">
             <span>📡 FR24雷達</span>
           </button>
-          <button onclick="openTaoyuanAirportLive('${fOrder.flightNo}')" class="py-2 px-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center gap-1 active:scale-95 transition">
+          <button onclick="openTaoyuanAirportLive('${fOrder.flightNo}')" class="py-2.5 px-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center gap-1 active:scale-95 transition">
             <span>🛫 桃機動態</span>
           </button>
-          <button onclick="exportOrderICSById('${fOrder.id}')" class="py-2 px-2 rounded-xl bg-emerald-500 text-[#0B2214] font-black flex items-center justify-center gap-1 active:scale-95 transition">
+          <button onclick="exportOrderICSById('${fOrder.id}')" class="py-2.5 px-2 rounded-xl bg-emerald-500 text-[#0B2214] font-black flex items-center justify-center gap-1 active:scale-95 transition">
             <span>📅 設鬧鐘</span>
           </button>
         </div>
@@ -1066,72 +1258,23 @@
       updateCountdown();
     }
 
-    function updateCountdown() {
-      const el = document.getElementById('flight-countdown');
-      if (!el) return;
-      const result = getEarliestTodayFlightOrder();
-      if (!result) return;
-
-      const fOrder = result.order;
-      if (fOrder.flightStatus === 'landed') {
-        el.textContent = '已抵達航廈';
-        return;
-      }
-      const actualTime = getAdjustedTimeStr(fOrder.time, fOrder.flightDelayMin || 0);
-      const target = new Date(`${fOrder.date}T${actualTime}:00`);
-      const now = new Date();
-      const diffMs = target - now;
-
-      if (isNaN(target.getTime())) {
-        el.textContent = `${fOrder.date.slice(5)} ${actualTime}`;
-        return;
-      }
-
-      if (diffMs <= 0) {
-        el.textContent = '已過表定時間';
-      } else {
-        const totalMin = Math.floor(diffMs / 60000);
-        const days = Math.floor(totalMin / 1440);
-        const hours = Math.floor((totalMin % 1440) / 60);
-        const mins = totalMin % 60;
-        el.textContent = days > 0 ? `${days}天 ${hours}時 ${mins}分` : `${hours}時 ${mins}分`;
-
-        const lead = reminderPrefs.leadMinutes || 90;
-        const flagKey = `${fOrder.id}_${fOrder.date}_${actualTime}_${lead}`;
-        if (totalMin <= lead && totalMin > 0 && !reminderPrefs.notifiedFlags[flagKey]) {
-          reminderPrefs.notifiedFlags[flagKey] = true;
-          saveReminderPrefs();
-          const speech = `遊俠接送提醒，${fOrder.flightNo} 班機將於 ${actualTime} 落地，距離落地還有 ${totalMin} 分鐘，請準備前往 ${fOrder.originShort || '桃園機場'} 接機。`;
-          showBanner(
-            `⏰ 航班落地前 ${totalMin} 分鐘提醒 (${fOrder.flightNo})`,
-            `預計 ${actualTime} 落地 • 乘客 ${fOrder.contactName} (${fOrder.originShort || '桃園機場'})`,
-            true,
-            speech
-          );
-        }
-      }
-    }
-
-    function simulateFlightStatus(status) {
+    function setFlightPhase(phase) {
       const result = getEarliestTodayFlightOrder();
       if (!result) return;
       const o = result.order;
-
-      o.flightStatus = status;
-      if (status === 'scheduled') {
+      o.flightPhase = phase;
+      if (phase === 'landed') {
+        o.flightStatus = 'landed';
         o.flightDelayMin = 0;
-        showBanner(`✈ ${o.flightNo} 恢復準點`, `預計 ${o.time} 抵達 ${o.originShort || '機場'}`, true, `${o.flightNo} 班機目前預計準點於 ${o.time} 落地。`);
-      } else if (status === 'early') {
-        o.flightDelayMin = -15;
-        const t = getAdjustedTimeStr(o.time, -15);
-        showBanner(`⚡ ${o.flightNo} 提早 15 分落地`, `預估提前至 ${t} 落地，請提早出發！`, true, `注意，${o.flightNo} 班機預計提早15分鐘，於 ${t} 落地，請提早出發。`);
-      } else if (status === 'delayed') {
-        o.flightDelayMin = 20;
-        const t = getAdjustedTimeStr(o.time, 20);
-        showBanner(`⏳ ${o.flightNo} 延誤 20 分鐘`, `最新預估落地時間調整為 ${t}`, true, `${o.flightNo} 班機延誤20分鐘，最新預估落地時間為 ${t}。`);
-      } else if (status === 'landed') {
-        o.flightDelayMin = 0;
-        showBanner(`🛬 ${o.flightNo} 班機已落地`, `乘客 ${o.contactName} 正在辦理入境提領行李`, true, `${o.flightNo} 班機已經落地，請準備聯繫乘客 ${o.contactName}。`);
+        showBanner(`🏁 ${o.flightNo} 班機已降落`, `乘客 ${o.contactName} 正在辦理入境提領行李`, true, `${o.flightNo} 班機已經降落，請準備聯繫乘客 ${o.contactName}。`);
+      } else {
+        if (o.flightStatus === 'landed') o.flightStatus = 'scheduled';
+        const labelMap = {
+          standby: '⏳ 待機中：班機尚在停機坪待命',
+          cruising: '✈️ 飛行階段：高空巡航前往台灣',
+          landing: '🛬 降落階段：RGB 流光預警啟動，班機進場中'
+        };
+        showBanner(`${o.flightNo} 動態更新`, labelMap[phase], false);
       }
       saveOrders();
       renderFlightTracker();
@@ -1156,6 +1299,51 @@
         speech
       );
       closeReminderModal();
+    }
+
+    function updateCountdown() {
+      const countdownEl = document.getElementById('flight-countdown');
+      const result = getEarliestTodayFlightOrder();
+      if (!countdownEl || !result) return;
+
+      const fOrder = result.order;
+      const actualTime = getAdjustedTimeStr(formatTime24H(fOrder.time), fOrder.flightDelayMin || 0);
+      const targetDt = new Date(`${fOrder.date}T${actualTime}:00`);
+      const now = new Date();
+      const diffMs = targetDt - now;
+      const diffMin = Math.round(diffMs / 60000);
+
+      if (isNaN(diffMin)) {
+        countdownEl.textContent = '--';
+        return;
+      }
+
+      if (fOrder.flightStatus === 'landed' || fOrder.flightPhase === 'landed') {
+        countdownEl.textContent = '已降落抵達';
+        return;
+      }
+
+      if (diffMin <= 0) {
+        countdownEl.textContent = '已過表定時間';
+      } else {
+        const hrs = Math.floor(diffMin / 60);
+        const mins = diffMin % 60;
+        countdownEl.textContent = hrs > 0 ? `剩 ${hrs} 小時 ${mins} 分` : `剩 ${mins} 分鐘`;
+      }
+
+      const lead = reminderPrefs.leadMinutes || 90;
+      const notifyKey = `${fOrder.id}_${lead}`;
+      if (diffMin > 0 && diffMin <= lead && !reminderPrefs.notifiedFlags[notifyKey]) {
+        reminderPrefs.notifiedFlags[notifyKey] = true;
+        saveReminderPrefs();
+        const speech = `遊俠接送出發提醒，${fOrder.flightNo} 班機距離預計落地還有 ${diffMin} 分鐘，請準備前往 ${fOrder.originShort || '桃園機場'}。`;
+        showBanner(
+          `⏰ 航班落地前 ${diffMin} 分鐘提醒`,
+          `${fOrder.flightNo} 預計 ${actualTime} 落地 • 乘客 ${fOrder.contactName}`,
+          true,
+          speech
+        );
+      }
     }
 
     // ==========================================
@@ -1300,9 +1488,10 @@
     }
 
     function updateFilterCounts() {
-      document.getElementById('count-all').textContent = orders.length;
-      document.getElementById('count-pickup').textContent = orders.filter(o => o.type === 'pickup').length;
-      document.getElementById('count-dropoff').textContent = orders.filter(o => o.type === 'dropoff').length;
+      const activeOrders = orders.filter(o => o.status !== 'completed');
+      document.getElementById('count-all').textContent = activeOrders.length;
+      document.getElementById('count-pickup').textContent = activeOrders.filter(o => o.type === 'pickup').length;
+      document.getElementById('count-dropoff').textContent = activeOrders.filter(o => o.type === 'dropoff').length;
       document.getElementById('count-accepted').textContent = orders.filter(o => o.status === 'accepted').length;
       document.getElementById('count-completed').textContent = orders.filter(o => o.status === 'completed').length;
     }
@@ -1311,14 +1500,26 @@
       updateFilterCounts();
       const container = document.getElementById('orders-list');
 
-      const filtered = orders.filter(o => {
-        if (currentFilter === 'all') return true;
-        if (currentFilter === 'pickup') return o.type === 'pickup';
-        if (currentFilter === 'dropoff') return o.type === 'dropoff';
+      // 接單分頁「全部」剔除「已完成」訂單，僅專注於未完成任務
+      let filtered = orders.filter(o => {
+        if (currentFilter === 'all') return o.status !== 'completed';
+        if (currentFilter === 'pickup') return o.type === 'pickup' && o.status !== 'completed';
+        if (currentFilter === 'dropoff') return o.type === 'dropoff' && o.status !== 'completed';
         if (currentFilter === 'accepted') return o.status === 'accepted';
         if (currentFilter === 'completed') return o.status === 'completed';
         return true;
       });
+
+      // 在「全部」檢視模式下，下方只留一張對應目前航班資訊卡的訂單
+      if (currentFilter === 'all' && filtered.length > 0) {
+        const earliestFlight = getEarliestTodayFlightOrder();
+        if (earliestFlight && earliestFlight.order) {
+          filtered = [earliestFlight.order];
+        } else {
+          filtered.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+          filtered = [filtered[0]];
+        }
+      }
 
       if (filtered.length === 0) {
         container.innerHTML = `
