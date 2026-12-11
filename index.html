@@ -273,12 +273,13 @@
     <!-- 主畫面可捲動內容區 -->
     <main id="main-scroll" class="flex-1 overflow-y-auto no-scrollbar pb-28">
 
-      <!-- 頁首問候語、即時天氣與品牌標籤 -->
+      <!-- 頁首問候語、車牌號碼、即時天氣與品牌標籤 -->
       <header class="px-5 pt-6 pb-3 flex items-start justify-between">
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <h1 id="dynamic-greeting" class="text-[28px] font-black tracking-tight text-cream-text leading-tight">早安，智俊</h1>
             <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-cream-pill text-cream-muted border border-cream-border">遊俠接送</span>
+            <span id="header-plate-badge" onclick="switchTab('profile')" class="hidden cursor-pointer px-2.5 py-0.5 text-xs font-mono font-black rounded-lg bg-[#163A63] text-amber-300 border border-amber-400/40 shadow-2xs tracking-wider"></span>
           </div>
           <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
             <span id="weather-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/80 border border-cream-border text-xs font-bold text-[#163A63] shadow-2xs">
@@ -307,21 +308,18 @@
       <!-- 分頁 1：接單大廳 -->
       <section id="tab-orders" class="px-4 space-y-3.5">
 
-        <!-- 頂部篩選膠囊列 -->
-        <div class="bg-[#EBE5D9] p-1 rounded-2xl flex items-center justify-between text-[13px] font-bold overflow-x-auto no-scrollbar border border-cream-border">
-          <button onclick="setFilter('all')" id="filter-all" class="filter-pill px-3 py-2 rounded-xl whitespace-nowrap transition bg-[#163A63] text-white shadow-xs">
+        <!-- 頂部篩選膠囊列（取消已接單中間步驟，匯入即確立任務） -->
+        <div class="bg-[#EBE5D9] p-1.5 rounded-2xl grid grid-cols-4 gap-1 text-sm font-black border border-cream-border">
+          <button onclick="setFilter('all')" id="filter-all" class="filter-pill py-2 px-2 rounded-xl whitespace-nowrap transition bg-[#163A63] text-white shadow-xs text-center">
             全部 <span id="count-all" class="font-mono text-xs ml-0.5">0</span>
           </button>
-          <button onclick="setFilter('pickup')" id="filter-pickup" class="filter-pill px-3 py-2 rounded-xl whitespace-nowrap transition text-cream-muted hover:text-cream-text">
+          <button onclick="setFilter('pickup')" id="filter-pickup" class="filter-pill py-2 px-2 rounded-xl whitespace-nowrap transition text-cream-muted hover:text-cream-text text-center">
             接機 <span id="count-pickup" class="font-mono text-xs ml-0.5">0</span>
           </button>
-          <button onclick="setFilter('dropoff')" id="filter-dropoff" class="filter-pill px-3 py-2 rounded-xl whitespace-nowrap transition text-cream-muted hover:text-cream-text">
+          <button onclick="setFilter('dropoff')" id="filter-dropoff" class="filter-pill py-2 px-2 rounded-xl whitespace-nowrap transition text-cream-muted hover:text-cream-text text-center">
             送機 <span id="count-dropoff" class="font-mono text-xs ml-0.5">0</span>
           </button>
-          <button onclick="setFilter('accepted')" id="filter-accepted" class="filter-pill px-3 py-2 rounded-xl whitespace-nowrap transition text-cream-muted hover:text-cream-text">
-            已接單 <span id="count-accepted" class="font-mono text-xs ml-0.5">0</span>
-          </button>
-          <button onclick="setFilter('completed')" id="filter-completed" class="filter-pill px-3 py-2 rounded-xl whitespace-nowrap transition text-cream-muted hover:text-cream-text">
+          <button onclick="setFilter('completed')" id="filter-completed" class="filter-pill py-2 px-2 rounded-xl whitespace-nowrap transition text-cream-muted hover:text-cream-text text-center">
             已完成 <span id="count-completed" class="font-mono text-xs ml-0.5">0</span>
           </button>
         </div>
@@ -333,7 +331,7 @@
           </div>
         </div>
 
-        <!-- 訂單卡片清單容器（全部檢視下僅顯示對應圖卡之主要訂單卡） -->
+        <!-- 訂單卡片清單容器（僅於「已完成」分頁顯示歷史清單，進行中任務全數聚焦於上方大圖卡） -->
         <div id="orders-list" class="space-y-3.5 pb-4">
           <!-- 由 JS 動態渲染卡片 -->
         </div>
@@ -384,12 +382,11 @@
             </div>
             <span id="schedule-day-count" class="px-2.5 py-1 rounded-full bg-cream-pill text-xs font-mono font-bold text-cream-text">0 筆</span>
           </div>
-          <!-- 行程狀態獨立切換膠囊：全部 / 未接 / 已接 / 完成 -->
+          <!-- 行程狀態獨立切換膠囊：全部 / 進行中 / 已完成 -->
           <div class="bg-[#EBE5D9] p-1 rounded-xl flex items-center justify-between text-xs font-bold mb-3 border border-cream-border">
             <button type="button" onclick="setScheduleStatusFilter('all')" id="sched-tab-all" class="sched-sub-pill flex-1 py-1.5 rounded-lg bg-[#163A63] text-white shadow-2xs transition">全部</button>
-            <button type="button" onclick="setScheduleStatusFilter('pending')" id="sched-tab-pending" class="sched-sub-pill flex-1 py-1.5 rounded-lg text-cream-muted transition">未接 <span id="sched-cnt-pending" class="font-mono">0</span></button>
-            <button type="button" onclick="setScheduleStatusFilter('accepted')" id="sched-tab-accepted" class="sched-sub-pill flex-1 py-1.5 rounded-lg text-cream-muted transition">已接 <span id="sched-cnt-accepted" class="font-mono">0</span></button>
-            <button type="button" onclick="setScheduleStatusFilter('completed')" id="sched-tab-completed" class="sched-sub-pill flex-1 py-1.5 rounded-lg text-cream-muted transition">完成 <span id="sched-cnt-completed" class="font-mono">0</span></button>
+            <button type="button" onclick="setScheduleStatusFilter('active')" id="sched-tab-active" class="sched-sub-pill flex-1 py-1.5 rounded-lg text-cream-muted transition">進行中 <span id="sched-cnt-active" class="font-mono">0</span></button>
+            <button type="button" onclick="setScheduleStatusFilter('completed')" id="sched-tab-completed" class="sched-sub-pill flex-1 py-1.5 rounded-lg text-cream-muted transition">已完成 <span id="sched-cnt-completed" class="font-mono">0</span></button>
           </div>
           <div id="schedule-timeline" class="space-y-4"></div>
         </div>
@@ -485,6 +482,21 @@
               <p class="text-xs text-cream-muted mt-0.5">車型：九座商務車 • 桃園機場 / 新竹專線</p>
             </div>
           </div>
+
+          <!-- 我的車牌號碼設定（儲存後同步顯示在首頁頂部） -->
+          <div class="bg-cream-bg rounded-2xl p-3.5 border border-cream-border space-y-2">
+            <label for="driver-plate-input" class="text-xs font-black text-cream-text flex items-center justify-between">
+              <span>🚘 我的專屬車牌號碼（顯示於首頁上方）</span>
+              <span id="plate-saved-badge" class="text-[11px] font-bold text-emerald-700 hidden">✓ 已同步至首頁</span>
+            </label>
+            <div class="flex gap-2">
+              <input id="driver-plate-input" type="text" placeholder="請輸入車號，例如：RBB-8899" class="flex-1 min-w-0 rounded-xl bg-white border border-cream-border px-3 py-2 text-sm font-mono font-black uppercase text-cream-text focus:outline-none focus:border-[#163A63]">
+              <button type="button" onclick="saveDriverPlate()" class="px-4 py-2 rounded-xl bg-[#163A63] text-white font-black text-xs shrink-0 active:scale-95 transition">
+                儲存車號
+              </button>
+            </div>
+          </div>
+
           <div class="border-t border-cream-border pt-3 space-y-2.5 text-sm">
             <div class="flex justify-between items-center py-1">
               <span class="font-bold text-cream-muted">接單狀態</span>
@@ -744,9 +756,11 @@
     const GDRIVE_KEY = 'youxia_gdrive_prefs_v3';
     const RADAR_API_KEY_STORAGE = 'youxia_radar_api_prefs_v1';
     const THEME_PREF_KEY = 'youxia_dark_mode_v1';
+    const DRIVER_PLATE_KEY = 'youxia_driver_plate_v1';
     const DEFAULT_ORDERS = [];
 
     let isDarkMode = false;
+    let driverPlateNo = '';
     let orders = [];
     let currentFilter = 'all';
     let scheduleStatusFilter = 'all';
@@ -895,6 +909,10 @@
       try {
         const savedOrders = localStorage.getItem(STORAGE_KEY);
         orders = savedOrders ? JSON.parse(savedOrders) : [...DEFAULT_ORDERS];
+        // 取消待接單中間步驟：自動將歷史 pending 單轉為已確立的進行中任務
+        orders.forEach(o => {
+          if (o.status === 'pending') o.status = 'accepted';
+        });
       } catch (e) {
         orders = [...DEFAULT_ORDERS];
       }
@@ -913,23 +931,53 @@
       try {
         isDarkMode = localStorage.getItem(THEME_PREF_KEY) === '1';
       } catch (e) {}
+      try {
+        driverPlateNo = localStorage.getItem(DRIVER_PLATE_KEY) || '';
+      } catch (e) {}
+    }
+
+    function applyDriverPlateUI() {
+      const headerBadge = document.getElementById('header-plate-badge');
+      const profileInput = document.getElementById('driver-plate-input');
+      const savedBadge = document.getElementById('plate-saved-badge');
+      if (profileInput && driverPlateNo && !profileInput.value) {
+        profileInput.value = driverPlateNo;
+      }
+      if (headerBadge) {
+        if (driverPlateNo) {
+          headerBadge.textContent = `🚘 ${driverPlateNo}`;
+          headerBadge.classList.remove('hidden');
+        } else {
+          headerBadge.classList.add('hidden');
+        }
+      }
+      if (savedBadge) {
+        savedBadge.classList.toggle('hidden', !driverPlateNo);
+      }
+    }
+
+    function saveDriverPlate() {
+      const input = document.getElementById('driver-plate-input');
+      if (!input) return;
+      driverPlateNo = input.value.trim().toUpperCase();
+      try {
+        localStorage.setItem(DRIVER_PLATE_KEY, driverPlateNo);
+      } catch (e) {}
+      applyDriverPlateUI();
+      showBanner(
+        driverPlateNo ? `🚘 車牌號碼已更新：${driverPlateNo}` : '已清除車牌號碼',
+        driverPlateNo ? '已同步顯示於首頁頂部，隨時抬頭即可報號。' : '首頁車牌徽章已隱藏。',
+        false
+      );
     }
 
     function applyDarkModeUI() {
-      document.body.classList.toggle('dark-mode', isDarkMode);
+      document.body.classList.toggle('dark-mode', !!isDarkMode);
       const headerIcon = document.getElementById('header-dark-icon');
       const profileBtn = document.getElementById('profile-dark-btn');
-      if (headerIcon) {
-        headerIcon.textContent = isDarkMode ? '☀️' : '🌙';
-      }
+      if (headerIcon) headerIcon.textContent = isDarkMode ? '☀️' : '🌙';
       if (profileBtn) {
-        if (isDarkMode) {
-          profileBtn.className = 'px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/25 text-indigo-300 border border-indigo-400/40';
-          profileBtn.textContent = '🌙 夜間護眼中';
-        } else {
-          profileBtn.className = 'px-3 py-1 rounded-full text-xs font-bold bg-cream-pill text-cream-text border border-cream-border';
-          profileBtn.textContent = '☀️ 日間模式';
-        }
+        profileBtn.textContent = isDarkMode ? '🌙 夜間護眼模式' : '☀️ 日間模式';
       }
     }
 
@@ -940,35 +988,30 @@
       } catch (e) {}
       applyDarkModeUI();
       showBanner(
-        isDarkMode ? '🌙 已切換為夜間護眼模式' : '☀️ 已切換為日間明亮模式',
-        isDarkMode ? '降低夜間車內螢幕眩光，行車視線更舒適。' : '已恢復高亮度日間檢視介面。',
+        isDarkMode ? '🌙 已切換至夜間護眼模式' : '☀️ 已切換至日間清晰模式',
+        isDarkMode ? '降低夜間駕駛艙螢幕眩光，護眼好辨識。' : '日間高對比顯示已啟用。',
         false
       );
+    }
+
+    function getAdjustedTimeStr(baseTimeStr, delayMinutes) {
+      const normalized = formatTime24H(baseTimeStr);
+      const [hh, mm] = normalized.split(':').map(n => parseInt(n, 10) || 0);
+      const totalMins = ((hh * 60 + mm + (Number(delayMinutes) || 0)) % 1440 + 1440) % 1440;
+      const newH = String(Math.floor(totalMins / 60)).padStart(2, '0');
+      const newM = String(totalMins % 60).padStart(2, '0');
+      return `${newH}:${newM}`;
     }
 
     function setTripProgressPct(orderId, pct) {
       const o = orders.find(item => item.id === orderId);
       if (!o) return;
-      o.tripProgressPct = Math.max(8, Math.min(100, pct));
+      o.tripProgressPct = Math.max(10, Math.min(100, Number(pct) || 15));
       saveOrders();
       renderFlightTracker();
-      if (pct >= 100) {
-        showBanner(
-          '🏁 已抵達目的地！',
-          `已到達 ${o.destinationShort}，請協助乘客下行李並點選完成結案`,
-          true,
-          `已抵達目的地 ${o.destinationShort}，請留意乘客下車安全。`
-        );
+      if (o.tripProgressPct >= 100) {
+        showBanner('🏁 已抵達目的地！', '專車已護送乘客抵達終點，可點擊「收款與結案」完成訂單。', true);
       }
-    }
-
-    function getAdjustedTimeStr(baseTime, delayMin) {
-      const [hh, mm] = (baseTime || '00:00').split(':').map(Number);
-      const total = hh * 60 + mm + (delayMin || 0);
-      const wrapped = ((total % 1440) + 1440) % 1440;
-      const nh = Math.floor(wrapped / 60);
-      const nm = wrapped % 60;
-      return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`;
     }
 
     function renderFlightTracker() {
@@ -977,17 +1020,15 @@
       const modalFlight = document.getElementById('modal-target-flight');
       const modalTime = document.getElementById('modal-target-time');
       const modalOrigin = document.getElementById('modal-target-origin');
+      if (!card) return;
 
-      // 「已完成」區域不顯示圖卡，讓歷史已完成訂單清單更清爽
-      if (wrapper) {
-        if (currentFilter === 'completed') {
-          wrapper.classList.add('hidden');
-          return;
-        }
-        wrapper.classList.remove('hidden');
+      if (currentFilter === 'completed') {
+        if (wrapper) wrapper.classList.add('hidden');
+        return;
       }
+      if (wrapper) wrapper.classList.remove('hidden');
 
-      const activeTypeScope = (currentFilter === 'pickup' || currentFilter === 'dropoff' || currentFilter === 'accepted')
+      const activeTypeScope = (currentFilter === 'pickup' || currentFilter === 'dropoff')
         ? currentFilter
         : null;
       const result = getEarliestTodayFlightOrder(activeTypeScope);
@@ -1003,20 +1044,20 @@
           : (currentFilter === 'dropoff' ? '目前無待執行的送機任務' : '等待匯入接機或送機訂車單');
         const emptySub = currentFilter === 'pickup'
           ? '此區僅顯示接機專屬雷達圖卡，匯入接機單後將自動啟動追蹤'
-          : (currentFilter === 'dropoff' ? '此區僅顯示送機專屬貓狗專車圖卡，匯入送機單後將自動啟動' : '匯入訂車單後，核心任務圖卡將以大字體清晰呈現');
+          : (currentFilter === 'dropoff' ? '此區僅顯示送機專屬貓狗專車圖卡，匯入送機單後將自動啟動' : '匯入訂車單後，核心任務圖卡將以超大字體清晰呈現');
 
         card.innerHTML = `
-          <div class="flex items-center justify-between gap-3 py-3">
+          <div class="flex items-center justify-between gap-3 py-4">
             <div>
               <div class="flex items-center gap-2">
-                <span class="px-3 py-1 rounded-lg bg-white/15 text-white text-xs font-black tracking-wider">
+                <span class="px-3 py-1 rounded-lg bg-white/15 text-white text-sm font-black tracking-wider">
                   ${currentFilter === 'pickup' ? '接機專屬儀表板' : (currentFilter === 'dropoff' ? '送機專屬儀表板' : '核心駕駛儀表板')}
                 </span>
               </div>
-              <div class="text-2xl font-black tracking-tight mt-2 text-white">${emptyTitle}</div>
-              <div class="text-sm text-white/80 mt-1">${emptySub}</div>
+              <div class="text-2xl font-black tracking-tight mt-2.5 text-white">${emptyTitle}</div>
+              <div class="text-sm font-bold text-white/80 mt-1.5 leading-relaxed">${emptySub}</div>
             </div>
-            <button onclick="openImportModal()" class="shrink-0 px-4 py-3 rounded-2xl bg-brand-line text-white text-sm font-black shadow-md active:scale-95 transition">
+            <button onclick="openImportModal()" class="shrink-0 px-4 py-3.5 rounded-2xl bg-brand-line text-white text-base font-black shadow-md active:scale-95 transition">
               + 匯入訂單
             </button>
           </div>
@@ -1037,20 +1078,20 @@
       if (modalTime) modalTime.textContent = `${shortDate} ${baseTime24}`;
       if (modalOrigin) modalOrigin.textContent = originLabel;
 
-      // 多筆未完成任務切換與鎖定控制列（解決測試時圖卡自動跳下一筆切不回來的問題）
+      // 多筆未完成任務切換與鎖定控制列
       const switcherBarHtml = candidates && candidates.length > 1
         ? `
-          <div class="mb-3 flex items-center justify-between gap-2 bg-black/25 rounded-2xl px-3 py-2 border border-white/15">
-            <button type="button" onclick="cycleTrackerOrder(-1)" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-black active:scale-95 transition">
+          <div class="mb-3.5 flex items-center justify-between gap-2 bg-black/25 rounded-2xl px-3 py-2 border border-white/15">
+            <button type="button" onclick="cycleTrackerOrder(-1)" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-sm font-black active:scale-95 transition">
               ‹ 上一筆
             </button>
             <div class="flex items-center gap-2">
-              <span class="font-mono text-xs font-black text-amber-300">任務 ${currentIndex + 1} / ${candidates.length}</span>
-              <button type="button" onclick="togglePinTrackerOrder('${fOrder.id}')" class="px-2.5 py-1 rounded-lg text-xs font-black transition ${isPinned ? 'bg-amber-400 text-[#1E1B16]' : 'bg-white/15 text-white/85'}">
-                ${isPinned ? '📌 已鎖定此圖卡' : '📍 鎖定圖卡'}
+              <span class="font-mono text-sm font-black text-amber-300">任務 ${currentIndex + 1} / ${candidates.length}</span>
+              <button type="button" onclick="togglePinTrackerOrder('${fOrder.id}')" class="px-3 py-1.5 rounded-lg text-xs font-black transition ${isPinned ? 'bg-amber-400 text-[#1E1B16]' : 'bg-white/15 text-white/85'}">
+                ${isPinned ? '📌 已鎖定' : '📍 鎖定'}
               </button>
             </div>
-            <button type="button" onclick="cycleTrackerOrder(1)" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-black active:scale-95 transition">
+            <button type="button" onclick="cycleTrackerOrder(1)" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-sm font-black active:scale-95 transition">
               下一筆 ›
             </button>
           </div>
@@ -1058,7 +1099,7 @@
         : '';
 
       // ========================================================
-      // 模式 A & B：送機任務 或 接機已上車後的專車護送圖卡
+      // 模式 A & B：送機任務 或 接機已上車後的專車護送圖卡（超大字體）
       // ========================================================
       if (fOrder.type === 'dropoff' || fOrder.passengerBoarded) {
         const isBoarded = !!fOrder.passengerBoarded;
@@ -1088,51 +1129,51 @@
               <span class="px-3 py-1 rounded-xl ${isBoarded ? 'bg-emerald-400 text-[#0B2214]' : 'bg-amber-400 text-[#1E1B16]'} text-sm font-black tracking-wide">
                 ${fOrder.flightNo ? `接機護送 • ${fOrder.flightNo}` : (isToday ? '今日送機任務' : '近期送機任務')}
               </span>
-              <span class="text-sm font-black text-white/90">${shortDate}${fOrder.weekday ? `(${fOrder.weekday})` : ''}</span>
+              <span class="text-base font-black text-white/95">${shortDate}${fOrder.weekday ? `(${fOrder.weekday})` : ''}</span>
             </div>
             <span class="px-3 py-1 rounded-full text-xs font-black border ${isBoarded ? 'bg-emerald-400/25 text-emerald-200 border-emerald-300/45' : 'bg-sky-400/25 text-sky-200 border-sky-300/45'}">
               ${isArrived ? '🏁 已抵達目的地' : (isBoarded ? '🚗 專車護送中' : '⏳ 前往接人')}
             </span>
           </div>
 
-          <!-- 特大字體時間與起訖路線資訊卡 -->
-          <div class="mt-3.5 bg-white/12 rounded-2xl p-4 border border-white/15">
+          <!-- 超大字體時間與起訖路線資訊卡 -->
+          <div class="mt-4 bg-white/12 rounded-2xl p-4 border border-white/15">
             <div class="flex items-baseline justify-between gap-2">
               <div>
-                <div class="text-xs font-bold text-white/75">${isBoarded ? '專車送達目標' : '預約上車時間'}</div>
-                <div class="text-[42px] font-mono font-black text-white leading-none mt-1 tracking-tight">${baseTime24}</div>
+                <div class="text-sm font-bold text-white/80">${isBoarded ? '專車送達目標' : '預約上車時間'}</div>
+                <div class="text-[48px] font-mono font-black text-white leading-none mt-1.5 tracking-tight">${baseTime24}</div>
               </div>
               <div class="text-right">
-                <div class="text-base font-black text-amber-300">${fOrder.contactName}</div>
-                <div class="text-sm font-bold text-white/90 mt-0.5">${fOrder.passengers} 位 • ${fOrder.luggage}</div>
-                <button onclick="openOrderDetail('${fOrder.id}')" class="mt-2 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-black text-white transition">
+                <div class="text-xl font-black text-amber-300">${fOrder.contactName}</div>
+                <div class="text-base font-black text-white/95 mt-0.5">${fOrder.passengers} 位 • ${fOrder.luggage}</div>
+                <button onclick="openOrderDetail('${fOrder.id}')" class="mt-2.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-sm font-black text-white transition">
                   查看訂車單 ›
                 </button>
               </div>
             </div>
 
-            <div class="mt-3 pt-3 border-t border-white/15 flex items-center justify-between gap-2">
-              <span class="text-lg font-black text-white truncate">${originLabel}</span>
-              <span class="text-amber-300 font-black text-lg shrink-0">➔</span>
-              <span class="text-lg font-black text-amber-200 truncate text-right">${destLabel}</span>
+            <div class="mt-4 pt-3.5 border-t border-white/15 flex items-center justify-between gap-2">
+              <span class="text-[21px] font-black text-white truncate">${originLabel}</span>
+              <span class="text-amber-300 font-black text-xl shrink-0">➔</span>
+              <span class="text-[21px] font-black text-amber-200 truncate text-right">${destLabel}</span>
             </div>
           </div>
 
           ${!isBoarded ? `
             <!-- 階段 A：尚未上車，顯示前往上車點路況與「🐾 乘客已上車」特大按鍵 -->
-            <div class="mt-3.5 bg-[#0A1D33]/85 rounded-2xl p-4 border border-white/10 space-y-3">
-              <div class="text-sm font-black text-emerald-300">${pickupEtaText}</div>
+            <div class="mt-4 bg-[#0A1D33]/85 rounded-2xl p-4 border border-white/10 space-y-3">
+              <div class="text-base font-black text-emerald-300">${pickupEtaText}</div>
               <button type="button" onclick="markPassengerBoarded('${fOrder.id}')" class="w-full py-4 px-4 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-300 text-[#1E1B16] font-black text-lg shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2">
-                <span class="text-xl">🐾</span>
+                <span class="text-2xl">🐾</span>
                 <span>乘客已上車（啟動貓狗專車進度）</span>
               </button>
             </div>
           ` : `
             <!-- 階段 B：已上車，A點到B點可愛「🐱 貓咪司機與 🐶 狗狗乘客」動態進度條 -->
-            <div class="mt-3.5 bg-[#0A1D33]/90 rounded-2xl p-4 border border-white/15 space-y-3">
-              <div class="flex items-center justify-between text-xs font-black">
+            <div class="mt-4 bg-[#0A1D33]/90 rounded-2xl p-4 border border-white/15 space-y-3">
+              <div class="flex items-center justify-between text-sm font-black">
                 <span class="text-amber-300">🐱 貓咪司機載著 🐶 狗狗乘客前往目的地</span>
-                <span class="font-mono text-sm text-emerald-300">${pct}%</span>
+                <span class="font-mono text-base text-emerald-300">${pct}%</span>
               </div>
 
               <div class="relative h-14 flex items-center px-3 pt-2">
@@ -1146,26 +1187,26 @@
                 </div>
               </div>
 
-              <div class="flex items-center justify-between text-xs font-black text-white/85">
+              <div class="flex items-center justify-between text-sm font-black text-white/90">
                 <span>A: ${originLabel}</span>
                 <span>B: ${destLabel}</span>
               </div>
 
               <!-- 行程進度快捷微調與重置按鈕 -->
               <div class="grid grid-cols-4 gap-1.5 pt-1">
-                <button type="button" onclick="setTripProgressPct('${fOrder.id}', 20)" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-black text-white">剛出發</button>
-                <button type="button" onclick="setTripProgressPct('${fOrder.id}', 55)" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-black text-white">行駛一半</button>
-                <button type="button" onclick="setTripProgressPct('${fOrder.id}', 100)" class="py-2 rounded-xl bg-emerald-500 text-[#0B2214] text-xs font-black">🏁 已送達</button>
-                <button type="button" onclick="resetPassengerBoarded('${fOrder.id}')" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white/75">↩ 退回未上車</button>
+                <button type="button" onclick="setTripProgressPct('${fOrder.id}', 20)" class="py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-black text-white">剛出發</button>
+                <button type="button" onclick="setTripProgressPct('${fOrder.id}', 55)" class="py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-black text-white">行駛一半</button>
+                <button type="button" onclick="setTripProgressPct('${fOrder.id}', 100)" class="py-2.5 rounded-xl bg-emerald-500 text-[#0B2214] text-xs font-black">🏁 已送達</button>
+                <button type="button" onclick="resetPassengerBoarded('${fOrder.id}')" class="py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white/75">↩ 退回</button>
               </div>
             </div>
           `}
 
-          <div class="mt-3.5 pt-3 border-t border-white/15 grid grid-cols-2 gap-2.5 text-sm">
-            <button type="button" onclick="openGoogleMapsNav('${escapedNavAddr}')" class="py-3 px-3 rounded-2xl bg-sky-400 text-[#0A1D33] font-black flex items-center justify-center gap-1.5 active:scale-95 transition shadow-sm">
+          <div class="mt-4 pt-3.5 border-t border-white/15 grid grid-cols-2 gap-2.5 text-base">
+            <button type="button" onclick="openGoogleMapsNav('${escapedNavAddr}')" class="py-3.5 px-3 rounded-2xl bg-sky-400 text-[#0A1D33] font-black flex items-center justify-center gap-1.5 active:scale-95 transition shadow-sm">
               <span>🧭 ${isBoarded ? '導航目的地' : '導航接乘客'}</span>
             </button>
-            <button type="button" onclick="openOrderDetail('${fOrder.id}')" class="py-3 px-3 rounded-2xl bg-emerald-500 text-[#0B2214] font-black flex items-center justify-center gap-1.5 active:scale-95 transition shadow-sm">
+            <button type="button" onclick="openOrderDetail('${fOrder.id}')" class="py-3.5 px-3 rounded-2xl bg-emerald-500 text-[#0B2214] font-black flex items-center justify-center gap-1.5 active:scale-95 transition shadow-sm">
               <span>💰 收款與結案</span>
             </button>
           </div>
@@ -1174,7 +1215,7 @@
       }
 
       // ========================================================
-      // 模式 C：接機任務（全自動航空雷達監控階段 + 特大字體駕駛艙）
+      // 模式 C：接機任務（全自動航空雷達監控階段 + 超大字體駕駛艙）
       // ========================================================
       if (!fOrder.manualPhaseLocked) {
         autoAdvanceFlightTimeline(fOrder);
@@ -1261,9 +1302,9 @@
 
       const landedBoardingBtnHtml = phase === 'landed'
         ? `
-          <div class="mt-3.5 pt-3 border-t border-white/15">
-            <button onclick="markPassengerBoarded('${fOrder.id}')" class="w-full py-4 px-4 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 text-[#0B2214] font-black text-base shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2">
-              <span class="text-xl">🐾</span>
+          <div class="mt-4 pt-3.5 border-t border-white/15">
+            <button onclick="markPassengerBoarded('${fOrder.id}')" class="w-full py-4 px-4 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 text-[#0B2214] font-black text-lg shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2">
+              <span class="text-2xl">🐾</span>
               <span>乘客已上車（切換為專車送達圖卡）</span>
             </button>
           </div>
@@ -1275,9 +1316,9 @@
 
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="px-3 py-1 rounded-xl bg-amber-400 text-[#1E1B16] text-xs font-black tracking-wider">${isToday ? '當日接機' : '近期接機'}</span>
-            <span class="font-mono font-black text-2xl tracking-tight">${fOrder.flightNo || '接機任務'}</span>
-            <span class="text-sm font-black text-white/85">• ${shortDate}${fOrder.weekday ? `(${fOrder.weekday})` : ''}</span>
+            <span class="px-3 py-1 rounded-xl bg-amber-400 text-[#1E1B16] text-sm font-black tracking-wider">${isToday ? '當日接機' : '近期接機'}</span>
+            <span class="font-mono font-black text-[28px] leading-none tracking-tight">${fOrder.flightNo || '接機任務'}</span>
+            <span class="text-base font-black text-white/90">• ${shortDate}${fOrder.weekday ? `(${fOrder.weekday})` : ''}</span>
           </div>
           <span class="px-3 py-1 rounded-full text-xs font-black border ${badgeClass}">
             ${statusLabel}
@@ -1285,7 +1326,7 @@
         </div>
 
         <!-- 自動雷達同步狀態列 -->
-        <div class="mt-3 flex items-center justify-between gap-2 bg-white/10 rounded-xl px-3 py-2 border border-white/10 text-xs">
+        <div class="mt-3.5 flex items-center justify-between gap-2 bg-white/10 rounded-xl px-3 py-2 border border-white/10 text-xs">
           <div class="flex items-center gap-1.5 text-emerald-300 font-bold truncate">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
             <span class="truncate">${syncBadgeText}</span>
@@ -1301,8 +1342,8 @@
         </div>
 
         <!-- 動態飛機飛行階段圖卡區 -->
-        <div class="mt-3 bg-[#0A1D33]/85 rounded-2xl p-4 border border-white/10">
-          <div class="flex items-center justify-between text-xs font-black mb-2.5">
+        <div class="mt-3.5 bg-[#0A1D33]/85 rounded-2xl p-4 border border-white/10">
+          <div class="flex items-center justify-between text-sm font-black mb-2.5">
             <span class="text-amber-300">${phaseConfig.title}</span>
           </div>
 
@@ -1323,36 +1364,36 @@
           </div>
 
           <div class="grid grid-cols-4 text-center text-xs font-black mt-1.5">
-            <span class="${phaseConfig.stepIdx === 0 ? 'text-sky-300' : 'text-white/50'}">⏳ 待機中</span>
-            <span class="${phaseConfig.stepIdx === 1 ? 'text-amber-300' : 'text-white/50'}">✈️ 飛行中</span>
-            <span class="${phaseConfig.stepIdx === 2 ? 'text-orange-300' : 'text-white/50'}">🛬 降落中</span>
-            <span class="${phaseConfig.stepIdx === 3 ? 'text-emerald-300' : 'text-white/50'}">🏁 已降落</span>
+            <span class="${phaseConfig.stepIdx === 0 ? 'text-sky-300' : 'text-white/55'}">⏳ 待機中</span>
+            <span class="${phaseConfig.stepIdx === 1 ? 'text-amber-300' : 'text-white/55'}">✈️ 飛行中</span>
+            <span class="${phaseConfig.stepIdx === 2 ? 'text-orange-300' : 'text-white/55'}">🛬 降落中</span>
+            <span class="${phaseConfig.stepIdx === 3 ? 'text-emerald-300' : 'text-white/55'}">🏁 已降落</span>
           </div>
         </div>
 
-        <!-- 特大字體落地時間、路線與乘客資訊面板 -->
-        <div class="mt-3 bg-white/12 rounded-2xl p-4 border border-white/15">
+        <!-- 超大字體落地時間、路線與乘客資訊面板 -->
+        <div class="mt-3.5 bg-white/12 rounded-2xl p-4 border border-white/15">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <div class="text-xs font-bold text-white/75">預計落地台灣時間</div>
-              <div class="flex items-baseline gap-2 mt-1">
-                <span class="text-[42px] font-mono font-black text-white leading-none tracking-tight">${actualTime}</span>
-                ${delay !== 0 ? `<span class="text-sm font-mono line-through text-white/50">${baseTime24}</span>` : ''}
+              <div class="text-sm font-bold text-white/80">預計落地台灣時間</div>
+              <div class="flex items-baseline gap-2 mt-1.5">
+                <span class="text-[48px] font-mono font-black text-white leading-none tracking-tight">${actualTime}</span>
+                ${delay !== 0 ? `<span class="text-base font-mono line-through text-white/50">${baseTime24}</span>` : ''}
               </div>
             </div>
 
             <div class="text-right">
-              <div class="text-xs font-bold text-white/75">距離落地倒數</div>
-              <div id="flight-countdown" class="text-xl font-mono font-black text-amber-300 mt-1">計算中...</div>
-              <button onclick="openOrderDetail('${fOrder.id}')" class="mt-2 inline-block px-3 py-1.5 rounded-xl bg-white/15 text-xs font-black text-white hover:bg-white/25 transition">
+              <div class="text-sm font-bold text-white/80">距離落地倒數</div>
+              <div id="flight-countdown" class="text-[22px] font-mono font-black text-amber-300 mt-1">計算中...</div>
+              <button onclick="openOrderDetail('${fOrder.id}')" class="mt-2.5 inline-block px-3.5 py-2 rounded-xl bg-white/15 text-sm font-black text-white hover:bg-white/25 transition">
                 查看訂車單 ›
               </button>
             </div>
           </div>
 
-          <div class="mt-3 pt-3 border-t border-white/15 flex items-center justify-between gap-2">
-            <div class="text-base font-black text-amber-200 truncate">📍 ${originLabel} ➔ ${destLabel}</div>
-            <div class="text-xs font-black text-white/90 shrink-0">${fOrder.contactName} • ${fOrder.passengers}位</div>
+          <div class="mt-4 pt-3.5 border-t border-white/15 flex items-center justify-between gap-2">
+            <div class="text-[20px] font-black text-amber-200 truncate">📍 ${originLabel} ➔ ${destLabel}</div>
+            <div class="text-base font-black text-white shrink-0">${fOrder.contactName} • ${fOrder.passengers}位</div>
           </div>
         </div>
 
@@ -1370,14 +1411,14 @@
 
         ${landedBoardingBtnHtml}
 
-        <div class="mt-3.5 pt-3 border-t border-white/15 grid grid-cols-3 gap-2 text-sm">
-          <button onclick="openFlightradar24('${fOrder.flightNo}')" class="py-3 px-2 rounded-2xl bg-amber-400 text-[#1E1B16] font-black flex items-center justify-center gap-1 active:scale-95 transition">
+        <div class="mt-4 pt-3.5 border-t border-white/15 grid grid-cols-3 gap-2 text-base">
+          <button onclick="openFlightradar24('${fOrder.flightNo}')" class="py-3.5 px-2 rounded-2xl bg-amber-400 text-[#1E1B16] font-black flex items-center justify-center gap-1 active:scale-95 transition">
             <span>📡 FR24</span>
           </button>
-          <button onclick="openTaoyuanAirportLive('${fOrder.flightNo}')" class="py-3 px-2 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-black flex items-center justify-center gap-1 active:scale-95 transition">
+          <button onclick="openTaoyuanAirportLive('${fOrder.flightNo}')" class="py-3.5 px-2 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-black flex items-center justify-center gap-1 active:scale-95 transition">
             <span>🛫 桃機</span>
           </button>
-          <button onclick="exportOrderICSById('${fOrder.id}')" class="py-3 px-2 rounded-2xl bg-emerald-500 text-[#0B2214] font-black flex items-center justify-center gap-1 active:scale-95 transition">
+          <button onclick="exportOrderICSById('${fOrder.id}')" class="py-3.5 px-2 rounded-2xl bg-emerald-500 text-[#0B2214] font-black flex items-center justify-center gap-1 active:scale-95 transition">
             <span>📅 鬧鐘</span>
           </button>
         </div>
@@ -1434,7 +1475,7 @@
 
     function updateCountdown() {
       const countdownEl = document.getElementById('flight-countdown');
-      const activeTypeScope = (currentFilter === 'pickup' || currentFilter === 'dropoff' || currentFilter === 'accepted')
+      const activeTypeScope = (currentFilter === 'pickup' || currentFilter === 'dropoff')
         ? currentFilter
         : null;
       const result = getEarliestTodayFlightOrder(activeTypeScope);
@@ -1627,7 +1668,6 @@
       document.getElementById('count-all').textContent = activeOrders.length;
       document.getElementById('count-pickup').textContent = activeOrders.filter(o => o.type === 'pickup').length;
       document.getElementById('count-dropoff').textContent = activeOrders.filter(o => o.type === 'dropoff').length;
-      document.getElementById('count-accepted').textContent = orders.filter(o => o.status === 'accepted').length;
       document.getElementById('count-completed').textContent = orders.filter(o => o.status === 'completed').length;
     }
 
@@ -1635,33 +1675,20 @@
       updateFilterCounts();
       const container = document.getElementById('orders-list');
 
-      // 接單分頁「全部」剔除「已完成」訂單，僅專注於未完成任務
-      let filtered = orders.filter(o => {
-        if (currentFilter === 'all') return o.status !== 'completed';
-        if (currentFilter === 'pickup') return o.type === 'pickup' && o.status !== 'completed';
-        if (currentFilter === 'dropoff') return o.type === 'dropoff' && o.status !== 'completed';
-        if (currentFilter === 'accepted') return o.status === 'accepted';
-        if (currentFilter === 'completed') return o.status === 'completed';
-        return true;
-      });
-
-      // 在「全部」檢視模式下，下方只留一張離當前時間最近的對應任務訂單卡
-      if (currentFilter === 'all' && filtered.length > 0) {
-        const nearestTask = getEarliestTodayFlightOrder(null);
-        if (nearestTask && nearestTask.order) {
-          filtered = [nearestTask.order];
-        } else {
-          filtered.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
-          filtered = [filtered[0]];
-        }
+      // 首頁在「全部 / 接機 / 送機」檢視下不顯示重複的下方訂單卡，僅於「已完成」分頁顯示歷史已完成清單
+      if (currentFilter !== 'completed') {
+        container.innerHTML = '';
+        return;
       }
+
+      const filtered = orders.filter(o => o.status === 'completed');
 
       if (filtered.length === 0) {
         container.innerHTML = `
           <div class="bg-cream-card rounded-[24px] p-8 text-center border border-cream-border">
-            <div class="text-3xl mb-2">📭</div>
-            <div class="text-sm font-bold text-cream-text">目前沒有符合條件的訂車單</div>
-            <div class="text-xs text-cream-muted mt-1">點擊下方綠色「LINE 派單匯入」可新增訂單</div>
+            <div class="text-3xl mb-2">🏁</div>
+            <div class="text-base font-black text-cream-text">目前尚無已完成結案的訂車單</div>
+            <div class="text-sm text-cream-muted mt-1">完成任務並結帳後，歷史紀錄將歸檔於此處</div>
           </div>
         `;
         return;
@@ -1679,9 +1706,7 @@
 
         const paymentMap = { cash: '💵 現金', card: '💳 刷卡', transfer: '🏦 匯款' };
         let statusBadge = '';
-        if (order.status === 'accepted') {
-          statusBadge = `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold">✓ 已接單</span>`;
-        } else if (order.status === 'completed') {
+        if (order.status === 'completed') {
           const payLabel = order.paymentMethod ? ` • ${paymentMap[order.paymentMethod]}` : '';
           statusBadge = `<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[11px] font-bold">🏁 已完成${payLabel}</span>`;
         }
@@ -2136,27 +2161,7 @@
         </button>
       `;
 
-      if (order.status === 'pending') {
-        footer.innerHTML = `
-          <div class="space-y-2.5">
-            <div>
-              <div id="slide-accept-container" class="relative w-full h-[54px] rounded-full slide-track border border-[#CBD8E8] overflow-hidden select-none flex items-center justify-center">
-                <div id="slide-progress-fill" class="absolute inset-y-0 left-0 bg-[#18508C]/15 w-0 pointer-events-none"></div>
-                <span id="slide-label" class="text-[15px] font-black text-[#18508C] tracking-wide pointer-events-none">滑動接單</span>
-                <div id="slide-knob" class="absolute left-1 top-1 w-[44px] h-[44px] rounded-full bg-[#18508C] text-white shadow-md flex items-center justify-center cursor-grab active:cursor-grabbing touch-none">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                  </svg>
-                </div>
-              </div>
-              <p class="text-center text-[11px] font-medium text-cream-muted mt-1.5">滑動後再確認，避免誤觸接單</p>
-            </div>
-            ${deleteHoldBtnHtml}
-          </div>
-        `;
-        initSlideToAccept(order.id);
-        initHoldAction('hold-delete-btn', 'hold-delete-fill', 'hold-delete-label', 1200, () => deleteOrderById(order.id));
-      } else if (order.status === 'accepted') {
+      if (order.status !== 'completed') {
         const pay = order.paymentMethod || '';
         const adjAmount = Number(order.priceAdjustment || 0);
         const adjNote = order.adjustmentNote || '';
@@ -2868,7 +2873,7 @@
         contactPhone,
         idPrefix,
         price,
-        status: 'pending',
+        status: 'accepted',
         paymentMethod: null,
         flightStatus: flightNo ? 'scheduled' : null,
         flightDelayMin: 0,
@@ -3247,15 +3252,12 @@
       displayOrders.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
       if (dayCountEl) dayCountEl.textContent = `${displayOrders.length} 筆`;
 
-      const pendingOrders = displayOrders.filter(o => o.status === 'pending');
-      const acceptedOrders = displayOrders.filter(o => o.status === 'accepted');
+      const activeTaskOrders = displayOrders.filter(o => o.status !== 'completed');
       const completedOrders = displayOrders.filter(o => o.status === 'completed');
 
-      const cntPending = document.getElementById('sched-cnt-pending');
-      const cntAccepted = document.getElementById('sched-cnt-accepted');
+      const cntActive = document.getElementById('sched-cnt-active');
       const cntCompleted = document.getElementById('sched-cnt-completed');
-      if (cntPending) cntPending.textContent = pendingOrders.length;
-      if (cntAccepted) cntAccepted.textContent = acceptedOrders.length;
+      if (cntActive) cntActive.textContent = activeTaskOrders.length;
       if (cntCompleted) cntCompleted.textContent = completedOrders.length;
 
       const timeline = document.getElementById('schedule-timeline');
@@ -3273,8 +3275,7 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="px-2 py-0.5 rounded text-[10px] font-bold text-white ${o.type === 'pickup' ? 'bg-brand-navy' : 'bg-brand-green'}">${o.type === 'pickup' ? '接機' : '送機'}</span>
                   ${o.flightNo ? `<span class="font-mono text-xs font-extrabold text-amber-800">✈ ${o.flightNo}</span>` : ''}
-                  ${o.status === 'pending' ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">待接單</span>` : ''}
-                  ${o.status === 'accepted' ? `<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold">已接單</span>` : ''}
+                  ${o.status !== 'completed' ? `<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold">進行中</span>` : ''}
                   ${o.status === 'completed' ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">✓ 已完成</span>` : ''}
                 </div>
                 <div class="text-sm font-black text-cream-text mt-1 truncate">${o.originShort} › ${o.destinationShort}</div>
@@ -3285,33 +3286,17 @@
 
           let sectionsHtml = '';
 
-          if (scheduleStatusFilter === 'all' || scheduleStatusFilter === 'pending') {
+          if (scheduleStatusFilter === 'all' || scheduleStatusFilter === 'active') {
             sectionsHtml += `
               <div class="space-y-2.5">
                 <div class="flex items-center justify-between px-1">
-                  <span class="text-xs font-black text-amber-800 flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>🟠 未接單 (${pendingOrders.length})
-                  </span>
-                </div>
-                ${pendingOrders.length > 0
-                  ? `<div class="space-y-2.5">${pendingOrders.map(renderScheduleCard).join('')}</div>`
-                  : `<div class="text-center py-3 text-xs text-cream-muted bg-cream-bg/60 rounded-xl">目前無未接單任務</div>`
-                }
-              </div>
-            `;
-          }
-
-          if (scheduleStatusFilter === 'all' || scheduleStatusFilter === 'accepted') {
-            sectionsHtml += `
-              <div class="${scheduleStatusFilter === 'all' ? 'pt-3 border-t border-dashed border-cream-border' : ''} space-y-2.5">
-                <div class="flex items-center justify-between px-1">
                   <span class="text-xs font-black text-[#163A63] flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-[#163A63]"></span>🔵 已接單 (${acceptedOrders.length})
+                    <span class="w-2 h-2 rounded-full bg-[#163A63]"></span>🔵 進行中任務 (${activeTaskOrders.length})
                   </span>
                 </div>
-                ${acceptedOrders.length > 0
-                  ? `<div class="space-y-2.5">${acceptedOrders.map(renderScheduleCard).join('')}</div>`
-                  : `<div class="text-center py-3 text-xs text-cream-muted bg-cream-bg/60 rounded-xl">目前無已接單待執行任務</div>`
+                ${activeTaskOrders.length > 0
+                  ? `<div class="space-y-2.5">${activeTaskOrders.map(renderScheduleCard).join('')}</div>`
+                  : `<div class="text-center py-3 text-xs text-cream-muted bg-cream-bg/60 rounded-xl">目前無進行中任務</div>`
                 }
               </div>
             `;
@@ -3789,7 +3774,6 @@
         if (o.status === 'completed') return false;
         if (typeScope === 'pickup') return o.type === 'pickup';
         if (typeScope === 'dropoff') return o.type === 'dropoff';
-        if (typeScope === 'accepted') return o.status === 'accepted';
         return true;
       });
       if (candidates.length === 0) return null;
@@ -3824,7 +3808,7 @@
     }
 
     function cycleTrackerOrder(delta) {
-      const activeTypeScope = (currentFilter === 'pickup' || currentFilter === 'dropoff' || currentFilter === 'accepted')
+      const activeTypeScope = (currentFilter === 'pickup' || currentFilter === 'dropoff')
         ? currentFilter
         : null;
       const result = getEarliestTodayFlightOrder(activeTypeScope);
@@ -3891,7 +3875,7 @@
       if (!o) return;
       o.passengerBoarded = true;
       o.tripProgressPct = 15;
-      if (o.status === 'pending') o.status = 'accepted';
+      o.status = 'accepted';
       pinnedTrackerOrderId = o.id;
       saveOrders();
       renderAll();
@@ -4122,6 +4106,7 @@
     window.onload = function () {
       loadState();
       applyDarkModeUI();
+      applyDriverPlateUI();
       const now = new Date();
       calendarYear = now.getFullYear();
       calendarMonth = now.getMonth();
