@@ -490,14 +490,33 @@
           <input type="checkbox" id="sound-alert-toggle" checked class="w-5 h-5 accent-[#163A63] rounded">
         </div>
 
-        <div class="flex gap-2 pt-1">
-          <button onclick="triggerManualReminder()" class="flex-1 py-3 rounded-2xl bg-amber-400 text-[#1E1B16] font-black text-xs active:scale-98 transition">
-            🔔 立即測試提醒
+        <div class="flex items-center justify-between bg-white p-3 rounded-2xl border border-cream-border">
+          <div>
+            <div class="text-xs font-bold text-cream-text">🔊 中文語音播報提醒</div>
+            <div class="text-[11px] text-cream-muted">提醒時自動語音念出航班號與上下車地點</div>
+          </div>
+          <input type="checkbox" id="voice-alert-toggle" checked class="w-5 h-5 accent-[#163A63] rounded">
+        </div>
+
+        <div class="flex items-center justify-between bg-white p-3 rounded-2xl border border-cream-border">
+          <div>
+            <div class="text-xs font-bold text-cream-text">🔆 出車螢幕常亮防休眠</div>
+            <div class="text-[11px] text-cream-muted">開啟此網頁放車架時保持螢幕不自動鎖定</div>
+          </div>
+          <input type="checkbox" id="wakelock-toggle" onchange="toggleScreenWakeLock(this.checked)" class="w-5 h-5 accent-[#163A63] rounded">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="triggerManualReminder()" class="py-3 rounded-2xl bg-amber-400 text-[#1E1B16] font-black text-xs active:scale-98 transition">
+            🔊 測試音效＋語音
           </button>
-          <button onclick="closeReminderModal()" class="flex-1 py-3 rounded-2xl bg-[#163A63] text-white font-bold text-xs active:scale-98 transition">
-            完成設定
+          <button onclick="exportEarliestFlightICS()" class="py-3 rounded-2xl bg-emerald-600 text-white font-black text-xs active:scale-98 transition">
+            📅 加入手機鬧鐘
           </button>
         </div>
+        <button onclick="closeReminderModal()" class="w-full py-2.5 rounded-2xl bg-[#163A63] text-white font-bold text-xs active:scale-98 transition">
+          完成設定
+        </button>
       </div>
     </div>
 
@@ -522,7 +541,8 @@
     let calendarYear = new Date().getFullYear();
     let calendarMonth = new Date().getMonth();
     let selectedCalendarDate = null;
-    let reminderPrefs = { leadMinutes: 90, soundEnabled: true, notifiedFlags: {} };
+    let reminderPrefs = { leadMinutes: 90, soundEnabled: true, voiceEnabled: true, notifiedFlags: {} };
+    let wakeLockSentinel = null;
     let gdrivePrefs = {
       autoUploadSunday: true,
       lastUploadedWeekKey: '',
@@ -602,17 +622,185 @@
       } catch (e) {}
     }
 
-    function saveReminderPrefs() {
-      try {
-        localStorage.setItem(REMINDER_KEY, JSON.stringify(reminderPrefs));
-      } catch (e) {}
-    }
-
     function resetDemoData() {
       orders = [];
       saveOrders();
       renderAll();
-      showBanner('資料已清空', '所有本機訂單資料已清除完成。', false);
+      showBanner('🗑 已清空訂單資料', '所有訂單資料已清除完成。', false);
+    }
+
+    function showBanner(title, body, withSound = true, voiceText = '') {
+      const banner = document.getElementById('notification-banner');
+      document.getElementById('banner-title').textContent = title;
+      document.getElementById('banner-body').textContent = body;
+      banner.classList.remove('hidden');
+      if (withSound) playChime();
+      if (voiceText) speakReminder(voiceText);
+      sendSystemNotification(title, body);
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(hideBanner, 6500);
+    }
+
+    function hideBanner() {
+      const banner = document.getElementById('notification-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    function speakReminder(text) {
+      if (!reminderPrefs.voiceEnabled || !text) return;
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'zh-TW';
+          utter.rate = 1.02;
+          utter.pitch = 1.0;
+          window.speechSynthesis.speak(utter);
+        }
+      } catch (e) {}
+    }
+
+    function sendSystemNotification(title, body) {
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification(title, { body });
+        }
+      } catch (e) {}
+    }
+
+    async function toggleScreenWakeLock(enable) {
+      if (!('wakeLock' in navigator)) {
+        showBanner('提示', '此瀏覽器不支援自動防休眠，建議於手機設定調整螢幕鎖定時間。', false);
+        const el = document.getElementById('wakelock-toggle');
+        if (el) el.checked = false;
+        return;
+      }
+      try {
+        if (enable) {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          showBanner('🔆 已開啟出車常亮模式', '保持在此畫面時手機螢幕將不會自動休眠鎖定。', false);
+        } else if (wakeLockSentinel) {
+          await wakeLockSentinel.release();
+          wakeLockSentinel = null;
+          showBanner('已關閉螢幕常亮模式', '恢復系統預設自動休眠設定。', false);
+        }
+      } catch (err) {
+        showBanner('無法開啟常亮模式', '請確認手機未處於低電量省電模式。', false);
+      }
+    }
+
+    function openFlightradar24(flightNo) {
+      const clean = (flightNo || '').replace(/\s+/g, '').toLowerCase();
+      if (!clean) {
+        window.open('https://www.flightradar24.com/25.08,121.23/10', '_blank', 'noopener,noreferrer');
+        return;
+      }
+      window.open(`https://www.flightradar24.com/data/flights/${encodeURIComponent(clean)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function openTaoyuanAirportLive(flightNo) {
+      const clean = (flightNo || '').replace(/\s+/g, '').toUpperCase();
+      if (clean) {
+        copyText(clean, `已複製航班號 ${clean}，正在開啟桃園機場即時航班動態！`);
+      }
+      window.open('https://www.taoyuan-airport.com/flight_arrival', '_blank', 'noopener,noreferrer');
+    }
+
+    function buildSingleOrderICS(o) {
+      const lead = reminderPrefs.leadMinutes || 90;
+      const actualTime = formatTime24H(o.flightNo && o.flightDelayMin ? getAdjustedTimeStr(o.time, o.flightDelayMin) : o.time);
+      const [y, m, d] = o.date.split('-').map(Number);
+      const [hh, mm] = actualTime.split(':').map(Number);
+      const startDt = new Date(y, m - 1, d, hh, mm, 0);
+      const endDt = new Date(startDt.getTime() + 60 * 60000);
+
+      const fmtUTC = (dt) => {
+        const pad = n => String(n).padStart(2, '0');
+        return `${dt.getFullYear()}${pad(dt.getMonth() + 1)}${pad(dt.getDate())}T${pad(dt.getHours())}${pad(dt.getMinutes())}00`;
+      };
+
+      const title = `[遊俠接送] ${o.type === 'pickup' ? '接機' : '送機'}${o.flightNo ? ' ' + o.flightNo : ''} ${o.originShort}→${o.destinationShort}`;
+      const desc = [
+        `乘客：${o.contactName} (${o.contactPhone || '無電話'})`,
+        `人數行李：${o.passengers}位 / ${o.luggage}`,
+        `上車：${o.origin}`,
+        `下車：${(o.destinations || []).map(x => x.address).join(' -> ')}`,
+        `車資：NT$ ${o.price}`
+      ].join('\\n');
+
+      return [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//YouxiaDispatch//FlightAlarm//ZH',
+        'BEGIN:VEVENT',
+        `UID:${o.id}@youxia.dispatch`,
+        `DTSTAMP:${fmtUTC(new Date())}`,
+        `DTSTART:${fmtUTC(startDt)}`,
+        `DTEND:${fmtUTC(endDt)}`,
+        `SUMMARY:${title}`,
+        `LOCATION:${o.origin}`,
+        `DESCRIPTION:${desc}`,
+        'BEGIN:VALARM',
+        `TRIGGER:-PT${lead}M`,
+        'ACTION:DISPLAY',
+        `DESCRIPTION:遊俠接送出發提醒：距離${o.flightNo || '預約'}時間還有 ${lead} 分鐘`,
+        'END:VALARM',
+        'BEGIN:VALARM',
+        'TRIGGER:-PT30M',
+        'ACTION:DISPLAY',
+        `DESCRIPTION:遊俠接送最後提醒：距離${o.flightNo || '預約'}時間還有 30 分鐘`,
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+    }
+
+    function exportOrderICSById(orderId) {
+      const o = orders.find(item => item.id === orderId);
+      if (!o) return;
+      const icsContent = buildSingleOrderICS(o);
+      const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `遊俠接送_${o.flightNo || o.date}_${o.contactName}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showBanner('📅 已產生手機行事曆雙鬧鐘', `已設定提前 ${reminderPrefs.leadMinutes} 分與 30 分響鈴提醒，請點選開啟匯入行事曆！`, false);
+    }
+
+    function exportEarliestFlightICS() {
+      const res = getEarliestTodayFlightOrder();
+      if (!res) {
+        showBanner('尚無航班訂單', '請先匯入含航班編號之訂單再加入鬧鐘。', false);
+        return;
+      }
+      exportOrderICSById(res.order.id);
+      closeReminderModal();
+    }
+
+    function exportAllICS() {
+      if (orders.length === 0) {
+        showBanner('目前無行程可匯出', '請先匯入訂車單後再匯出行事曆。', false);
+        return;
+      }
+      const events = orders.map(o => {
+        const single = buildSingleOrderICS(o);
+        return single.replace(/^BEGIN:VCALENDAR[\s\S]*?BEGIN:VEVENT/, 'BEGIN:VEVENT').replace(/END:VCALENDAR\s*$/, '');
+      }).join('\r\n');
+      const fullIcs = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//YouxiaDispatch//AllSchedule//ZH', events, 'END:VCALENDAR'].join('\r\n');
+      const blob = new Blob([fullIcs], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `遊俠接送_全部行程鬧鐘_${formatDateISO(new Date())}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showBanner('📅 已匯出全部行程鬧鐘', `共 ${orders.length} 筆行程皆已內含提前 ${reminderPrefs.leadMinutes} 分與 30 分雙鬧鐘！`, false);
     }
 
     // ==========================================
@@ -862,6 +1050,18 @@
             <button onclick="simulateFlightStatus('landed')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-sky-200 font-medium whitespace-nowrap">已落地</button>
           </div>
         </div>
+
+        <div class="mt-2.5 pt-2.5 border-t border-white/15 grid grid-cols-3 gap-1.5 text-[11px]">
+          <button onclick="openFlightradar24('${fOrder.flightNo}')" class="py-2 px-2 rounded-xl bg-amber-400 text-[#1E1B16] font-black flex items-center justify-center gap-1 active:scale-95 transition">
+            <span>📡 FR24雷達</span>
+          </button>
+          <button onclick="openTaoyuanAirportLive('${fOrder.flightNo}')" class="py-2 px-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center gap-1 active:scale-95 transition">
+            <span>🛫 桃機動態</span>
+          </button>
+          <button onclick="exportOrderICSById('${fOrder.id}')" class="py-2 px-2 rounded-xl bg-emerald-500 text-[#0B2214] font-black flex items-center justify-center gap-1 active:scale-95 transition">
+            <span>📅 設鬧鐘</span>
+          </button>
+        </div>
       `;
       updateCountdown();
     }
@@ -895,6 +1095,20 @@
         const hours = Math.floor((totalMin % 1440) / 60);
         const mins = totalMin % 60;
         el.textContent = days > 0 ? `${days}天 ${hours}時 ${mins}分` : `${hours}時 ${mins}分`;
+
+        const lead = reminderPrefs.leadMinutes || 90;
+        const flagKey = `${fOrder.id}_${fOrder.date}_${actualTime}_${lead}`;
+        if (totalMin <= lead && totalMin > 0 && !reminderPrefs.notifiedFlags[flagKey]) {
+          reminderPrefs.notifiedFlags[flagKey] = true;
+          saveReminderPrefs();
+          const speech = `遊俠接送提醒，${fOrder.flightNo} 班機將於 ${actualTime} 落地，距離落地還有 ${totalMin} 分鐘，請準備前往 ${fOrder.originShort || '桃園機場'} 接機。`;
+          showBanner(
+            `⏰ 航班落地前 ${totalMin} 分鐘提醒 (${fOrder.flightNo})`,
+            `預計 ${actualTime} 落地 • 乘客 ${fOrder.contactName} (${fOrder.originShort || '桃園機場'})`,
+            true,
+            speech
+          );
+        }
       }
     }
 
@@ -906,18 +1120,18 @@
       o.flightStatus = status;
       if (status === 'scheduled') {
         o.flightDelayMin = 0;
-        showBanner(`✈ ${o.flightNo} 恢復準點`, `預計 ${o.time} 抵達 ${o.originShort || '機場'}`, true);
+        showBanner(`✈ ${o.flightNo} 恢復準點`, `預計 ${o.time} 抵達 ${o.originShort || '機場'}`, true, `${o.flightNo} 班機目前預計準點於 ${o.time} 落地。`);
       } else if (status === 'early') {
         o.flightDelayMin = -15;
         const t = getAdjustedTimeStr(o.time, -15);
-        showBanner(`⚡ ${o.flightNo} 提早 15 分落地`, `預估提前至 ${t} 落地，請提早出發！`, true);
+        showBanner(`⚡ ${o.flightNo} 提早 15 分落地`, `預估提前至 ${t} 落地，請提早出發！`, true, `注意，${o.flightNo} 班機預計提早15分鐘，於 ${t} 落地，請提早出發。`);
       } else if (status === 'delayed') {
         o.flightDelayMin = 20;
         const t = getAdjustedTimeStr(o.time, 20);
-        showBanner(`⏳ ${o.flightNo} 延誤 20 分鐘`, `最新預估落地時間調整為 ${t}`, true);
+        showBanner(`⏳ ${o.flightNo} 延誤 20 分鐘`, `最新預估落地時間調整為 ${t}`, true, `${o.flightNo} 班機延誤20分鐘，最新預估落地時間為 ${t}。`);
       } else if (status === 'landed') {
         o.flightDelayMin = 0;
-        showBanner(`🛬 ${o.flightNo} 班機已落地`, `乘客 ${o.contactName} 正在辦理入境提領行李`, true);
+        showBanner(`🛬 ${o.flightNo} 班機已落地`, `乘客 ${o.contactName} 正在辦理入境提領行李`, true, `${o.flightNo} 班機已經落地，請準備聯繫乘客 ${o.contactName}。`);
       }
       saveOrders();
       renderFlightTracker();
@@ -927,16 +1141,19 @@
     function triggerManualReminder() {
       const result = getEarliestTodayFlightOrder();
       if (!result) {
-        showBanner('🔔 提醒系統正常', '目前尚無航班訂單，匯入後將自動監控當日最早班機。', true);
+        const msg = '目前尚無航班訂單，匯入訂車單後將自動啟動語音與鬧鐘提醒。';
+        showBanner('🔔 提醒系統正常', msg, true, msg);
         closeReminderModal();
         return;
       }
       const o = result.order;
       const actualTime = getAdjustedTimeStr(o.time, o.flightDelayMin || 0);
+      const speech = `遊俠接送提醒，${o.flightNo} 班機預計 ${actualTime} 落地，乘客 ${o.contactName}，共 ${o.passengers} 位，請前往 ${o.originShort || '桃園機場'}。`;
       showBanner(
         `🔔 接機出發提醒 (${o.flightNo})`,
         `${o.date.slice(5)} ${actualTime} 落地 • 乘客 ${o.contactName} (${o.passengers}位/${o.luggage})`,
-        true
+        true,
+        speech
       );
       closeReminderModal();
     }
@@ -1515,6 +1732,25 @@
             <div class="text-xs font-bold text-[#C85A4B]">行李</div>
             <div class="text-[13px] font-black text-cream-text mt-1 leading-tight break-words">${order.luggage}</div>
           </div>
+        </div>
+
+        <!-- 航班即時雷達與手機行事曆雙鬧鐘快捷列 -->
+        <div class="mt-3 grid ${order.flightNo ? 'grid-cols-3' : 'grid-cols-2'} gap-2">
+          ${order.flightNo ? `
+            <button type="button" onclick="openFlightradar24('${order.flightNo}')" class="py-2 px-2.5 rounded-xl bg-amber-100 border border-amber-300 text-amber-950 text-xs font-black flex items-center justify-center gap-1 active:scale-95 transition">
+              <span>📡 FR24雷達</span>
+            </button>
+            <button type="button" onclick="openTaoyuanAirportLive('${order.flightNo}')" class="py-2 px-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-black flex items-center justify-center gap-1 active:scale-95 transition">
+              <span>🛫 桃機動態</span>
+            </button>
+          ` : `
+            <button type="button" onclick="speakReminder('遊俠接送提醒，${order.date.slice(5)} ${formatTime24H(order.time)}，${order.originShort} 前往 ${order.destinationShort}，乘客 ${order.contactName}')" class="py-2 px-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-black flex items-center justify-center gap-1 active:scale-95 transition">
+              <span>🔊 語音播報</span>
+            </button>
+          `}
+          <button type="button" onclick="exportOrderICSById('${order.id}')" class="py-2 px-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-black flex items-center justify-center gap-1 active:scale-95 transition">
+            <span>📅 手機鬧鐘</span>
+          </button>
         </div>
 
         <div class="mt-4 space-y-2.5 border-b border-dashed border-cream-border pb-4">
@@ -2930,12 +3166,24 @@
 
     function openReminderModal() {
       renderFlightTracker();
+      if ('Notification' in window && Notification.permission === 'default') {
+        try { Notification.requestPermission(); } catch (e) {}
+      }
+      const soundToggle = document.getElementById('sound-alert-toggle');
+      const voiceToggle = document.getElementById('voice-alert-toggle');
+      const wakeToggle = document.getElementById('wakelock-toggle');
+      if (soundToggle) soundToggle.checked = reminderPrefs.soundEnabled !== false;
+      if (voiceToggle) voiceToggle.checked = reminderPrefs.voiceEnabled !== false;
+      if (wakeToggle) wakeToggle.checked = !!wakeLockSentinel;
       document.getElementById('reminder-modal').classList.remove('hidden');
       setReminderLead(reminderPrefs.leadMinutes);
     }
 
     function closeReminderModal() {
-      reminderPrefs.soundEnabled = document.getElementById('sound-alert-toggle').checked;
+      const soundToggle = document.getElementById('sound-alert-toggle');
+      const voiceToggle = document.getElementById('voice-alert-toggle');
+      if (soundToggle) reminderPrefs.soundEnabled = soundToggle.checked;
+      if (voiceToggle) reminderPrefs.voiceEnabled = voiceToggle.checked;
       saveReminderPrefs();
       document.getElementById('reminder-modal').classList.add('hidden');
     }
