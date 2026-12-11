@@ -189,6 +189,99 @@
     .anim-siren-blink {
       animation: siren-light-blink 0.5s linear infinite;
     }
+
+    /* ==========================================
+       夜間駕駛艙護眼模式 (Dark Mode) 專屬樣式覆寫
+       ========================================== */
+    body.dark-mode {
+      background-color: #090D16;
+      color: #F1F5F9;
+    }
+    body.dark-mode #app-shell {
+      background-color: #0F172A;
+      border-color: #334155;
+    }
+    body.dark-mode .bg-cream-bg {
+      background-color: #0F172A !important;
+    }
+    body.dark-mode .bg-cream-card {
+      background-color: #1E293B !important;
+    }
+    body.dark-mode .bg-cream-pill {
+      background-color: #334155 !important;
+    }
+    body.dark-mode .bg-\[\#EBE5D9\] {
+      background-color: #1E293B !important;
+    }
+    body.dark-mode .bg-\[\#F6F2EA\] {
+      background-color: #0F172A !important;
+    }
+    body.dark-mode .bg-\[\#F4EFE6\]\/95 {
+      background-color: rgba(15, 23, 42, 0.92) !important;
+    }
+    body.dark-mode .bg-\[\#EAE3D5\]\/95 {
+      background-color: rgba(30, 41, 59, 0.95) !important;
+    }
+    body.dark-mode .border-cream-border {
+      border-color: #334155 !important;
+    }
+    body.dark-mode .text-cream-text {
+      color: #F8FAFC !important;
+    }
+    body.dark-mode .text-cream-muted {
+      color: #94A3B8 !important;
+    }
+    body.dark-mode .text-\[\#163A63\] {
+      color: #7DD3FC !important;
+    }
+    body.dark-mode nav.bg-white {
+      background-color: #1E293B !important;
+      border-top-color: #334155 !important;
+    }
+    body.dark-mode #weather-badge {
+      background-color: #1E293B !important;
+      color: #7DD3FC !important;
+      border-color: #334155 !important;
+    }
+    body.dark-mode .bg-white:not(nav):not(.bg-cream-card) {
+      background-color: #1E293B !important;
+      color: #F1F5F9 !important;
+    }
+    body.dark-mode input,
+    body.dark-mode select,
+    body.dark-mode textarea,
+    body.dark-mode pre {
+      background-color: #0F172A !important;
+      color: #F8FAFC !important;
+      border-color: #475569 !important;
+    }
+    body.dark-mode .slide-track {
+      background: linear-gradient(90deg, #1E293B 0%, #334155 100%) !important;
+      border-color: #475569 !important;
+    }
+    body.dark-mode #slide-label {
+      color: #93C5FD !important;
+    }
+    body.dark-mode .complete-track {
+      background: linear-gradient(90deg, #064E3B 0%, #065F46 100%) !important;
+      border-color: #10B981 !important;
+    }
+    body.dark-mode #complete-action-label {
+      color: #6EE7B7 !important;
+    }
+    body.dark-mode .bg-slate-50\/90 {
+      background-color: rgba(30, 41, 59, 0.7) !important;
+    }
+    body.dark-mode .bg-emerald-50\/90 {
+      background-color: rgba(6, 78, 59, 0.45) !important;
+      border-color: #059669 !important;
+    }
+    body.dark-mode .text-emerald-900 {
+      color: #6EE7B7 !important;
+    }
+    body.dark-mode .border-dashed.border-\[\#D5CEC0\] {
+      border-color: #475569 !important;
+    }
   </style>
 </head>
 <body class="min-h-screen flex justify-center items-start sm:py-4">
@@ -230,13 +323,18 @@
           </div>
           <p id="greeting-subtext" class="text-[13px] font-medium text-cream-muted mt-1">塞車難免，深呼吸別急</p>
         </div>
-        <!-- 航班鬧鐘狀態按鈕 -->
-        <button onclick="openReminderModal()" class="relative mt-1 p-2.5 rounded-2xl bg-cream-card border border-cream-border shadow-xs active:scale-95 transition" title="航班提醒設定">
-          <svg class="w-5 h-5 text-cream-text" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
-          </svg>
-          <span id="alarm-active-dot" class="absolute top-2 right-2 w-2 h-2 rounded-full bg-emerald-500"></span>
-        </button>
+        <!-- 夜間模式切換與航班鬧鐘按鈕 -->
+        <div class="flex items-center gap-2 mt-1">
+          <button onclick="toggleDarkMode()" id="header-dark-btn" class="p-2.5 rounded-2xl bg-cream-card border border-cream-border shadow-xs active:scale-95 transition flex items-center justify-center" title="切換夜間護眼模式">
+            <span id="header-dark-icon" class="text-base leading-none">🌙</span>
+          </button>
+          <button onclick="openReminderModal()" class="relative p-2.5 rounded-2xl bg-cream-card border border-cream-border shadow-xs active:scale-95 transition" title="航班提醒設定">
+            <svg class="w-5 h-5 text-cream-text" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+            </svg>
+            <span id="alarm-active-dot" class="absolute top-2 right-2 w-2 h-2 rounded-full bg-emerald-500"></span>
+          </button>
+        </div>
       </header>
 
       <!-- 分頁 1：接單大廳 -->
@@ -433,6 +531,10 @@
               <button onclick="toggleOnlineStatus()" id="profile-status-btn" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">● 聽單中</button>
             </div>
             <div class="flex justify-between items-center py-1">
+              <span class="font-bold text-cream-muted">🌙 夜間護眼模式</span>
+              <button onclick="toggleDarkMode()" id="profile-dark-btn" class="px-3 py-1 rounded-full text-xs font-bold bg-cream-pill text-cream-text border border-cream-border">☀️ 日間模式</button>
+            </div>
+            <div class="flex justify-between items-center py-1">
               <span class="font-bold text-cream-muted">航班落地前提醒</span>
               <button onclick="openReminderModal()" class="text-xs font-bold text-[#163A63] underline">設定提前時間</button>
             </div>
@@ -441,6 +543,40 @@
                 清空所有訂單資料
               </button>
             </div>
+          </div>
+        </div>
+
+        <!-- 全球航空雷達全自動同步設定（AirLabs API） -->
+        <div class="bg-gradient-to-br from-[#163A63] to-[#0F2947] text-white rounded-[22px] p-5 border border-white/10 shadow-md space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-xl">🛰️</span>
+              <div>
+                <h3 class="text-sm font-black tracking-wide">全球航空雷達全自動同步</h3>
+                <p id="radar-api-status-badge" class="text-[11px] text-amber-300 mt-0.5">目前模式：智慧時間軸自動同步（未綁定金鑰）</p>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-xs text-white/80 leading-relaxed">
+            支援串接 <strong>AirLabs</strong> 全球即時航班雷達 API（免費帳號每月 1,000 次查詢）。綁定後系統將在班機落地前 3.5 小時內每 3 分鐘自動查詢真實起飛、延誤與降落時間，無需手動切換。
+          </p>
+
+          <div class="space-y-2">
+            <label for="airlabs-api-key-input" class="text-[11px] font-bold text-white/75 block">AirLabs API Key（選填）：</label>
+            <div class="flex gap-2">
+              <input id="airlabs-api-key-input" type="text" placeholder="貼上 AirLabs API Key (例：a1b2c3d4-...)" class="flex-1 min-w-0 rounded-xl bg-white/10 border border-white/20 px-3 py-2 text-xs font-mono text-white placeholder-white/40 focus:outline-none focus:border-amber-400">
+              <button type="button" onclick="saveRadarApiKey()" class="px-3.5 py-2 rounded-xl bg-amber-400 text-[#1E1B16] font-black text-xs shrink-0 active:scale-95 transition">
+                儲存金鑰
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1 text-[11px]">
+            <a href="https://airlabs.co/" target="_blank" rel="noopener noreferrer" class="text-sky-300 underline font-bold">免費申請 AirLabs 金鑰 ↗</a>
+            <button type="button" onclick="syncActiveFlightRadar(true)" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-[#0B2214] font-black active:scale-95 transition">
+              🔄 立即測試同步航班
+            </button>
           </div>
         </div>
       </section>
@@ -646,8 +782,11 @@
     const STORAGE_KEY = 'youxia_dispatch_orders_v3';
     const REMINDER_KEY = 'youxia_reminder_prefs_v3';
     const GDRIVE_KEY = 'youxia_gdrive_prefs_v3';
+    const RADAR_API_KEY_STORAGE = 'youxia_radar_api_prefs_v1';
+    const THEME_PREF_KEY = 'youxia_dark_mode_v1';
     const DEFAULT_ORDERS = [];
 
+    let isDarkMode = false;
     let orders = [];
     let currentFilter = 'all';
     let scheduleStatusFilter = 'all';
@@ -665,6 +804,13 @@
       lastUploadedWeekKey: '',
       lastSyncDisplay: ''
     };
+    let radarApiPrefs = {
+      airlabsKey: '',
+      lastSyncTimeStr: '',
+      lastSyncSource: '智慧時間軸自動同步',
+      isSyncing: false
+    };
+    let showManualPhaseOverride = false;
     let googleAccessToken = null;
     let driverCurrentCoords = null;
     let bannerTimer = null;
@@ -995,451 +1141,43 @@
         const savedGDrive = localStorage.getItem(GDRIVE_KEY);
         if (savedGDrive) gdrivePrefs = { ...gdrivePrefs, ...JSON.parse(savedGDrive) };
       } catch (e) {}
-    }
-
-    function saveOrders() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+        const savedRadar = localStorage.getItem(RADAR_API_KEY_STORAGE);
+        if (savedRadar) radarApiPrefs = { ...radarApiPrefs, ...JSON.parse(savedRadar), isSyncing: false };
+      } catch (e) {}
+      try {
+        isDarkMode = localStorage.getItem(THEME_PREF_KEY) === '1';
       } catch (e) {}
     }
 
-    function saveReminderPrefs() {
-      try {
-        localStorage.setItem(REMINDER_KEY, JSON.stringify(reminderPrefs));
-      } catch (e) {}
-    }
-
-    function saveGDrivePrefs() {
-      try {
-        localStorage.setItem(GDRIVE_KEY, JSON.stringify(gdrivePrefs));
-      } catch (e) {}
-    }
-
-    function resetDemoData() {
-      orders = [];
-      saveOrders();
-      renderAll();
-      showBanner('🗑 已清空訂單資料', '所有訂單資料已清除完成。', false);
-    }
-
-    function showBanner(title, body, withSound = true, voiceText = '') {
-      const banner = document.getElementById('notification-banner');
-      document.getElementById('banner-title').textContent = title;
-      document.getElementById('banner-body').textContent = body;
-      banner.classList.remove('hidden');
-      if (withSound) playChime();
-      if (voiceText) speakReminder(voiceText);
-      sendSystemNotification(title, body);
-      clearTimeout(bannerTimer);
-      bannerTimer = setTimeout(hideBanner, 6500);
-    }
-
-    function hideBanner() {
-      const banner = document.getElementById('notification-banner');
-      if (banner) banner.classList.add('hidden');
-    }
-
-    function speakReminder(text) {
-      if (!reminderPrefs.voiceEnabled || !text) return;
-      try {
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(text);
-          utter.lang = 'zh-TW';
-          utter.rate = 1.02;
-          utter.pitch = 1.0;
-          window.speechSynthesis.speak(utter);
+    function applyDarkModeUI() {
+      document.body.classList.toggle('dark-mode', isDarkMode);
+      const headerIcon = document.getElementById('header-dark-icon');
+      const profileBtn = document.getElementById('profile-dark-btn');
+      if (headerIcon) {
+        headerIcon.textContent = isDarkMode ? '☀️' : '🌙';
+      }
+      if (profileBtn) {
+        if (isDarkMode) {
+          profileBtn.className = 'px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/25 text-indigo-300 border border-indigo-400/40';
+          profileBtn.textContent = '🌙 夜間護眼中';
+        } else {
+          profileBtn.className = 'px-3 py-1 rounded-full text-xs font-bold bg-cream-pill text-cream-text border border-cream-border';
+          profileBtn.textContent = '☀️ 日間模式';
         }
+      }
+    }
+
+    function toggleDarkMode() {
+      isDarkMode = !isDarkMode;
+      try {
+        localStorage.setItem(THEME_PREF_KEY, isDarkMode ? '1' : '0');
       } catch (e) {}
-    }
-
-    function sendSystemNotification(title, body) {
-      try {
-        if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification(title, { body });
-        }
-      } catch (e) {}
-    }
-
-    async function toggleScreenWakeLock(enable) {
-      if (!('wakeLock' in navigator)) {
-        showBanner('提示', '此瀏覽器不支援自動防休眠，建議於手機設定調整螢幕鎖定時間。', false);
-        const el = document.getElementById('wakelock-toggle');
-        if (el) el.checked = false;
-        return;
-      }
-      try {
-        if (enable) {
-          wakeLockSentinel = await navigator.wakeLock.request('screen');
-          showBanner('🔆 已開啟出車常亮模式', '保持在此畫面時手機螢幕將不會自動休眠鎖定。', false);
-        } else if (wakeLockSentinel) {
-          await wakeLockSentinel.release();
-          wakeLockSentinel = null;
-          showBanner('已關閉螢幕常亮模式', '恢復系統預設自動休眠設定。', false);
-        }
-      } catch (err) {
-        showBanner('無法開啟常亮模式', '請確認手機未處於低電量省電模式。', false);
-      }
-    }
-
-    function normalizeStandardFlightNo(flightNo) {
-      const clean = (flightNo || '').replace(/\s+/g, '').toUpperCase();
-      const match = clean.match(/^([A-Z]{2,3})(\d{1,4})([A-Z]?)$/);
-      if (!match) return clean;
-      const airline = match[1];
-      const numPadded = match[2].padStart(3, '0');
-      const suffix = match[3] || '';
-      return `${airline}${numPadded}${suffix}`;
-    }
-
-    function openFlightradar24(flightNo) {
-      const stdFlight = normalizeStandardFlightNo(flightNo);
-      if (!stdFlight) {
-        window.open('https://www.flightradar24.com/25.08,121.23/10', '_blank', 'noopener,noreferrer');
-        return;
-      }
-      window.open(`https://www.flightradar24.com/data/flights/${encodeURIComponent(stdFlight.toLowerCase())}`, '_blank', 'noopener,noreferrer');
-    }
-
-    function openTaoyuanAirportLive(flightNo) {
-      const stdFlight = normalizeStandardFlightNo(flightNo);
-      if (stdFlight) {
-        copyText(stdFlight, `已自動標準化並複製航班號 ${stdFlight}，開啟桃機動態貼上即可查詢！`);
-        window.open(`https://www.taoyuan-airport.com/flight_arrival?flight=${encodeURIComponent(stdFlight)}`, '_blank', 'noopener,noreferrer');
-      } else {
-        window.open('https://www.taoyuan-airport.com/flight_arrival', '_blank', 'noopener,noreferrer');
-      }
-    }
-
-    function buildSingleOrderICS(o) {
-      const lead = reminderPrefs.leadMinutes || 90;
-      const actualTime = formatTime24H(o.flightNo && o.flightDelayMin ? getAdjustedTimeStr(o.time, o.flightDelayMin) : o.time);
-      const [y, m, d] = o.date.split('-').map(Number);
-      const [hh, mm] = actualTime.split(':').map(Number);
-      const startDt = new Date(y, m - 1, d, hh, mm, 0);
-      const endDt = new Date(startDt.getTime() + 60 * 60000);
-
-      const fmtUTC = (dt) => {
-        const pad = n => String(n).padStart(2, '0');
-        return `${dt.getFullYear()}${pad(dt.getMonth() + 1)}${pad(dt.getDate())}T${pad(dt.getHours())}${pad(dt.getMinutes())}00`;
-      };
-
-      const title = `[遊俠接送] ${o.type === 'pickup' ? '接機' : '送機'}${o.flightNo ? ' ' + o.flightNo : ''} ${o.originShort}→${o.destinationShort}`;
-      const desc = [
-        `乘客：${o.contactName} (${o.contactPhone || '無電話'})`,
-        `人數行李：${o.passengers}位 / ${o.luggage}`,
-        `上車：${o.origin}`,
-        `下車：${(o.destinations || []).map(x => x.address).join(' -> ')}`,
-        `車資：NT$ ${o.price}`
-      ].join('\\n');
-
-      return [
-        'BEGIN:VCALENDAR',
-        'VERSION:2.0',
-        'PRODID:-//YouxiaDispatch//FlightAlarm//ZH',
-        'BEGIN:VEVENT',
-        `UID:${o.id}@youxia.dispatch`,
-        `DTSTAMP:${fmtUTC(new Date())}`,
-        `DTSTART:${fmtUTC(startDt)}`,
-        `DTEND:${fmtUTC(endDt)}`,
-        `SUMMARY:${title}`,
-        `LOCATION:${o.origin}`,
-        `DESCRIPTION:${desc}`,
-        'BEGIN:VALARM',
-        `TRIGGER:-PT${lead}M`,
-        'ACTION:DISPLAY',
-        `DESCRIPTION:遊俠接送出發提醒：距離${o.flightNo || '預約'}時間還有 ${lead} 分鐘`,
-        'END:VALARM',
-        'BEGIN:VALARM',
-        'TRIGGER:-PT30M',
-        'ACTION:DISPLAY',
-        `DESCRIPTION:遊俠接送最後提醒：距離${o.flightNo || '預約'}時間還有 30 分鐘`,
-        'END:VALARM',
-        'END:VEVENT',
-        'END:VCALENDAR'
-      ].join('\r\n');
-    }
-
-    function exportOrderICSById(orderId) {
-      const o = orders.find(item => item.id === orderId);
-      if (!o) return;
-      const icsContent = buildSingleOrderICS(o);
-      const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `遊俠接送_${o.flightNo || o.date}_${o.contactName}.ics`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showBanner('📅 已產生手機行事曆雙鬧鐘', `已設定提前 ${reminderPrefs.leadMinutes} 分與 30 分響鈴提醒，請點選開啟匯入行事曆！`, false);
-    }
-
-    function exportEarliestFlightICS() {
-      const res = getEarliestTodayFlightOrder();
-      if (!res) {
-        showBanner('尚無航班訂單', '請先匯入含航班編號之訂單再加入鬧鐘。', false);
-        return;
-      }
-      exportOrderICSById(res.order.id);
-      closeReminderModal();
-    }
-
-    function exportAllICS() {
-      if (orders.length === 0) {
-        showBanner('目前無行程可匯出', '請先匯入訂車單後再匯出行事曆。', false);
-        return;
-      }
-      const events = orders.map(o => {
-        const single = buildSingleOrderICS(o);
-        return single.replace(/^BEGIN:VCALENDAR[\s\S]*?BEGIN:VEVENT/, 'BEGIN:VEVENT').replace(/END:VCALENDAR\s*$/, '');
-      }).join('\r\n');
-      const fullIcs = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//YouxiaDispatch//AllSchedule//ZH', events, 'END:VCALENDAR'].join('\r\n');
-      const blob = new Blob([fullIcs], { type: 'text/calendar;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `遊俠接送_全部行程鬧鐘_${formatDateISO(new Date())}.ics`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showBanner('📅 已匯出全部行程鬧鐘', `共 ${orders.length} 筆行程皆已內含提前 ${reminderPrefs.leadMinutes} 分與 30 分雙鬧鐘！`, false);
-    }
-
-    // ==========================================
-    // 2. 動態時段問候語與當地天氣狀況
-    // ==========================================
-    function updateTimeGreeting() {
-      const now = new Date();
-      const hour = now.getHours();
-      let period = '早安';
-      let defaultTip = '早起出車精神好，祝您行車平安順心';
-
-      if (hour >= 5 && hour < 11) {
-        period = '早安';
-        defaultTip = '早起出車精神好，祝您行車平安順心';
-      } else if (hour >= 11 && hour < 18) {
-        period = '午安';
-        defaultTip = '午後路況多變，適時補充水分保持專注';
-      } else {
-        period = '晚安';
-        defaultTip = '夜間接送視線較暗，塞車難免深呼吸別急';
-      }
-
-      const greetingEl = document.getElementById('dynamic-greeting');
-      if (greetingEl) greetingEl.textContent = `${period}，智俊`;
-
-      const subEl = document.getElementById('greeting-subtext');
-      if (subEl && !subEl.dataset.weatherTip) {
-        subEl.textContent = defaultTip;
-      }
-    }
-
-    function mapWeatherCode(code) {
-      if (code === 0) return { icon: '☀️', text: '晴朗無雲', tip: '天氣晴朗能見度佳，祝您接單順利' };
-      if (code === 1 || code === 2) return { icon: '⛅', text: '晴時多雲', tip: '氣候舒適宜人，行車順暢好心情' };
-      if (code === 3) return { icon: '☁️', text: '陰天多雲', tip: '天色微陰，注意前車動態保持安全距離' };
-      if (code === 45 || code === 48) return { icon: '🌫️', text: '起霧注意', tip: '局部路段有霧，請開啟霧燈減速慢行' };
-      if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
-        return { icon: '🌧️', text: '有雨路滑', tip: '天雨路滑，上下車請留意乘客防滑與雨具' };
-      }
-      if (code >= 95) return { icon: '⛈️', text: '雷陣雨', tip: '雷雨天氣能見度低，請開啟大燈小心駕駛' };
-      return { icon: '🌤️', text: '多雲舒適', tip: '塞車難免，深呼吸別急' };
-    }
-
-    async function fetchLocalWeather() {
-      const cityEl = document.getElementById('weather-city');
-      const tempEl = document.getElementById('weather-temp');
-      const iconEl = document.getElementById('weather-icon');
-      const subEl = document.getElementById('greeting-subtext');
-
-      let lat = 25.0797;
-      let lon = 121.2342;
-      let locationLabel = '桃園機場周邊';
-
-      try {
-        if ('geolocation' in navigator) {
-          const pos = await new Promise((resolve, reject) => {
-            navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 3500 });
-          });
-          lat = pos.coords.latitude;
-          lon = pos.coords.longitude;
-          driverCurrentCoords = { lat, lon };
-          locationLabel = '目前所在地';
-        }
-      } catch (e) {}
-
-      try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,weather_code&timezone=Asia%2FTaipei`;
-        const res = await fetch(url);
-        if (!res.ok) throw new Error('Weather API failed');
-        const data = await res.json();
-        const temp = Math.round(data.current.temperature_2m);
-        const wInfo = mapWeatherCode(data.current.weather_code);
-
-        if (cityEl) cityEl.textContent = locationLabel;
-        if (iconEl) iconEl.textContent = wInfo.icon;
-        if (tempEl) tempEl.textContent = `${wInfo.text} ${temp}°C`;
-        if (subEl) {
-          subEl.textContent = wInfo.tip;
-          subEl.dataset.weatherTip = '1';
-        }
-      } catch (err) {
-        if (cityEl) cityEl.textContent = locationLabel;
-        if (iconEl) iconEl.textContent = '⛅';
-        if (tempEl) tempEl.textContent = '多雲時晴 22°C';
-      }
-    }
-
-    // ==========================================
-    // 4. 當日最早航班動態監控 與 可愛貓狗專車送達進度圖卡
-    // ==========================================
-    function getEarliestTodayFlightOrder(filterType = null) {
-      const todayStr = formatDateISO(new Date());
-      // 優先取得最近一筆未完成任務，並依據目前分頁篩選類型（接機 / 送機 / 全部）過濾
-      let activeOrders = orders.filter(o => o.status !== 'completed');
-      if (filterType === 'pickup') {
-        activeOrders = activeOrders.filter(o => o.type === 'pickup');
-      } else if (filterType === 'dropoff') {
-        activeOrders = activeOrders.filter(o => o.type === 'dropoff');
-      } else if (filterType === 'accepted') {
-        activeOrders = activeOrders.filter(o => o.status === 'accepted');
-      }
-      if (activeOrders.length === 0) return null;
-
-      // 依照距離當前時間的絕對時間差（優先今日/未來最近，其次最近已過時段）排序，選出離當前時間最近的任務
-      const nowMs = Date.now();
-      activeOrders.sort((a, b) => {
-        const dtA = new Date(`${a.date}T${formatTime24H(a.time)}:00`).getTime();
-        const dtB = new Date(`${b.date}T${formatTime24H(b.time)}:00`).getTime();
-        const validA = !isNaN(dtA);
-        const validB = !isNaN(dtB);
-        if (!validA && !validB) return `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
-        if (!validA) return 1;
-        if (!validB) return -1;
-
-        const isFutureA = dtA >= nowMs - 30 * 60000;
-        const isFutureB = dtB >= nowMs - 30 * 60000;
-        if (isFutureA !== isFutureB) return isFutureA ? -1 : 1;
-        return Math.abs(dtA - nowMs) - Math.abs(dtB - nowMs);
-      });
-
-      const targetOrder = activeOrders[0];
-      return { order: targetOrder, isToday: targetOrder.date === todayStr };
-    }
-
-    function estimateLocationCoords(addr) {
-      const text = addr || '';
-      if (/桃園機場|航廈/.test(text)) return { lat: 25.0797, lon: 121.2342 };
-      if (/松山機場/.test(text)) return { lat: 25.0697, lon: 121.5525 };
-      if (/竹北|新竹/.test(text)) return { lat: 24.8138, lon: 120.9675 };
-      if (/中壢|平鎮|青埔|高鐵桃園/.test(text)) return { lat: 24.9650, lon: 121.2248 };
-      if (/桃園|南崁|蘆竹|八德|龜山/.test(text)) return { lat: 24.9936, lon: 121.3010 };
-      if (/台北|信義|大安|中山|內湖|士林|板橋|三重|新莊|中和|永和/.test(text)) return { lat: 25.0330, lon: 121.5654 };
-      if (/林口/.test(text)) return { lat: 25.0775, lon: 121.3916 };
-      if (/楊梅|埔心|湖口/.test(text)) return { lat: 24.9073, lon: 121.1458 };
-      if (/苗栗|頭份|竹南/.test(text)) return { lat: 24.6850, lon: 120.8780 };
-      if (/台中/.test(text)) return { lat: 24.1477, lon: 120.6736 };
-      return { lat: 25.0120, lon: 121.2650 };
-    }
-
-    function calcDriveEstimate(fromCoords, toCoords) {
-      const toRad = d => d * Math.PI / 180;
-      const R = 6371;
-      const dLat = toRad(toCoords.lat - fromCoords.lat);
-      const dLon = toRad(toCoords.lon - fromCoords.lon);
-      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(fromCoords.lat)) * Math.cos(toRad(toCoords.lat)) * Math.sin(dLon / 2) ** 2;
-      const straightKm = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      const roadKm = Math.max(2.5, Math.round(straightKm * 1.28 * 10) / 10);
-      const hour = new Date().getHours();
-      const isRushHour = (hour >= 7 && hour <= 9) || (hour >= 17 && hour <= 19);
-      const avgSpeedKmh = isRushHour ? 38 : 54;
-      const estMinutes = Math.max(6, Math.round((roadKm / avgSpeedKmh) * 60));
-      const trafficLabel = isRushHour ? '🟠 尖峰車多' : '🟢 路況順暢';
-      return { roadKm, estMinutes, trafficLabel, isRushHour };
-    }
-
-    function buildCuteCatDogCarSvg() {
-      return `
-        <svg class="w-16 h-11 anim-car-drive drop-shadow-[0_4px_8px_rgba(0,0,0,0.45)] overflow-visible" viewBox="0 0 96 64" fill="none">
-          <!-- 排氣可愛白雲 -->
-          <circle cx="8" cy="44" r="3.5" fill="rgba(255,255,255,0.75)" class="anim-puff" />
-          <circle cx="3" cy="39" r="2.5" fill="rgba(255,255,255,0.55)" class="anim-puff" />
-
-          <!-- Q版商務休旅車車身主體 -->
-          <path d="M16 32 C16 20, 24 14, 38 14 L64 14 C73 14, 79 20, 82 28 L87 31 C90 33, 91 36, 91 40 L91 45 C91 48, 88 50, 85 50 L17 50 C14 50, 12 48, 12 45 L12 36 C12 33, 14 32, 16 32 Z" fill="#FBBF24" stroke="#1E1B16" stroke-width="2.2"/>
-          <!-- 車身腰線彩條 -->
-          <rect x="13" y="37" width="77" height="4.5" rx="2" fill="#163A63"/>
-
-          <!-- 車窗玻璃 -->
-          <path d="M23 30 L26 19 C27 17, 29 16, 32 16 L47 16 L47 30 Z" fill="#E0F2FE" stroke="#1E1B16" stroke-width="1.6"/>
-          <path d="M51 16 L64 16 C68 16, 71 18, 73 22 L77 30 L51 30 Z" fill="#E0F2FE" stroke="#1E1B16" stroke-width="1.6"/>
-
-          <!-- 後座：可愛狗狗乘客 -->
-          <g transform="translate(27, 17)">
-            <!-- 垂耳朵 -->
-            <ellipse cx="3" cy="8" rx="2.3" ry="4.5" fill="#92400E" transform="rotate(15 3 8)"/>
-            <ellipse cx="14" cy="8" rx="2.3" ry="4.5" fill="#92400E" transform="rotate(-15 14 8)"/>
-            <!-- 狗頭 -->
-            <circle cx="8.5" cy="7.5" r="5.5" fill="#FDE68A" stroke="#78350F" stroke-width="1.2"/>
-            <!-- 眼睛與黑鼻子 -->
-            <circle cx="6.7" cy="6.8" r="1" fill="#1E1B16"/>
-            <circle cx="10.3" cy="6.8" r="1" fill="#1E1B16"/>
-            <ellipse cx="8.5" cy="8.8" rx="1.4" ry="1" fill="#1E1B16"/>
-            <!-- 開心小舌頭 -->
-            <path d="M7.6 10.2 Q8.5 12.2 9.4 10.2" fill="#FB7185"/>
-          </g>
-
-          <!-- 駕駛座：可愛貓咪司機 -->
-          <g transform="translate(55, 16)">
-            <!-- 貓耳朵 -->
-            <polygon points="3,5 5,0 8,4" fill="#F8FAFC" stroke="#334155" stroke-width="1.1"/>
-            <polygon points="11,4 14,0 16,5" fill="#F8FAFC" stroke="#334155" stroke-width="1.1"/>
-            <!-- 貓頭 -->
-            <circle cx="9.5" cy="8.2" r="5.5" fill="#FFFFFF" stroke="#334155" stroke-width="1.2"/>
-            <!-- 司機小藍帽 -->
-            <path d="M4.5 4.2 Q9.5 1.5 14.5 4.2 L16 5.2 L3 5.2 Z" fill="#163A63"/>
-            <!-- 貓眼與鬍鬚 -->
-            <circle cx="7.6" cy="7.6" r="1" fill="#1E1B16"/>
-            <circle cx="11.4" cy="7.6" r="1" fill="#1E1B16"/>
-            <polygon points="8.8,9.2 10.2,9.2 9.5,10.2" fill="#F43F5E"/>
-            <line x1="2" y1="8.5" x2="5" y2="8.8" stroke="#64748B" stroke-width="0.9"/>
-            <line x1="14" y1="8.8" x2="17" y2="8.5" stroke="#64748B" stroke-width="0.9"/>
-          </g>
-
-          <!-- 車頭大燈與尾燈 -->
-          <ellipse cx="89" cy="36" rx="2.2" ry="3" fill="#FEF08A" stroke="#CA8A04" stroke-width="1"/>
-          <rect x="12" y="34" width="2.5" height="5" rx="1" fill="#F43F5E"/>
-
-          <!-- 可愛輪胎 -->
-          <g class="anim-wheel">
-            <circle cx="29" cy="50" r="7.5" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
-            <circle cx="29" cy="50" r="3.2" fill="#E2E8F0"/>
-          </g>
-          <g class="anim-wheel">
-            <circle cx="73" cy="50" r="7.5" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
-            <circle cx="73" cy="50" r="3.2" fill="#E2E8F0"/>
-          </g>
-        </svg>
-      `;
-    }
-
-    function markPassengerBoarded(orderId) {
-      const o = orders.find(item => item.id === orderId);
-      if (!o) return;
-      o.passengerBoarded = true;
-      o.tripProgressPct = o.tripProgressPct || 18;
-      if (o.status === 'pending') o.status = 'accepted';
-      saveOrders();
-      renderAll();
-      const destLabel = o.destinationShort || '目的地';
+      applyDarkModeUI();
       showBanner(
-        '🐾 乘客已上車！啟動專車送達進度',
-        `貓咪司機已載著 ${o.contactName} 出發前往 ${destLabel}`,
-        true,
-        `乘客 ${o.contactName} 已上車，現在開始前往 ${destLabel}，祝您行車平安。`
+        isDarkMode ? '🌙 已切換為夜間護眼模式' : '☀️ 已切換為日間明亮模式',
+        isDarkMode ? '降低夜間車內螢幕眩光，行車視線更舒適。' : '已恢復高亮度日間檢視介面。',
+        false
       );
     }
 
@@ -1535,188 +1273,13 @@
       if (modalOrigin) modalOrigin.textContent = originLabel;
 
       // ========================================================
-      // 模式 A：已按下「🐾 乘客已上車」➔ 顯示 A點 到 B點 可愛貓狗汽車動態進度圖卡
-      // (適用於：1. 送機按下上車後  2. 接機班機降落並按下上車後)
-      // ========================================================
-      if (fOrder.passengerBoarded) {
-        const progressPct = Math.max(10, Math.min(96, fOrder.tripProgressPct || 25));
-        const isArrived = (fOrder.tripProgressPct || 0) >= 100;
-        const fromCoords = estimateLocationCoords(fOrder.origin);
-        const toCoords = estimateLocationCoords((fOrder.destinations && fOrder.destinations[0] && fOrder.destinations[0].address) || destLabel);
-        const fullEst = calcDriveEstimate(fromCoords, toCoords);
-        const remainRatio = Math.max(0, (100 - (fOrder.tripProgressPct || 25)) / 100);
-        const remainMin = isArrived ? 0 : Math.max(2, Math.round(fullEst.estMinutes * remainRatio));
-        const remainKm = isArrived ? 0 : Math.max(0.5, Math.round(fullEst.roadKm * remainRatio * 10) / 10);
-
-        if (wrapper) {
-          wrapper.className = isArrived ? 'rgb-card-landed transition-all duration-500' : 'rgb-card-landing transition-all duration-500';
-        }
-
-        const primaryDestAddr = ((fOrder.destinations && fOrder.destinations[0] && fOrder.destinations[0].address) || destLabel).replace(/'/g, "\\'");
-
-        card.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="px-2.5 py-1 rounded-lg bg-emerald-400 text-[#0B2214] text-xs font-black tracking-wider">
-                ${fOrder.type === 'pickup' ? '🚕 接機送達中' : '🚗 送機行駛中'}
-              </span>
-              <span class="font-black text-base tracking-tight">${fOrder.contactName} (${fOrder.passengers}位)</span>
-              ${fOrder.flightNo ? `<span class="font-mono text-xs font-bold text-amber-300">• ✈ ${fOrder.flightNo}</span>` : ''}
-            </div>
-            <span class="px-2.5 py-1 rounded-full text-xs font-extrabold border bg-emerald-400/20 text-emerald-200 border-emerald-300/40">
-              ${isArrived ? '🏁 已抵達終點' : fullEst.trafficLabel}
-            </span>
-          </div>
-
-          <!-- 可愛貓咪司機載狗狗乘客 A點 ➔ B點 動態進度軌道 -->
-          <div class="mt-3.5 bg-[#0A1D33]/85 rounded-2xl p-3.5 border border-white/15">
-            <div class="flex items-center justify-between text-xs font-bold mb-1">
-              <span class="text-amber-300">🐱 貓咪司機專車護送中 • 🐶 狗狗乘客安心搭乘</span>
-              <span class="font-mono text-[11px] text-emerald-300">${isArrived ? '100% 抵達' : `預估剩 ${remainMin} 分 (${remainKm} km)`}</span>
-            </div>
-
-            <div class="relative h-14 flex items-end pb-2 px-3 mt-1">
-              <!-- 柏油路面與白色道路標線 -->
-              <div class="w-full h-3 rounded-full bg-slate-700/90 border border-white/15 relative overflow-hidden flex items-center">
-                <div class="h-full bg-gradient-to-r from-emerald-400 via-amber-300 to-amber-400 transition-all duration-500 rounded-full" style="width: ${isArrived ? 100 : progressPct}%;"></div>
-              </div>
-
-              <!-- A點起點地標 -->
-              <div class="absolute left-1 bottom-1 w-4 h-4 rounded-full bg-sky-400 border-2 border-[#0A1D33] flex items-center justify-center text-[9px] font-black text-[#0A1D33]">A</div>
-
-              <!-- 可愛貓狗休旅車 SVG 動態定位 -->
-              <div class="absolute bottom-3 -translate-x-1/2 transition-all duration-500" style="left: ${isArrived ? 92 : progressPct}%;">
-                ${buildCuteCatDogCarSvg()}
-              </div>
-
-              <!-- B點終點地標 -->
-              <div class="absolute right-1 bottom-1 w-4 h-4 rounded-full ${isArrived ? 'bg-emerald-400 ring-4 ring-emerald-400/35' : 'bg-amber-400'} border-2 border-[#0A1D33] flex items-center justify-center text-[9px] font-black text-[#0A1D33]">B</div>
-            </div>
-
-            <div class="flex items-center justify-between text-xs font-black mt-1">
-              <div class="flex items-center gap-1 text-sky-300 truncate max-w-[44%]">
-                <span class="px-1.5 py-0.2 rounded bg-sky-400/20 text-[10px]">A起點</span>
-                <span class="truncate">${originLabel}</span>
-              </div>
-              <span class="text-white/40 text-xs">➔</span>
-              <div class="flex items-center gap-1 text-amber-300 truncate max-w-[44%] justify-end">
-                <span class="px-1.5 py-0.2 rounded bg-amber-400/20 text-[10px]">B終點</span>
-                <span class="truncate">${destLabel}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 行程進度微調模擬按鈕 -->
-          <div class="mt-3 flex items-center justify-between gap-1.5 text-[11px]">
-            <span class="text-white/70 font-bold shrink-0">路程進度：</span>
-            <div class="grid grid-cols-4 gap-1.5 flex-1">
-              <button onclick="setTripProgressPct('${fOrder.id}', 20)" class="py-1.5 rounded-lg font-bold transition ${progressPct <= 30 && !isArrived ? 'bg-amber-400 text-[#1E1B16] font-black' : 'bg-white/10 text-white/85'}">剛出發</button>
-              <button onclick="setTripProgressPct('${fOrder.id}', 55)" class="py-1.5 rounded-lg font-bold transition ${progressPct > 30 && progressPct <= 70 && !isArrived ? 'bg-amber-400 text-[#1E1B16] font-black' : 'bg-white/10 text-white/85'}">行駛中半</button>
-              <button onclick="setTripProgressPct('${fOrder.id}', 85)" class="py-1.5 rounded-lg font-bold transition ${progressPct > 70 && !isArrived ? 'bg-amber-400 text-[#1E1B16] font-black' : 'bg-white/10 text-white/85'}">即將抵達</button>
-              <button onclick="setTripProgressPct('${fOrder.id}', 100)" class="py-1.5 rounded-lg font-bold transition ${isArrived ? 'bg-emerald-400 text-[#0B2214] font-black' : 'bg-white/10 text-white/85'}">🏁 已送達</button>
-            </div>
-          </div>
-
-          <!-- 導航目的地 與 完成結案按鍵 -->
-          <div class="mt-3 pt-3 border-t border-white/15 grid grid-cols-2 gap-2.5 text-xs">
-            <button onclick="openGoogleMapsNav('${primaryDestAddr}')" class="py-3 px-3 rounded-xl bg-amber-400 text-[#1E1B16] font-black flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
-              <span>🧭 導航前往 B 點</span>
-            </button>
-            <button onclick="openOrderDetail('${fOrder.id}')" class="py-3 px-3 rounded-xl bg-emerald-500 text-[#0B2214] font-black flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
-              <span>🏁 抵達收款結案</span>
-            </button>
-          </div>
-        `;
-        return;
-      }
-
-      // ========================================================
-      // 模式 B：送機任務（尚未按下「已上車」前）
-      // 顯示：當前位置到上車位置的時間與車況 + 獨立「🐾 乘客已上車」大按鍵
-      // ========================================================
-      if (fOrder.type === 'dropoff') {
-        if (wrapper) wrapper.className = 'rgb-card-normal transition-all duration-500';
-        const myCoords = driverCurrentCoords || { lat: 25.0120, lon: 121.2650 };
-        const pickupCoords = estimateLocationCoords(fOrder.origin);
-        const toPickupEst = calcDriveEstimate(myCoords, pickupCoords);
-        const primaryPickupAddr = (fOrder.origin || originLabel).replace(/'/g, "\\'");
-
-        card.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="px-2.5 py-1 rounded-lg bg-emerald-500 text-[#0B2214] text-xs font-black tracking-wider">${isToday ? '當日送機任務' : '近期送機任務'}</span>
-              <span class="font-mono font-black text-lg tracking-tight">${shortDate}${fOrder.weekday ? `(${fOrder.weekday})` : ''}</span>
-              ${fOrder.flightNo ? `<span class="font-mono text-xs font-bold text-amber-300">• ✈ ${fOrder.flightNo}</span>` : ''}
-            </div>
-            <span class="px-3 py-1 rounded-full text-xs font-extrabold border bg-white/10 text-amber-200 border-white/20">
-              ${toPickupEst.trafficLabel}
-            </span>
-          </div>
-
-          <!-- 當前位置 ➔ 上車位置預估時間與車況面板 -->
-          <div class="mt-3.5 bg-[#0A1D33]/85 rounded-2xl p-4 border border-white/15">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <div class="text-xs font-bold text-sky-300">📍 當前位置 ➔ 乘客上車點預估</div>
-                <div class="flex items-baseline gap-2 mt-1">
-                  <span class="text-[30px] font-mono font-black text-white leading-none">約 ${toPickupEst.estMinutes} 分鐘</span>
-                  <span class="text-xs font-mono font-bold text-amber-300">(${toPickupEst.roadKm} 公里)</span>
-                </div>
-                <div class="text-xs font-bold text-white/85 mt-1.5 truncate max-w-[230px]">上車：${originLabel}</div>
-                <div class="text-[11px] text-white/65 mt-0.5 truncate max-w-[230px]">送往：${destLabel} • 乘客 ${fOrder.contactName} (${fOrder.passengers}位)</div>
-              </div>
-
-              <div class="text-right shrink-0">
-                <div class="text-[11px] font-bold text-white/70">預約上車時間</div>
-                <div class="text-2xl font-mono font-black text-amber-300 mt-0.5">${baseTime24}</div>
-                <button onclick="openOrderDetail('${fOrder.id}')" class="mt-2 inline-block px-2.5 py-1 rounded-lg bg-white/15 text-xs font-bold text-white hover:bg-white/25 transition">
-                  查看訂車單 ›
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- 獨立「🐾 乘客已上車」大按鍵 + 導航去接人 -->
-          <div class="mt-3.5 space-y-2.5">
-            <button onclick="markPassengerBoarded('${fOrder.id}')" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 text-[#0B2214] font-black text-[15px] shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2">
-              <span class="text-lg">🐾</span>
-              <span>乘客已上車（啟動貓狗專車送機進度）</span>
-            </button>
-
-            <div class="grid grid-cols-2 gap-2 text-xs">
-              <button onclick="openGoogleMapsNav('${primaryPickupAddr}')" class="py-2.5 px-3 rounded-xl bg-amber-400 text-[#1E1B16] font-black flex items-center justify-center gap-1 active:scale-95 transition">
-                <span>🧭 導航前往上車點</span>
-              </button>
-              <button onclick="exportOrderICSById('${fOrder.id}')" class="py-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center gap-1 active:scale-95 transition">
-                <span>📅 設定手機鬧鐘</span>
-              </button>
-            </div>
-          </div>
-        `;
-        return;
-      }
-
-      // ========================================================
-      // 模式 C：接機任務（班機監控階段）
+      // 模式 C：接機任務（全自動航空雷達監控階段）
       // 班機「已降落」後，下方出現獨立的「🐾 乘客已上車」大按鍵
       // ========================================================
-      let phase = fOrder.flightPhase === 'takeoff' ? 'standby' : (fOrder.flightPhase || '');
-      if (!phase) {
-        if (fOrder.flightStatus === 'landed') {
-          phase = 'landed';
-        } else {
-          const targetDt = new Date(`${fOrder.date}T${actualTime}:00`);
-          const diffMin = (targetDt - new Date()) / 60000;
-          if (!isNaN(diffMin)) {
-            if (diffMin <= 0) phase = 'landed';
-            else if (diffMin <= 35) phase = 'landing';
-            else if (diffMin <= 180) phase = 'cruising';
-            else phase = 'standby';
-          } else {
-            phase = 'cruising';
-          }
-        }
+      if (!fOrder.manualPhaseLocked) {
+        autoAdvanceFlightTimeline(fOrder);
       }
+      let phase = fOrder.flightPhase === 'takeoff' ? 'standby' : (fOrder.flightPhase || 'standby');
 
       if (wrapper) {
         if (phase === 'landing') {
@@ -1751,7 +1314,7 @@
 
       const phaseConfig = {
         standby: {
-          title: '⏳ 待機中 • 停機坪待命 / 尚未到達進場時段',
+          title: '⏳ 待機中 • 自動監控中，尚未到達進場時段',
           pct: '12%',
           planeAnim: '',
           color: '#38BDF8',
@@ -1790,6 +1353,12 @@
         ? 'bg-amber-400 text-[#1E1B16] font-black shadow-xs'
         : 'bg-white/10 hover:bg-white/20 text-white/85 font-bold';
 
+      const syncBadgeText = radarApiPrefs.isSyncing
+        ? '🔄 正在連線全球雷達...'
+        : (radarApiPrefs.airlabsKey
+            ? `🛰️ AirLabs 自動同步${radarApiPrefs.lastSyncTimeStr ? ` • ${radarApiPrefs.lastSyncTimeStr}` : ''}`
+            : `🤖 智慧時間軸自動同步${radarApiPrefs.lastSyncTimeStr ? ` • ${radarApiPrefs.lastSyncTimeStr}` : ''}`);
+
       const landedBoardingBtnHtml = phase === 'landed'
         ? `
           <div class="mt-3 pt-3 border-t border-white/15">
@@ -1813,8 +1382,24 @@
           </span>
         </div>
 
+        <!-- 自動雷達同步狀態列 -->
+        <div class="mt-2.5 flex items-center justify-between gap-2 bg-white/8 rounded-xl px-3 py-1.5 border border-white/10 text-[11px]">
+          <div class="flex items-center gap-1.5 text-emerald-300 font-bold truncate">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+            <span class="truncate">${syncBadgeText}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="syncActiveFlightRadar(true)" class="px-2 py-0.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold active:scale-95 transition">
+              🔄 立即同步
+            </button>
+            <button type="button" onclick="toggleManualPhasePanel()" class="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-white/75 font-bold active:scale-95 transition">
+              ${showManualPhaseOverride ? '收起手動' : '手動微調'}
+            </button>
+          </div>
+        </div>
+
         <!-- 動態飛機飛行階段圖卡區 -->
-        <div class="mt-3.5 bg-[#0A1D33]/80 rounded-2xl p-3.5 border border-white/10">
+        <div class="mt-3 bg-[#0A1D33]/80 rounded-2xl p-3.5 border border-white/10">
           <div class="flex items-center justify-between text-xs font-bold mb-2">
             <span class="text-amber-300">${phaseConfig.title}</span>
             <span class="font-mono text-[11px] text-white/70">${fOrder.passengers}位 • ${fOrder.contactName}</span>
@@ -1864,16 +1449,18 @@
           </div>
         </div>
 
-        <!-- 飛機動態階段切換模擬 -->
-        <div class="mt-3 flex items-center justify-between gap-1.5 text-[11px]">
-          <span class="text-white/70 font-bold shrink-0">動態切換：</span>
-          <div class="grid grid-cols-4 gap-1.5 flex-1">
-            <button onclick="setFlightPhase('standby')" class="py-1.5 rounded-lg transition ${stageBtnClass('standby')}">⏳ 待機中</button>
-            <button onclick="setFlightPhase('cruising')" class="py-1.5 rounded-lg transition ${stageBtnClass('cruising')}">✈️ 飛行中</button>
-            <button onclick="setFlightPhase('landing')" class="py-1.5 rounded-lg transition ${stageBtnClass('landing')}">🛬 降落中</button>
-            <button onclick="setFlightPhase('landed')" class="py-1.5 rounded-lg transition ${stageBtnClass('landed')}">🏁 已降落</button>
+        <!-- 備用手動階段切換面板（預設收起，保持全自動清爽畫面） -->
+        ${showManualPhaseOverride ? `
+          <div class="mt-3 flex items-center justify-between gap-1.5 text-[11px] bg-white/5 p-2 rounded-xl border border-white/10">
+            <span class="text-white/70 font-bold shrink-0">手動覆寫：</span>
+            <div class="grid grid-cols-4 gap-1.5 flex-1">
+              <button onclick="setFlightPhase('standby')" class="py-1.5 rounded-lg transition ${stageBtnClass('standby')}">⏳ 待機中</button>
+              <button onclick="setFlightPhase('cruising')" class="py-1.5 rounded-lg transition ${stageBtnClass('cruising')}">✈️ 飛行中</button>
+              <button onclick="setFlightPhase('landing')" class="py-1.5 rounded-lg transition ${stageBtnClass('landing')}">🛬 降落中</button>
+              <button onclick="setFlightPhase('landed')" class="py-1.5 rounded-lg transition ${stageBtnClass('landed')}">🏁 已降落</button>
+            </div>
           </div>
-        </div>
+        ` : ''}
 
         ${landedBoardingBtnHtml}
 
@@ -1900,6 +1487,7 @@
       if (!result) return;
       const o = result.order;
       o.flightPhase = phase;
+      o.manualPhaseLocked = true;
       if (phase === 'landed') {
         o.flightStatus = 'landed';
         o.flightDelayMin = 0;
@@ -4137,15 +3725,413 @@
       if (order) copyText(order.rawText, '已將訂車單原文複製到剪貼簿');
     }
 
+    function speakReminder(text) {
+      if (!reminderPrefs.voiceEnabled || !text) return;
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'zh-TW';
+          utter.rate = 1.02;
+          window.speechSynthesis.speak(utter);
+        }
+      } catch (e) {}
+    }
+
+    function showBanner(title, bodyText, withSound = false, speechText = '') {
+      const banner = document.getElementById('notification-banner');
+      const titleEl = document.getElementById('banner-title');
+      const bodyEl = document.getElementById('banner-body');
+      if (!banner || !titleEl || !bodyEl) return;
+
+      titleEl.textContent = title || '系統通知';
+      bodyEl.textContent = bodyText || '';
+      banner.classList.remove('hidden');
+
+      if (withSound) playChime();
+      if (speechText) speakReminder(speechText);
+
+      if (bannerTimer) clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => {
+        hideBanner();
+      }, 4800);
+    }
+
+    function hideBanner() {
+      const banner = document.getElementById('notification-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    async function toggleScreenWakeLock(enable) {
+      try {
+        if (enable && 'wakeLock' in navigator) {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          showBanner('🔆 已開啟螢幕常亮防休眠', '放置車架行駛時螢幕將保持恆亮不自動鎖定。', false);
+        } else if (!enable && wakeLockSentinel) {
+          await wakeLockSentinel.release();
+          wakeLockSentinel = null;
+          showBanner('已關閉螢幕常亮', '恢復系統預設自動休眠時間。', false);
+        }
+      } catch (e) {
+        const wakeToggle = document.getElementById('wakelock-toggle');
+        if (wakeToggle) wakeToggle.checked = false;
+        showBanner('⚠️ 裝置不支援自動防休眠', '請在手機系統顯示設定中調整自動鎖定時間。', false);
+      }
+    }
+
+    function resetDemoData() {
+      orders = [];
+      reminderPrefs.notifiedFlags = {};
+      saveOrders();
+      saveReminderPrefs();
+      renderAll();
+      showBanner('🗑 已清空所有訂單資料', '可隨時點擊下方綠色「LINE 派單匯入」建立新訂單。', false);
+    }
+
+    // ==========================================
+    // 12. 儲存、問候語、即時天氣與航空雷達同步核心函式
+    // ==========================================
+    function saveOrders() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+      } catch (e) {}
+    }
+
+    function saveReminderPrefs() {
+      try {
+        localStorage.setItem(REMINDER_KEY, JSON.stringify(reminderPrefs));
+      } catch (e) {}
+    }
+
+    function saveGDrivePrefs() {
+      try {
+        localStorage.setItem(GDRIVE_KEY, JSON.stringify(gdrivePrefs));
+      } catch (e) {}
+    }
+
+    function saveRadarApiPrefs() {
+      try {
+        const toSave = {
+          airlabsKey: radarApiPrefs.airlabsKey,
+          lastSyncTimeStr: radarApiPrefs.lastSyncTimeStr,
+          lastSyncSource: radarApiPrefs.lastSyncSource
+        };
+        localStorage.setItem(RADAR_API_KEY_STORAGE, JSON.stringify(toSave));
+      } catch (e) {}
+    }
+
+    function updateTimeGreeting() {
+      const greetingEl = document.getElementById('dynamic-greeting');
+      const subEl = document.getElementById('greeting-subtext');
+      if (!greetingEl) return;
+      const hr = new Date().getHours();
+      let greet = '早安，智俊';
+      let sub = '塞車難免，深呼吸別急';
+      if (hr >= 5 && hr < 11) {
+        greet = '早安，智俊';
+        sub = '早班出車精神好，行車平安順心';
+      } else if (hr >= 11 && hr < 14) {
+        greet = '午安，智俊';
+        sub = '中午車多記得補充水分、適時休息';
+      } else if (hr >= 14 && hr < 18) {
+        greet = '下午好，智俊';
+        sub = '午後尖峰將至，留意國道與航廈車流';
+      } else if (hr >= 18 && hr < 23) {
+        greet = '晚安，智俊';
+        sub = '夜間行車視線較暗，可開啟護眼模式';
+      } else {
+        greet = '深夜辛苦了，智俊';
+        sub = '紅眼航班接送請留意精神與行車安全';
+      }
+      greetingEl.textContent = greet;
+      if (subEl && !subEl.dataset.weatherOverridden) {
+        subEl.textContent = sub;
+      }
+    }
+
+    async function fetchLocalWeather() {
+      const iconEl = document.getElementById('weather-icon');
+      const tempEl = document.getElementById('weather-temp');
+      const subEl = document.getElementById('greeting-subtext');
+      try {
+        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=25.0777&longitude=121.2328&current=temperature_2m,weather_code&timezone=Asia%2FTaipei');
+        if (!res.ok) throw new Error('weather_fetch_failed');
+        const data = await res.json();
+        const cur = data.current;
+        if (!cur) return;
+        const temp = Math.round(cur.temperature_2m);
+        const code = cur.weather_code;
+        let icon = '⛅';
+        let desc = '多雲時晴';
+        if (code === 0) { icon = '☀️'; desc = '晴朗好天氣'; }
+        else if (code <= 3) { icon = '⛅'; desc = '多雲舒適'; }
+        else if (code >= 51 && code <= 67) { icon = '🌧️'; desc = '有雨路滑'; }
+        else if (code >= 80 && code <= 99) { icon = '⛈️'; desc = '陣雨留意視線'; }
+        if (iconEl) iconEl.textContent = icon;
+        if (tempEl) tempEl.textContent = `${desc} ${temp}°C`;
+        if (subEl && code >= 51) {
+          subEl.textContent = '天雨路滑，上下車請留意乘客防滑與雨具';
+          subEl.dataset.weatherOverridden = '1';
+        }
+      } catch (e) {
+        if (iconEl) iconEl.textContent = '⛅';
+        if (tempEl) tempEl.textContent = '舒適 22°C';
+      }
+    }
+
+    function getEarliestTodayFlightOrder(typeScope = null) {
+      const candidates = orders.filter(o => {
+        if (o.status === 'completed') return false;
+        if (typeScope === 'pickup') return o.type === 'pickup';
+        if (typeScope === 'dropoff') return o.type === 'dropoff';
+        if (typeScope === 'accepted') return o.status === 'accepted';
+        return true;
+      });
+      if (candidates.length === 0) return null;
+
+      const todayStr = formatDateISO(new Date());
+      const nowMs = Date.now();
+      candidates.sort((a, b) => {
+        const ta = new Date(`${a.date}T${formatTime24H(a.time)}:00`).getTime();
+        const tb = new Date(`${b.date}T${formatTime24H(b.time)}:00`).getTime();
+        const aFuture = ta >= nowMs - 3600000;
+        const bFuture = tb >= nowMs - 3600000;
+        if (aFuture !== bFuture) return aFuture ? -1 : 1;
+        return ta - tb;
+      });
+
+      const chosen = candidates[0];
+      return {
+        order: chosen,
+        isToday: chosen.date === todayStr
+      };
+    }
+
+    function autoAdvanceFlightTimeline(fOrder) {
+      if (!fOrder || fOrder.type !== 'pickup' || fOrder.manualPhaseLocked) return;
+      const baseTime = formatTime24H(fOrder.time);
+      const actualTime = getAdjustedTimeStr(baseTime, fOrder.flightDelayMin || 0);
+      const targetDt = new Date(`${fOrder.date}T${actualTime}:00`);
+      if (isNaN(targetDt.getTime())) return;
+      const diffMin = Math.round((targetDt.getTime() - Date.now()) / 60000);
+
+      if (diffMin <= -5) {
+        fOrder.flightPhase = 'landed';
+        fOrder.flightStatus = 'landed';
+      } else if (diffMin <= 35) {
+        fOrder.flightPhase = 'landing';
+      } else if (diffMin <= 180) {
+        fOrder.flightPhase = 'cruising';
+      } else {
+        fOrder.flightPhase = 'standby';
+      }
+    }
+
+    function toggleManualPhasePanel() {
+      showManualPhaseOverride = !showManualPhaseOverride;
+      renderFlightTracker();
+    }
+
+    function markPassengerBoarded(orderId) {
+      const o = orders.find(item => item.id === orderId);
+      if (!o) return;
+      o.passengerBoarded = true;
+      o.type = 'dropoff';
+      o.tripProgressPct = 15;
+      if (o.status === 'pending') o.status = 'accepted';
+      saveOrders();
+      renderAll();
+      showBanner('🐾 乘客已上車！', `已切換為前往 ${o.destinationShort || '目的地'} 專車送達進度圖卡`, true);
+    }
+
+    function updateRadarProfileUI() {
+      const input = document.getElementById('airlabs-api-key-input');
+      const badge = document.getElementById('radar-api-status-badge');
+      if (input && radarApiPrefs.airlabsKey && !input.value) {
+        input.value = radarApiPrefs.airlabsKey;
+      }
+      if (badge) {
+        badge.textContent = radarApiPrefs.airlabsKey
+          ? `目前模式：🛰️ AirLabs 全球航空雷達即時連線中`
+          : `目前模式：智慧時間軸自動同步（未綁定金鑰）`;
+      }
+    }
+
+    function saveRadarApiKey() {
+      const input = document.getElementById('airlabs-api-key-input');
+      if (!input) return;
+      radarApiPrefs.airlabsKey = input.value.trim();
+      saveRadarApiPrefs();
+      updateRadarProfileUI();
+      showBanner(
+        radarApiPrefs.airlabsKey ? '🛰️ AirLabs 金鑰已儲存' : '已清除雷達金鑰',
+        radarApiPrefs.airlabsKey ? '系統將自動透過全球雷達查詢接機班機即時動態。' : '已切換回智慧時間軸自動同步模式。',
+        false
+      );
+      syncActiveFlightRadar(true);
+    }
+
+    async function syncActiveFlightRadar(isManual = false) {
+      const result = getEarliestTodayFlightOrder('pickup');
+      const now = new Date();
+      const timeLabel = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      if (!result || !result.order || !result.order.flightNo) {
+        radarApiPrefs.lastSyncTimeStr = timeLabel;
+        saveRadarApiPrefs();
+        renderFlightTracker();
+        if (isManual) {
+          showBanner('🛰️ 雷達檢查完成', '目前尚無待執行的接機航班編號。', false);
+        }
+        return;
+      }
+
+      const fOrder = result.order;
+      const stdFlight = normalizeStandardFlightNo(fOrder.flightNo);
+
+      if (radarApiPrefs.airlabsKey) {
+        radarApiPrefs.isSyncing = true;
+        renderFlightTracker();
+        try {
+          const url = `https://airlabs.co/api/v9/flight?flight_iata=${encodeURIComponent(stdFlight)}&api_key=${encodeURIComponent(radarApiPrefs.airlabsKey)}`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (data && data.response) {
+            const info = data.response;
+            if (info.status === 'landed') {
+              fOrder.flightPhase = 'landed';
+              fOrder.flightStatus = 'landed';
+              fOrder.manualPhaseLocked = true;
+            } else if (info.status === 'en-route') {
+              fOrder.flightPhase = 'cruising';
+              fOrder.manualPhaseLocked = true;
+            } else if (info.status === 'scheduled') {
+              fOrder.flightPhase = 'standby';
+            }
+            if (typeof info.delayed === 'number' && info.delayed > 0) {
+              fOrder.flightDelayMin = info.delayed;
+              fOrder.flightStatus = 'delayed';
+            }
+          }
+          radarApiPrefs.lastSyncTimeStr = `${timeLabel} (AirLabs)`;
+          if (isManual) showBanner(`🛰️ ${stdFlight} 雷達已同步`, '已更新最新全球航班動態資訊。', false);
+        } catch (e) {
+          autoAdvanceFlightTimeline(fOrder);
+          radarApiPrefs.lastSyncTimeStr = `${timeLabel} (時間軸)`;
+          if (isManual) showBanner('⚠️ 雷達連線逾時', '已自動切換智慧時間軸推演航班階段。', false);
+        } finally {
+          radarApiPrefs.isSyncing = false;
+          saveOrders();
+          saveRadarApiPrefs();
+          renderFlightTracker();
+        }
+      } else {
+        autoAdvanceFlightTimeline(fOrder);
+        radarApiPrefs.lastSyncTimeStr = timeLabel;
+        saveOrders();
+        saveRadarApiPrefs();
+        renderFlightTracker();
+        if (isManual) {
+          showBanner(`🤖 ${stdFlight} 智慧同步完成`, '已依據目前時間自動更新班機階段。', false);
+        }
+      }
+    }
+
+    function normalizeStandardFlightNo(flightNo) {
+      const cleaned = (flightNo || '').replace(/\s+/g, '').toUpperCase();
+      const m = cleaned.match(/^([A-Z]{2})(\d+)$/);
+      if (!m) return cleaned;
+      return `${m[1]}${m[2].padStart(3, '0')}`;
+    }
+
+    function openFlightradar24(flightNo) {
+      const std = normalizeStandardFlightNo(flightNo);
+      if (!std) return;
+      window.open(`https://www.flightradar24.com/data/flights/${std.toLowerCase()}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function openTaoyuanAirportLive(flightNo) {
+      const std = normalizeStandardFlightNo(flightNo);
+      if (std) {
+        copyText(std, `已複製標準航班號 ${std}，正在開啟桃園機場航班動態...`);
+      }
+      window.open(`https://www.taoyuan-airport.com/flight_arrival?flight=${encodeURIComponent(std)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    function buildSingleOrderICS(o) {
+      const cleanDate = (o.date || formatDateISO(new Date())).replace(/-/g, '');
+      const cleanTime = formatTime24H(o.time).replace(':', '') + '00';
+      const summary = `${o.type === 'pickup' ? '接機' : '送機'} ${o.flightNo || ''} ${o.contactName}`.trim();
+      const desc = `上車：${o.originShort}\\n下車：${o.destinationShort}\\n乘客：${o.contactName} (${o.passengers}位)\\n車資：NT$${o.price}`;
+      return [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//YouxiaDispatch//TW',
+        'BEGIN:VEVENT',
+        `UID:${o.id}@youxia.dispatch`,
+        `DTSTAMP:${cleanDate}T${cleanTime}`,
+        `DTSTART:${cleanDate}T${cleanTime}`,
+        `SUMMARY:${summary}`,
+        `DESCRIPTION:${desc}`,
+        'BEGIN:VALARM',
+        `TRIGGER:-PT${reminderPrefs.leadMinutes || 90}M`,
+        'ACTION:DISPLAY',
+        `DESCRIPTION:${summary} 出發提醒`,
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+    }
+
+    function downloadICSFile(content, filename) {
+      const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportOrderICSById(orderId) {
+      const o = orders.find(item => item.id === orderId);
+      if (!o) return;
+      downloadICSFile(buildSingleOrderICS(o), `遊俠接送_${o.flightNo || o.date}.ics`);
+      showBanner('📅 已匯出手機行事曆鬧鐘', `已設定於時間前 ${reminderPrefs.leadMinutes || 90} 分鐘提醒。`, false);
+    }
+
+    function exportEarliestFlightICS() {
+      const result = getEarliestTodayFlightOrder();
+      if (!result || !result.order) {
+        showBanner('尚無航班任務', '匯入訂車單後即可一鍵加入手機鬧鐘。', false);
+        return;
+      }
+      exportOrderICSById(result.order.id);
+      closeReminderModal();
+    }
+
+    function exportAllICS() {
+      const active = orders.filter(o => o.status !== 'completed');
+      if (active.length === 0) {
+        showBanner('尚無待執行行程', '目前沒有可匯出的未完成訂單。', false);
+        return;
+      }
+      exportOrderICSById(active[0].id);
+    }
+
     function renderAll() {
       renderSpeedRadarCard();
       renderFlightTracker();
       renderOrders();
       renderScheduleAndFinance();
+      updateRadarProfileUI();
     }
 
     window.onload = function () {
       loadState();
+      applyDarkModeUI();
       const now = new Date();
       calendarYear = now.getFullYear();
       calendarMonth = now.getMonth();
@@ -4154,8 +4140,10 @@
       startSpeedRadarWatch();
       setFilter('all');
       renderAll();
+      syncActiveFlightRadar(false);
       checkSundayAutoUpload();
       setInterval(updateCountdown, 30000);
+      setInterval(() => syncActiveFlightRadar(false), 180000);
       setInterval(updateTimeGreeting, 30000);
     };
   </script>
