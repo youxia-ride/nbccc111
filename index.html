@@ -91,12 +91,33 @@
     }
     @keyframes carBounce {
       0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-2px); }
+      50% { transform: translateY(-2.5px); }
     }
     .anim-car-bounce {
-      animation: carBounce 0.9s ease-in-out infinite;
+      animation: carBounce 0.85s ease-in-out infinite;
     }
-    /* 夜間護眼模式 */
+    @keyframes planeCruise {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-3px) rotate(1deg); }
+    }
+    .anim-plane-cruise {
+      animation: planeCruise 2.2s ease-in-out infinite;
+    }
+    @keyframes planeDescent {
+      0%, 100% { transform: translateY(-1px) rotate(14deg); }
+      50% { transform: translateY(2px) rotate(17deg); }
+    }
+    .anim-plane-descent {
+      animation: planeDescent 1.6s ease-in-out infinite;
+    }
+    @keyframes exhaustPulse {
+      0%, 100% { opacity: 0.35; transform: scale(0.9); }
+      50% { opacity: 0.9; transform: scale(1.15); }
+    }
+    .anim-exhaust-pulse {
+      animation: exhaustPulse 1.1s ease-in-out infinite;
+    }
+    /* 夜間護眼模式：全面修正淺色底卡與深藍字對比度 */
     body.dark-mode {
       background-color: #0D1117;
       color: #F3F4F6;
@@ -112,17 +133,25 @@
     body.dark-mode .bg-white {
       background-color: #1C2331 !important;
     }
-    body.dark-mode .bg-cream-pill {
+    body.dark-mode .bg-cream-pill,
+    body.dark-mode .bg-\[\#F6F2EA\] {
       background-color: #252E3F !important;
     }
     body.dark-mode .border-cream-border {
       border-color: #2E384D !important;
     }
-    body.dark-mode .text-cream-text {
+    body.dark-mode .text-cream-text,
+    body.dark-mode .text-\[\#122E50\] {
       color: #F3F4F6 !important;
     }
     body.dark-mode .text-cream-muted {
-      color: #9CA3AF !important;
+      color: #A5B0C2 !important;
+    }
+    body.dark-mode .text-\[\#163A63\] {
+      color: #60A5FA !important;
+    }
+    body.dark-mode .text-\[\#C85A4B\] {
+      color: #FCA5A5 !important;
     }
     body.dark-mode #bottom-nav {
       background-color: rgba(20, 25, 34, 0.95) !important;
@@ -524,17 +553,22 @@
     let bannerTimer = null;
     let pinnedTrackerOrderId = null;
     let wakeLockSentinel = null;
+    let isWakeLockDesired = false;
+    let wakeLockKeepAliveTimer = null;
     let countdownInterval = null;
     let radarSyncInterval = null;
     let pendingParsedOrders = [];
-    // 台灣常見機場與主要接送地區參考座標（供 GPS 連續計算剩餘公里與進度條百分比）
+
+    // ==========================================
+    // 2. GPS 實時距離計算與專車進度推進引擎
+    // ==========================================
     const KNOWN_PLACE_COORDS = [
       { keywords: ['桃園機場', '第一航廈', '第二航廈', 'T1', 'T2', '大園'], lat: 25.0777, lon: 121.2328, defaultKm: 36 },
       { keywords: ['松山機場'], lat: 25.0697, lon: 121.5525, defaultKm: 42 },
       { keywords: ['台北', '信義', '大安', '中山', '中正', '萬華', '士林', '內湖', '南港', '北投'], lat: 25.0330, lon: 121.5654, defaultKm: 44 },
       { keywords: ['新北', '板橋', '三重', '中和', '永和', '新莊', '新店', '蘆洲', '土城', '林口'], lat: 25.0120, lon: 121.4657, defaultKm: 38 },
       { keywords: ['桃園', '中壢', '平鎮', '八德', '楊梅', '蘆竹', '龜山', '龍潭', '青埔'], lat: 24.9936, lon: 121.3010, defaultKm: 22 },
-      { keywords: ['竹北', '新竹', '竹東', '新埔', '湖口', '新豐', '關西', '香山'], lat: 24.8390, lon: 121.0080, defaultKm: 38 },
+      { keywords: ['竹北', '新竹', '竹東', '新豐', '新埔', '湖口', '關西', '香山'], lat: 24.8390, lon: 121.0080, defaultKm: 38 },
       { keywords: ['苗栗', '頭份', '竹南'], lat: 24.6850, lon: 120.9050, defaultKm: 56 },
       { keywords: ['台中', '清泉崗'], lat: 24.1477, lon: 120.6736, defaultKm: 125 }
     ];
@@ -545,9 +579,10 @@
       const dLat = toRad(lat2 - lat1);
       const dLon = toRad(lon2 - lon1);
       const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
       const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      return R * c * 1.22; // 乘上 1.22 道路曲折係數貼近實際行車里程
+      return R * c * 1.22; // 道路曲折係數貼近實際行車里程
     }
 
     function resolvePlaceCoords(addrText) {
@@ -566,7 +601,6 @@
         ? order.destinations[0].address
         : (order.destinationShort || '桃園機場');
       const targetCoords = resolvePlaceCoords(destAddr);
-
       let totalKm = Number(order.tripTotalKm) || targetCoords.defaultKm;
       let remainingKm = Math.max(0, totalKm * (1 - pct / 100));
 
@@ -578,20 +612,14 @@
         }
         remainingKm = directRemain;
       }
-
       if (pct >= 100) remainingKm = 0;
+
       const remainRounded = Number(remainingKm.toFixed(1));
       const remainingMin = pct >= 100 ? 0 : Math.max(1, Math.round((remainRounded / 68) * 60 + 2));
-
       const etaDate = new Date(Date.now() + remainingMin * 60000);
       const etaTimeStr = `${String(etaDate.getHours()).padStart(2, '0')}:${String(etaDate.getMinutes()).padStart(2, '0')}`;
 
-      return {
-        etaTimeStr,
-        remainingKm: remainRounded,
-        remainingMin,
-        hasGps: !!driverCurrentCoords
-      };
+      return { etaTimeStr, remainingKm: remainRounded, remainingMin, hasGps: !!driverCurrentCoords };
     }
 
     function updateBoardedTripProgressByGps() {
@@ -609,7 +637,6 @@
           const initDist = calcHaversineKm(driverCurrentCoords.lat, driverCurrentCoords.lon, target.lat, target.lon);
           o.tripTotalKm = Math.max(3, Number(initDist.toFixed(1)));
           changed = true;
-          return;
         }
 
         const totalKm = Math.max(3, Number(o.tripTotalKm) || target.defaultKm);
@@ -657,36 +684,31 @@
     }
 
     // ==========================================
-    // 2. 音效、語音播報、提示橫幅與時間工具
+    // 3. 通用輔助、儲存、夜間模式與螢幕常亮
     // ==========================================
-    function playChime() {
+    function saveOrders() {
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        const osc1 = ctx.createOscillator();
-        const gain1 = ctx.createGain();
-        osc1.type = 'sine';
-        osc1.frequency.setValueAtTime(587.33, ctx.currentTime);
-        osc1.frequency.setValueAtTime(880, ctx.currentTime + 0.14);
-        gain1.gain.setValueAtTime(0.08, ctx.currentTime);
-        gain1.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-        osc1.connect(gain1);
-        gain1.connect(ctx.destination);
-        osc1.start();
-        osc1.stop(ctx.currentTime + 0.46);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
       } catch (e) {}
     }
 
-    function speakReminder(text) {
+    function loadOrders() {
       try {
-        if (!('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'zh-TW';
-        utter.rate = 1.02;
-        window.speechSynthesis.speak(utter);
-      } catch (e) {}
+        const raw = localStorage.getItem(STORAGE_KEY);
+        orders = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(orders)) orders = [];
+      } catch (e) {
+        orders = [];
+      }
+      renderAll();
+    }
+
+    function resetDemoData() {
+      orders = [];
+      pinnedTrackerOrderId = null;
+      saveOrders();
+      renderAll();
+      showBanner('🗑 已清空全部訂車單紀錄', '目前班表已恢復乾淨空狀態', false);
     }
 
     function showBanner(title, desc, withSound = false) {
@@ -697,11 +719,9 @@
       tEl.textContent = title;
       dEl.textContent = desc;
       banner.classList.remove('hidden');
-      if (withSound) playChime();
+      if (withSound) playAlertChime();
       if (bannerTimer) clearTimeout(bannerTimer);
-      bannerTimer = setTimeout(() => {
-        hideBanner();
-      }, 4500);
+      bannerTimer = setTimeout(() => hideBanner(), 4500);
     }
 
     function hideBanner() {
@@ -709,64 +729,90 @@
       if (banner) banner.classList.add('hidden');
     }
 
-    function copyText(text, successMsg = '已複製到剪貼簿') {
+    function playAlertChime() {
       try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1174.66, ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.36);
+      } catch (e) {}
+    }
+
+    function speakReminder(text) {
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'zh-TW';
+          utter.rate = 1.02;
+          window.speechSynthesis.speak(utter);
+        }
+      } catch (e) {}
+    }
+
+    function copyText(text, successMsg = '已複製到剪貼簿') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
         document.execCommand('copy');
-        document.body.removeChild(ta);
         showBanner('📋 複製成功', successMsg, false);
       } catch (e) {
         showBanner('提示', '請手動選取文字複製', false);
       }
+      document.body.removeChild(ta);
     }
 
-    function formatTime24H(timeStr) {
-      if (!timeStr) return '00:00';
-      const m = String(timeStr).match(/(\d{1,2})\s*[:：]\s*(\d{2})/);
-      if (!m) return timeStr;
-      return `${String(m[1]).padStart(2, '0')}:${m[2]}`;
-    }
-
-    function getAdjustedTimeStr(baseTimeStr, offsetMin) {
-      const clean = formatTime24H(baseTimeStr);
-      const parts = clean.split(':');
-      if (parts.length < 2) return clean;
-      let totalMins = Number(parts[0]) * 60 + Number(parts[1]) + Number(offsetMin || 0);
-      totalMins = ((totalMins % 1440) + 1440) % 1440;
-      const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
-      const mm = String(totalMins % 60).padStart(2, '0');
+    function formatTime24H(t) {
+      if (!t) return '08:00';
+      const parts = String(t).trim().split(':');
+      const hh = String(parseInt(parts[0], 10) || 0).padStart(2, '0');
+      const mm = String(parseInt(parts[1], 10) || 0).padStart(2, '0');
       return `${hh}:${mm}`;
     }
 
-    function getOrderTimestamp(order) {
-      const dateStr = (order.date || '2026-12-12').replace(/\//g, '-');
-      const timeStr = formatTime24H(order.time || '08:00');
-      const dt = new Date(`${dateStr}T${timeStr}:00`);
-      return isNaN(dt.getTime()) ? Date.now() : dt.getTime();
+    function getAdjustedTimeStr(baseTime24, offsetMin) {
+      const [h, m] = formatTime24H(baseTime24).split(':').map(Number);
+      const d = new Date();
+      d.setHours(h, m + (Number(offsetMin) || 0), 0, 0);
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function getOrderTimestamp(o) {
+      if (!o || !o.date) return Date.now();
+      const t = formatTime24H(o.time || '08:00');
+      const ts = Date.parse(`${o.date}T${t}:00`);
+      return isNaN(ts) ? Date.now() : ts;
     }
 
     function updateTimeGreeting() {
-      const h = new Date().getHours();
+      const hr = new Date().getHours();
       const titleEl = document.getElementById('greeting-title');
       const subEl = document.getElementById('greeting-sub');
-      if (!titleEl || !subEl) return;
-      if (h >= 5 && h < 11) {
+      if (!titleEl) return;
+      if (hr >= 5 && hr < 11) {
         titleEl.textContent = '早安，智俊';
-        subEl.textContent = '早班出車精神好，行車平安順心';
-      } else if (h >= 11 && h < 17) {
+        if (subEl) subEl.textContent = '早班出車精神好 • 行車平安順心';
+      } else if (hr >= 11 && hr < 18) {
         titleEl.textContent = '午安，智俊';
-        subEl.textContent = '午後國道車流多，保持安全車距';
-      } else if (h >= 17 && h < 23) {
+        if (subEl) subEl.textContent = '專注核心接送動態 • 祝您接單順利';
+      } else if (hr >= 18 && hr < 23) {
         titleEl.textContent = '晚安，智俊';
-        subEl.textContent = '夜班接送視線較暗，留意路面狀況';
+        if (subEl) subEl.textContent = '夜間行車請留意視線與行車安全';
       } else {
         titleEl.textContent = '深夜辛苦了，智俊';
-        subEl.textContent = '紅眼航班接送請留意精神與行車安全';
+        if (subEl) subEl.textContent = '紅眼航班接送請留意精神與行車安全';
       }
     }
 
@@ -779,109 +825,76 @@
         if (data && data.current_weather) {
           const temp = Math.round(data.current_weather.temperature);
           const code = data.current_weather.weathercode;
-          const icon = code >= 61 ? '🌧' : (code >= 2 ? '⛅' : '☀️');
+          const icon = code >= 51 ? '🌧' : (code >= 2 ? '⛅' : '☀️');
           pill.textContent = `${icon} 桃園機場周邊 ${temp}°C`;
         }
       } catch (e) {}
     }
 
-    // ==========================================
-    // 3. 儲存、車牌、夜間模式與螢幕常亮
-    // ==========================================
-    function saveOrders() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
-      } catch (e) {}
-    }
-
-    function loadOrders() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          orders = JSON.parse(raw);
-          return;
+    function applyDriverPlateUI() {
+      const plate = (localStorage.getItem(PLATE_STORAGE_KEY) || '').trim().toUpperCase();
+      const badge = document.getElementById('header-plate-badge');
+      const input = document.getElementById('driver-plate-input');
+      const profDisp = document.getElementById('profile-plate-display');
+      if (input) input.value = plate;
+      if (plate) {
+        if (badge) {
+          badge.textContent = `🚘 ${plate}`;
+          badge.classList.remove('hidden');
         }
-      } catch (e) {}
-      orders = [];
-    }
-
-    function resetDemoData() {
-      orders = [];
-      pinnedTrackerOrderId = null;
-      saveOrders();
-      renderAll();
-      showBanner('🗑 已清空訂車單', '目前所有訂車單紀錄已清除', false);
+        if (profDisp) profDisp.textContent = `專屬服務車牌：${plate}`;
+      } else {
+        if (badge) badge.classList.add('hidden');
+        if (profDisp) profDisp.textContent = '尚未設定專屬車牌';
+      }
     }
 
     function saveDriverPlate() {
       const input = document.getElementById('driver-plate-input');
-      if (!input) return;
-      const val = input.value.trim().toUpperCase();
+      const val = (input ? input.value : '').trim().toUpperCase();
       localStorage.setItem(PLATE_STORAGE_KEY, val);
       applyDriverPlateUI();
-      showBanner('🚘 車牌號碼已更新', val ? `首頁已顯示車號：${val}` : '已清除車牌顯示', false);
-    }
-
-    function applyDriverPlateUI() {
-      const plate = localStorage.getItem(PLATE_STORAGE_KEY) || '';
-      const badge = document.getElementById('header-plate-badge');
-      const input = document.getElementById('driver-plate-input');
-      const profPlate = document.getElementById('profile-plate-display');
-      if (input && input.value !== plate) input.value = plate;
-      if (badge) {
-        if (plate) {
-          badge.textContent = `🚘 ${plate}`;
-          badge.classList.remove('hidden');
-        } else {
-          badge.classList.add('hidden');
-        }
-      }
-      if (profPlate) {
-        profPlate.textContent = plate ? `🚘 專屬車牌：${plate}` : '尚未設定專屬車牌';
-      }
-    }
-
-    function updateProfileStatsUI() {
-      const activeCount = orders.filter(o => o.status !== 'completed').length;
-      const doneOrders = orders.filter(o => o.status === 'completed');
-      const totalIncome = doneOrders.reduce((sum, o) => sum + Number(o.price || 0) + Number(o.adjustAmount || 0), 0);
-      const elAct = document.getElementById('profile-stat-active');
-      const elDone = document.getElementById('profile-stat-done');
-      const elInc = document.getElementById('profile-stat-income');
-      if (elAct) elAct.textContent = `${activeCount} 趟`;
-      if (elDone) elDone.textContent = `${doneOrders.length} 趟`;
-      if (elInc) elInc.textContent = `$${totalIncome.toLocaleString()}`;
-    }
-
-    function copyAllOrdersSummary() {
-      if (orders.length === 0) {
-        showBanner('提示', '目前沒有訂車單可匯出', false);
-        return;
-      }
-      const lines = orders.map((o, idx) => {
-        const tag = o.status === 'completed' ? '已完成' : '進行中';
-        const typeLabel = o.type === 'pickup' ? '接機' : '送機';
-        const finalPrice = Number(o.price || 0) + Number(o.adjustAmount || 0);
-        return `${idx + 1}. [${tag}][${typeLabel}] ${o.date} ${formatTime24H(o.time)} ${o.originShort}→${o.destinationShort} | ${o.contactName} (${o.passengers}位) | NT$${finalPrice}`;
-      });
-      copyText(`【遊俠接送任務總表】\n${lines.join('\n')}`, '已複製完整任務總表');
+      showBanner('🚘 車牌號碼已更新', val ? `首頁頂部已顯示車牌 ${val}` : '已清除車牌顯示', false);
     }
 
     function saveAirLabsKey() {
       const input = document.getElementById('airlabs-key-input');
-      if (!input) return;
-      const val = input.value.trim();
+      const val = (input ? input.value : '').trim();
       localStorage.setItem(AIRLABS_STORAGE_KEY, val);
-      showBanner('✈️ 雷達金鑰已儲存', val ? '已啟用 AirLabs 真實全球航班雷達同步' : '已切換為智慧時間軸自動同步模式', false);
-      syncActiveFlightRadar(true);
+      showBanner('✈️ AirLabs 金鑰已儲存', val ? '全球航空雷達全自動同步已啟用' : '已清除金鑰，改用智慧時間軸', false);
     }
 
     function saveGeminiKey() {
       const input = document.getElementById('gemini-key-input');
-      if (!input) return;
-      const val = input.value.trim();
+      const val = (input ? input.value : '').trim();
       localStorage.setItem(GEMINI_STORAGE_KEY, val);
-      showBanner('🤖 AI 解析金鑰已儲存', val ? '已啟用 Gemini 3 Flash 智慧語意訂車單解析' : '已切換為本地智慧規則解析模式', false);
+      showBanner('🤖 Gemini AI 金鑰已儲存', val ? 'AI 智慧訂車單語意解析大腦已啟用' : '已清除 AI 金鑰，改用本地規則解析', false);
+    }
+
+    function updateProfileStatsUI() {
+      const activeCnt = orders.filter(o => o.status !== 'completed').length;
+      const doneList = orders.filter(o => o.status === 'completed');
+      const totalAmt = doneList.reduce((acc, o) => acc + Number(o.price || 0) + Number(o.adjustAmount || 0), 0);
+
+      const elAct = document.getElementById('profile-stat-active');
+      const elDone = document.getElementById('profile-stat-done');
+      const elInc = document.getElementById('profile-stat-income');
+      if (elAct) elAct.textContent = `${activeCnt} 趟`;
+      if (elDone) elDone.textContent = `${doneList.length} 趟`;
+      if (elInc) elInc.textContent = `$${totalAmt.toLocaleString()}`;
+    }
+
+    function copyAllOrdersSummary() {
+      if (orders.length === 0) {
+        showBanner('提示', '目前沒有訂車單紀錄可匯出', false);
+        return;
+      }
+      const lines = orders.map((o, idx) => {
+        const st = o.status === 'completed' ? `已完成(${o.paymentMethod || '已收'})` : '進行中';
+        const amt = Number(o.price || 0) + Number(o.adjustAmount || 0);
+        return `${idx + 1}. [${st}] ${o.date} ${formatTime24H(o.time)} ${o.type === 'pickup' ? '接機' : '送機'} ${o.originShort}→${o.destinationShort} (${o.contactName}) NT$${amt}`;
+      });
+      copyText(`【遊俠接送班表總覽】\n${lines.join('\n')}`, '已複製全部班表清單');
     }
 
     function applyDarkModeUI() {
@@ -890,7 +903,7 @@
       const topBtn = document.getElementById('dark-mode-toggle-btn');
       const profBtn = document.getElementById('profile-dark-btn');
       if (topBtn) topBtn.textContent = isDark ? '☀️' : '🌙';
-      if (profBtn) profBtn.textContent = isDark ? '目前：夜間護眼模式' : '目前：日間明亮模式';
+      if (profBtn) profBtn.textContent = isDark ? '目前：夜間護眼模式' : '目前：日間模式';
     }
 
     function toggleDarkMode() {
@@ -899,27 +912,56 @@
       applyDarkModeUI();
     }
 
+    async function requestWakeLockInternal() {
+      if (!('wakeLock' in navigator) || !isWakeLockDesired) return;
+      try {
+        if (wakeLockSentinel) return;
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinel.addEventListener('release', () => {
+          wakeLockSentinel = null;
+        });
+        const label = document.getElementById('wake-lock-label');
+        if (label && isWakeLockDesired) label.textContent = '螢幕常亮：防休眠中';
+      } catch (e) {}
+    }
+
     async function toggleScreenWakeLock() {
       const label = document.getElementById('wake-lock-label');
       if (!('wakeLock' in navigator)) {
         showBanner('提示', '此瀏覽器不支援螢幕常亮鎖定，請於手機設定延長休眠時間', false);
         return;
       }
-      try {
-        if (wakeLockSentinel) {
-          await wakeLockSentinel.release();
-          wakeLockSentinel = null;
-          if (label) label.textContent = '螢幕常亮：已關閉';
-          showBanner('螢幕常亮已關閉', '手機將依系統設定自動休眠', false);
-        } else {
-          wakeLockSentinel = await navigator.wakeLock.request('screen');
-          if (label) label.textContent = '螢幕常亮：防休眠中';
-          showBanner('🔆 已啟動出車螢幕常亮', '行車期間畫面將保持亮起不休眠', false);
+      if (isWakeLockDesired) {
+        isWakeLockDesired = false;
+        if (wakeLockKeepAliveTimer) {
+          clearInterval(wakeLockKeepAliveTimer);
+          wakeLockKeepAliveTimer = null;
         }
-      } catch (e) {
-        showBanner('提示', '無法啟動螢幕常亮，請確認電量充足', false);
+        if (wakeLockSentinel) {
+          try { await wakeLockSentinel.release(); } catch (e) {}
+          wakeLockSentinel = null;
+        }
+        if (label) label.textContent = '螢幕常亮：已關閉';
+        showBanner('螢幕常亮已關閉', '手機將依系統設定自動休眠', false);
+      } else {
+        isWakeLockDesired = true;
+        await requestWakeLockInternal();
+        if (wakeLockKeepAliveTimer) clearInterval(wakeLockKeepAliveTimer);
+        wakeLockKeepAliveTimer = setInterval(() => {
+          if (isWakeLockDesired && document.visibilityState === 'visible' && !wakeLockSentinel) {
+            requestWakeLockInternal();
+          }
+        }, 15000);
+        if (label) label.textContent = '螢幕常亮：防休眠中';
+        showBanner('🔆 已啟動出車螢幕常亮', '切去導航再切回時亦會自動重新鎖定不休眠', false);
       }
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && isWakeLockDesired) {
+        requestWakeLockInternal();
+      }
+    });
 
     // ==========================================
     // 4. 分頁切換、篩選與核心圖卡渲染
@@ -931,11 +973,11 @@
         if (sec) sec.classList.toggle('hidden', t !== tabName);
         if (nav) {
           if (t === tabName) {
-            nav.classList.remove('text-cream-muted', 'font-bold');
             nav.classList.add('text-[#122E50]', 'font-black');
+            nav.classList.remove('text-cream-muted', 'font-bold');
           } else {
-            nav.classList.add('text-cream-muted', 'font-bold');
             nav.classList.remove('text-[#122E50]', 'font-black');
+            nav.classList.add('text-cream-muted', 'font-bold');
           }
         }
       });
@@ -944,13 +986,12 @@
       if (tabName === 'profile') updateProfileStatsUI();
     }
 
-    function setOrderFilter(filterName) {
-      currentFilter = filterName;
-      pinnedTrackerOrderId = null;
-      ['all', 'pickup', 'dropoff', 'completed'].forEach(f => {
-        const btn = document.getElementById(`filter-${f}`);
+    function setOrderFilter(filterKey) {
+      currentFilter = filterKey;
+      ['all', 'pickup', 'dropoff', 'completed'].forEach(k => {
+        const btn = document.getElementById(`filter-${k}`);
         if (!btn) return;
-        if (f === filterName) {
+        if (k === filterKey) {
           btn.classList.add('bg-[#122E50]', 'text-white', 'shadow-sm');
           btn.classList.remove('text-cream-text');
         } else {
@@ -961,7 +1002,7 @@
 
       const trackerSec = document.getElementById('flight-tracker-section');
       const completedSec = document.getElementById('completed-orders-section');
-      if (filterName === 'completed') {
+      if (filterKey === 'completed') {
         if (trackerSec) trackerSec.classList.add('hidden');
         if (completedSec) completedSec.classList.remove('hidden');
         renderCompletedOrdersList();
@@ -993,54 +1034,176 @@
       renderFlightTracker();
     }
 
-    function buildCuteCatDogCarSvg() {
+    function buildCuteCatDogCarSvg(withPassenger = true) {
       return `
-        <svg class="w-12 h-11 anim-car-bounce drop-shadow-md" viewBox="0 0 84 68" fill="none">
-          <!-- 車身 -->
-          <rect x="8" y="26" width="68" height="26" rx="10" fill="#FBBF24" stroke="#1E1B16" stroke-width="2.5"/>
-          <path d="M18 26 L26 12 H58 L66 26 Z" fill="#FDE68A" stroke="#1E1B16" stroke-width="2.5" stroke-linejoin="round"/>
-          <!-- 車窗 -->
-          <rect x="25" y="15" width="15" height="10" rx="3" fill="#E0F2FE" stroke="#1E1B16" stroke-width="1.8"/>
-          <rect x="44" y="15" width="15" height="10" rx="3" fill="#E0F2FE" stroke="#1E1B16" stroke-width="1.8"/>
-          <!-- 後座狗狗乘客 -->
-          <circle cx="32" cy="21" r="4.2" fill="#D97706"/>
-          <ellipse cx="28" cy="21" rx="1.6" ry="3" fill="#92400E"/>
-          <circle cx="33.5" cy="20.2" r="0.8" fill="#1E1B16"/>
-          <!-- 前座貓咪司機與車長帽 -->
-          <circle cx="51" cy="21" r="4.2" fill="#F97316"/>
-          <polygon points="47,18 48.5,14 50.5,17.5" fill="#F97316"/>
-          <polygon points="55,18 53.5,14 51.5,17.5" fill="#F97316"/>
-          <rect x="47.5" y="14.5" width="7" height="2.4" rx="1" fill="#122E50"/>
-          <circle cx="52.5" cy="20.5" r="0.8" fill="#1E1B16"/>
-          <!-- 車輪 -->
-          <circle cx="24" cy="53" r="7.5" fill="#1E293B" stroke="#F8FAFC" stroke-width="2"/>
-          <circle cx="24" cy="53" r="3" fill="#94A3B8"/>
-          <circle cx="60" cy="53" r="7.5" fill="#1E293B" stroke="#F8FAFC" stroke-width="2"/>
-          <circle cx="60" cy="53" r="3" fill="#94A3B8"/>
+        <svg class="w-[104px] h-[82px] anim-car-bounce drop-shadow-lg" viewBox="0 0 124 96" fill="none">
+          <!-- 車尾可愛氣流與愛心 -->
+          <circle cx="8" cy="66" r="4" fill="rgba(255,255,255,0.65)" class="anim-exhaust-pulse"/>
+          <circle cx="3" cy="59" r="2.5" fill="rgba(255,255,255,0.45)" class="anim-exhaust-pulse"/>
+          ${withPassenger ? `
+            <path d="M12 24 C12 20 17 20 17 24 C17 20 22 20 22 24 C22 28 17 32 17 32 C17 32 12 28 12 24 Z" fill="#FB7185" class="anim-exhaust-pulse"/>
+            <path d="M24 14 C24 11.5 27 11.5 27 14 C27 11.5 30 11.5 30 14 C30 16.5 27 19 27 19 C27 19 24 16.5 24 14 Z" fill="#F43F5E" class="anim-exhaust-pulse"/>
+          ` : ''}
+
+          <!-- 無車頂敞篷座椅靠背 -->
+          <rect x="26" y="38" width="8" height="16" rx="4" fill="#B45309" stroke="#1E1B16" stroke-width="2.4"/>
+          <rect x="62" y="38" width="8" height="16" rx="4" fill="#B45309" stroke="#1E1B16" stroke-width="2.4"/>
+
+          ${withPassenger ? `
+            <!-- 後座超大 Q 版萌狗乘客大頭（比車身還大、大垂耳＋開心吐舌頭） -->
+            <g>
+              <!-- 兩隻大垂耳 -->
+              <ellipse cx="32" cy="36" rx="5.5" ry="11" transform="rotate(16 32 36)" fill="#92400E" stroke="#1E1B16" stroke-width="2.4"/>
+              <ellipse cx="59" cy="36" rx="5.5" ry="11" transform="rotate(-16 59 36)" fill="#92400E" stroke="#1E1B16" stroke-width="2.4"/>
+              <!-- 圓滾滾狗頭 -->
+              <circle cx="45.5" cy="32" r="14.5" fill="#F59E0B" stroke="#1E1B16" stroke-width="2.6"/>
+              <!-- 奶油色吻部 -->
+              <ellipse cx="46.5" cy="36.5" rx="7.5" ry="5.5" fill="#FEF3C7"/>
+              <!-- 開心彎彎笑眼 -->
+              <path d="M39 29 Q41.5 26 44 29" stroke="#1E1B16" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M48 29 Q50.5 26 53 29" stroke="#1E1B16" stroke-width="2.4" stroke-linecap="round"/>
+              <!-- 粉紅腮紅 -->
+              <ellipse cx="37.5" cy="33.5" rx="2.4" ry="1.5" fill="#FDA4AF"/>
+              <ellipse cx="54.5" cy="33.5" rx="2.4" ry="1.5" fill="#FDA4AF"/>
+              <!-- 可愛黑鼻子與吐舌頭 -->
+              <ellipse cx="46.8" cy="34.2" rx="2.6" ry="1.9" fill="#1E1B16"/>
+              <path d="M43.5 38 Q46.8 40.5 50 38" stroke="#1E1B16" stroke-width="2" stroke-linecap="round"/>
+              <path d="M45.2 38.8 Q46.8 44.5 48.8 38.8 Z" fill="#FB7185" stroke="#1E1B16" stroke-width="1.4"/>
+            </g>
+          ` : `
+            <!-- 空車趕往接駕時的可愛小旗幟 -->
+            <line x1="36" y1="48" x2="36" y2="22" stroke="#F8FAFC" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M36 22 L54 27 L36 32 Z" fill="#38BDF8" stroke="#1E1B16" stroke-width="1.8" stroke-linejoin="round"/>
+          `}
+
+          <!-- 前座超大 Q 版橘貓司機大頭（立耳＋遊俠專車大盤帽） -->
+          <g>
+            <!-- 兩隻大立耳 -->
+            <polygon points="69,25 72,11 79,22" fill="#F97316" stroke="#1E1B16" stroke-width="2.4" stroke-linejoin="round"/>
+            <polygon points="96,25 93,11 86,22" fill="#F97316" stroke="#1E1B16" stroke-width="2.4" stroke-linejoin="round"/>
+            <!-- 圓滾滾橘貓大頭 -->
+            <circle cx="82.5" cy="31.5" r="14.5" fill="#FB923C" stroke="#1E1B16" stroke-width="2.6"/>
+            <!-- 額頭虎斑紋 -->
+            <path d="M80 19 V22.5 M82.5 18.5 V23 M85 19 V22.5" stroke="#C2410C" stroke-width="1.8" stroke-linecap="round"/>
+            <!-- 帥氣遊俠車長大盤帽 -->
+            <path d="M70 18.5 Q82.5 12 95 18.5 L92 22.5 H73 Z" fill="#122E50" stroke="#1E1B16" stroke-width="2"/>
+            <rect x="75" y="21.5" width="18" height="2.8" rx="1.4" fill="#FBBF24" stroke="#1E1B16" stroke-width="1.2"/>
+            <!-- 專注大眼睛 -->
+            <circle cx="78.5" cy="30" r="2.2" fill="#1E1B16"/>
+            <circle cx="87.5" cy="30" r="2.2" fill="#1E1B16"/>
+            <circle cx="79.2" cy="29.3" r="0.8" fill="#FFFFFF"/>
+            <circle cx="88.2" cy="29.3" r="0.8" fill="#FFFFFF"/>
+            <!-- 貓咪小鼻與ω嘴 -->
+            <polygon points="81.8,33.5 84.2,33.5 83,35" fill="#FB7185"/>
+            <path d="M80.5 36.2 Q82 37.8 83 35.8 Q84 37.8 85.5 36.2" stroke="#1E1B16" stroke-width="1.8" stroke-linecap="round"/>
+            <!-- 兩側貓鬍鬚 -->
+            <path d="M66 31.5 L71 32.5 M66 35 L71 34.8 M99 31.5 L94 32.5 M99 35 L94 34.8" stroke="#1E1B16" stroke-width="1.6" stroke-linecap="round"/>
+          </g>
+
+          <!-- 敞篷車擋風玻璃與小貓爪握方向盤 -->
+          <path d="M97 48 L91 33" stroke="#38BDF8" stroke-width="3.8" stroke-linecap="round"/>
+          <path d="M97 48 L91 33" stroke="#1E1B16" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="88" cy="46" r="4.2" fill="#FDBA74" stroke="#1E1B16" stroke-width="2"/>
+
+          <!-- 流線金黃色敞篷休旅車車身 -->
+          <rect x="16" y="47" width="96" height="27" rx="13.5" fill="#FBBF24" stroke="#1E1B16" stroke-width="3"/>
+          <!-- 車側飾條 -->
+          <line x1="28" y1="58" x2="98" y2="58" stroke="#D97706" stroke-width="2.5" stroke-linecap="round"/>
+          <!-- 車頭大燈 -->
+          <rect x="106" y="53" width="6" height="8" rx="3" fill="#FEF08A" stroke="#1E1B16" stroke-width="1.8"/>
+
+          <!-- 大尺寸越野休旅車輪 -->
+          <circle cx="38" cy="76" r="10.5" fill="#1E293B" stroke="#F8FAFC" stroke-width="2.6"/>
+          <circle cx="38" cy="76" r="4.5" fill="#94A3B8"/>
+          <circle cx="90" cy="76" r="10.5" fill="#1E293B" stroke="#F8FAFC" stroke-width="2.6"/>
+          <circle cx="90" cy="76" r="4.5" fill="#94A3B8"/>
         </svg>
       `;
     }
 
+    function buildModernAirplaneSvg(stage) {
+      const isScheduled = stage === 'scheduled';
+      const isLanding = stage === 'landing';
+      const isLanded = stage === 'landed';
+      const isStaticOnGround = isScheduled || isLanded;
+      const showWheels = isScheduled || isLanding || isLanded;
+      const animCls = isStaticOnGround ? '' : (isLanding ? 'anim-plane-descent' : 'anim-plane-cruise');
+      return `
+        <svg class="w-16 h-12 ${animCls} drop-shadow-md" viewBox="0 0 100 72" fill="none">
+          <!-- 僅在飛行中與降落中顯示可愛噴射氣流尾跡（待機與已降落停妥時不噴氣） -->
+          ${!isStaticOnGround ? `
+            <path d="M4 35 H20" stroke="#38BDF8" stroke-width="3.5" stroke-linecap="round" class="anim-exhaust-pulse"/>
+            <path d="M9 42 H24" stroke="#BAE6FD" stroke-width="2.5" stroke-linecap="round" class="anim-exhaust-pulse"/>
+          ` : ''}
+          <!-- Q版圓潤垂直尾翼（遊俠金黃配色） -->
+          <path d="M22 34 L15 15 C14.5 13.5 16 12 18 12 H25 C27 12 28.5 13.5 30 16 L37 34 Z" fill="#FBBF24" stroke="#1E1B16" stroke-width="2.4" stroke-linejoin="round"/>
+          <!-- 遠側小機翼 -->
+          <path d="M52 31 L43 19 C42 18 43 16.5 45 16.5 H51 L62 31 Z" fill="#94A3B8" stroke="#1E1B16" stroke-width="2" stroke-linejoin="round"/>
+          <!-- Q版胖嘟嘟可愛機身 -->
+          <path d="M18 35 C18 27 26 24 38 24 H67 C81 24 91 30 92 36.5 C91 43 81 46 67 46 H34 C24 46 18 42 18 35 Z" fill="#FFFFFF" stroke="#1E1B16" stroke-width="2.6"/>
+          <!-- 機腹微笑色帶 -->
+          <path d="M23 41.5 H86" stroke="#38BDF8" stroke-width="2.8" stroke-linecap="round"/>
+          <!-- 可愛大眼睛駕駛艙擋風玻璃 -->
+          <path d="M74 27.5 C81 27.5 86 30.5 87.5 34.5 H75 C73.5 34.5 72.5 33.5 72.5 32 V29 C72.5 28 73.2 27.5 74 27.5 Z" fill="#0284C7" stroke="#1E1B16" stroke-width="1.8"/>
+          <!-- 可愛腮紅與圓圓客艙舷窗 -->
+          <ellipse cx="79" cy="38.5" rx="2.6" ry="1.5" fill="#FDA4AF"/>
+          <circle cx="40" cy="34" r="2.2" fill="#38BDF8" stroke="#1E1B16" stroke-width="1.2"/>
+          <circle cx="48" cy="34" r="2.2" fill="#38BDF8" stroke="#1E1B16" stroke-width="1.2"/>
+          <circle cx="56" cy="34" r="2.2" fill="#38BDF8" stroke="#1E1B16" stroke-width="1.2"/>
+          <circle cx="64" cy="34" r="2.2" fill="#38BDF8" stroke="#1E1B16" stroke-width="1.2"/>
+          <!-- 近側圓潤主機翼與可愛小渦輪引擎 -->
+          <path d="M46 39 L34 53 C33 54.5 34.2 56 36 56 H43 C44.5 56 46 55 47 53.5 L60 39 Z" fill="#E2E8F0" stroke="#1E1B16" stroke-width="2.2" stroke-linejoin="round"/>
+          <rect x="46" y="45" width="12" height="6.5" rx="3.25" fill="#FBBF24" stroke="#1E1B16" stroke-width="1.8"/>
+          <!-- 待機中、降落中與已降落皆展開可愛圓輪胎起落架 -->
+          ${showWheels ? `
+            <line x1="39" y1="46" x2="39" y2="55" stroke="#1E1B16" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="39" cy="57.5" r="4" fill="#1E293B" stroke="#FFFFFF" stroke-width="1.6"/>
+            <circle cx="39" cy="57.5" r="1.4" fill="#CBD5E1"/>
+            <line x1="74" y1="45.5" x2="74" y2="55" stroke="#1E1B16" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="74" cy="57.5" r="4" fill="#1E293B" stroke="#FFFFFF" stroke-width="1.6"/>
+            <circle cx="74" cy="57.5" r="1.4" fill="#CBD5E1"/>
+          ` : ''}
+        </svg>
+      `;
+    }
+
+    function startDriverDeparture(orderId) {
+      const o = orders.find(item => item.id === orderId);
+      if (!o) return;
+      o.driverDeparted = true;
+      o.departedAt = new Date().toISOString();
+      pinnedTrackerOrderId = o.id;
+      saveOrders();
+      initDriverLocationSilently();
+      renderFlightTracker();
+      const targetHint = o.type === 'pickup' ? '前往機場迎接貴賓' : `前往 ${o.originShort || '上車點'} 接乘客`;
+      showBanner('🚀 已啟動出車任務！', `貓咪司機已出發，正在${targetHint}`, true);
+    }
+
+    function resetDriverDeparture(orderId) {
+      const o = orders.find(item => item.id === orderId);
+      if (!o) return;
+      o.driverDeparted = false;
+      pinnedTrackerOrderId = o.id;
+      saveOrders();
+      renderFlightTracker();
+    }
+
     function autoAdvanceFlightTimeline(fOrder) {
-      if (!fOrder || fOrder.type !== 'pickup' || fOrder.passengerBoarded) return;
+      if (!fOrder || fOrder.type !== 'pickup' || fOrder.manualStageOverride) return;
       const targetTs = getOrderTimestamp(fOrder) + (Number(fOrder.flightOffsetMin || 0) * 60000);
       const diffMin = (targetTs - Date.now()) / 60000;
-      if (diffMin <= 0 && fOrder.flightStage !== 'landed') {
-        fOrder.flightStage = 'landed';
-        saveOrders();
-      } else if (diffMin > 0 && diffMin <= 35 && fOrder.flightStage === 'flying') {
-        fOrder.flightStage = 'landing';
-        saveOrders();
-      } else if (diffMin > 35 && diffMin <= 180 && fOrder.flightStage === 'scheduled') {
-        fOrder.flightStage = 'flying';
-        saveOrders();
-      }
+      if (diffMin <= -5) fOrder.flightStage = 'landed';
+      else if (diffMin <= 25) fOrder.flightStage = 'landing';
+      else if (diffMin <= 180) fOrder.flightStage = 'flying';
+      else fOrder.flightStage = 'scheduled';
     }
 
     function setFlightStageManual(orderId, stage) {
       const o = orders.find(item => item.id === orderId);
       if (!o) return;
       o.flightStage = stage;
+      o.manualStageOverride = true;
       pinnedTrackerOrderId = o.id;
       saveOrders();
       renderFlightTracker();
@@ -1050,22 +1213,14 @@
       const o = orders.find(item => item.id === orderId);
       if (!o) return;
       o.passengerBoarded = true;
+      o.driverDeparted = true;
       o.tripProgressPct = 15;
-      o.status = 'accepted';
+      o.boardedAt = new Date().toISOString();
       pinnedTrackerOrderId = o.id;
-      if (driverCurrentCoords) {
-        o.boardedStartCoords = { lat: driverCurrentCoords.lat, lon: driverCurrentCoords.lon };
-        const destAddr = (o.destinations && o.destinations[0] && o.destinations[0].address)
-          ? o.destinations[0].address
-          : (o.destinationShort || '桃園機場');
-        const target = resolvePlaceCoords(destAddr);
-        const initDist = calcHaversineKm(driverCurrentCoords.lat, driverCurrentCoords.lon, target.lat, target.lon);
-        o.tripTotalKm = Math.max(3, Number(initDist.toFixed(1)));
-      }
       saveOrders();
       initDriverLocationSilently();
-      renderAll();
-      showBanner('🐾 乘客已上車！', `已啟動前往 ${o.destinationShort || '目的地'} 專車送達進度與預計抵達時間`, true);
+      renderFlightTracker();
+      showBanner('🐾 乘客已上車！', '已切換至貓狗專車送達進度與 ETA 預計抵達時間', true);
     }
 
     function resetPassengerBoarded(orderId) {
@@ -1089,51 +1244,62 @@
     }
 
     function renderFlightTracker() {
-      const card = document.getElementById('flight-tracker-card');
       const wrapper = document.getElementById('flight-tracker-wrapper');
+      const card = document.getElementById('flight-tracker-card');
       if (!card) return;
 
       const candidates = getActiveCandidatesForCurrentFilter();
       if (candidates.length === 0) {
         if (wrapper) wrapper.className = 'rgb-card-normal transition-all duration-500';
-        const emptyLabel = currentFilter === 'pickup' ? '目前沒有待執行的接機任務' : (currentFilter === 'dropoff' ? '目前沒有待執行的送機任務' : '目前沒有進行中的接送任務');
         card.innerHTML = `
-          <div class="py-6 text-center space-y-3">
-            <div class="inline-block px-3 py-1 rounded-full bg-white/10 text-xs font-black text-amber-300">核心駕駛儀表板</div>
-            <div class="text-xl font-black text-white">${emptyLabel}</div>
-            <p class="text-xs text-white/75">點擊下方「＋ 匯入訂車單」貼上 LINE 訂單即可自動啟動</p>
-            <button type="button" onclick="openImportModal()" class="mt-2 px-5 py-3 rounded-2xl bg-emerald-500 text-[#0B2214] text-sm font-black shadow-md active:scale-95 transition">
-              ＋ 立即匯入訂車單
-            </button>
+          <div class="py-8 px-3 text-center space-y-3">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-amber-300 text-xs font-black">
+              <span>🚘 核心駕駛儀表板</span>
+            </div>
+            <h3 class="text-2xl font-black text-white">目前尚無進行中的接送任務</h3>
+            <p class="text-sm font-bold text-white/75">點擊下方「＋ 匯入訂車單」貼上 LINE 派單文字，系統將自動顯示超大字體核心駕駛圖卡。</p>
+            <div class="pt-2">
+              <button type="button" onclick="openImportModal()" class="px-5 py-3 rounded-2xl bg-emerald-500 text-[#0B2214] text-base font-black shadow-lg active:scale-95 transition">
+                ＋ 立即匯入訂車單
+              </button>
+            </div>
           </div>
         `;
         return;
       }
 
-      let fOrder = candidates.find(o => o.id === pinnedTrackerOrderId) || candidates[0];
-      pinnedTrackerOrderId = fOrder.id;
-      const currentIdx = candidates.findIndex(o => o.id === fOrder.id);
+      let fOrder = candidates.find(o => o.id === pinnedTrackerOrderId);
+      if (!fOrder) {
+        fOrder = candidates[0];
+        pinnedTrackerOrderId = fOrder.id;
+      }
 
-      const switcherBarHtml = candidates.length > 1 ? `
-        <div class="mb-3 pb-2.5 border-b border-white/15 flex items-center justify-between text-xs font-black">
-          <button type="button" onclick="cyclePinnedTrackerOrder(-1)" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white">‹ 上一筆</button>
-          <span class="text-amber-300">📌 鎖定任務 ${currentIdx + 1} / ${candidates.length}</span>
-          <button type="button" onclick="cyclePinnedTrackerOrder(1)" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white">下一筆 ›</button>
-        </div>
-      ` : '';
-
+      const curIdx = candidates.findIndex(o => o.id === fOrder.id);
       const todayStr = new Date().toISOString().slice(0, 10);
       const isToday = fOrder.date === todayStr;
-      const shortDate = (fOrder.date || '').slice(5).replace('-', '/');
+      const shortDate = fOrder.date ? fOrder.date.slice(5).replace('-', '/') : '';
       const baseTime24 = formatTime24H(fOrder.time);
       const originLabel = fOrder.originShort || '上車點';
       const destLabel = fOrder.destinationShort || '目的地';
+
+      const switcherBarHtml = candidates.length > 1 ? `
+        <div class="mb-3 pb-2.5 border-b border-white/15 flex items-center justify-between gap-2">
+          <button type="button" onclick="cyclePinnedTrackerOrder(-1)" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-black text-white">
+            ‹ 上一筆
+          </button>
+          <span class="text-xs font-black text-amber-300">📌 鎖定任務 (${curIdx + 1} / ${candidates.length})</span>
+          <button type="button" onclick="cyclePinnedTrackerOrder(1)" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-black text-white">
+            下一筆 ›
+          </button>
+        </div>
+      ` : '';
 
       // ========================================================
       // 模式 A & B：送機任務 或 接機已上車後的專車護送圖卡（超大字體）
       // ========================================================
       if (fOrder.type === 'dropoff' || fOrder.passengerBoarded) {
         const isBoarded = !!fOrder.passengerBoarded;
+        const isDeparted = !!fOrder.driverDeparted;
         const pct = Math.max(10, Math.min(100, Number(fOrder.tripProgressPct || 15)));
         const isArrived = pct >= 100;
         const tripMetrics = isBoarded ? getTripRealtimeMetrics(fOrder) : null;
@@ -1141,7 +1307,7 @@
         if (wrapper) {
           wrapper.className = isArrived
             ? 'rgb-card-landed transition-all duration-500'
-            : (isBoarded ? 'rgb-card-landing transition-all duration-500' : 'rgb-card-normal transition-all duration-500');
+            : ((isBoarded || isDeparted) ? 'rgb-card-landing transition-all duration-500' : 'rgb-card-normal transition-all duration-500');
         }
 
         const primaryNavAddress = isBoarded
@@ -1152,6 +1318,13 @@
         const pickupEtaText = driverCurrentCoords
           ? '📍 GPS 已定位 • 預估前往接人約 15~22 分鐘'
           : '🟢 路況順暢 • 請依預約時間提前抵達上車點';
+
+        const statusPillText = isArrived
+          ? '🏁 已抵達目的地'
+          : (isBoarded ? '🚗 專車護送中' : (isDeparted ? '🚀 趕往接駕中' : '⏳ 待命準備中'));
+        const statusPillCls = isBoarded
+          ? 'bg-emerald-400/25 text-emerald-200 border-emerald-300/45'
+          : (isDeparted ? 'bg-amber-400/30 text-amber-200 border-amber-300/50' : 'bg-sky-400/25 text-sky-200 border-sky-300/45');
 
         const timeBlockTitle = isBoarded ? '預計抵達目的地時間' : '預約上車時間';
         const mainBigTime = isBoarded ? tripMetrics.etaTimeStr : baseTime24;
@@ -1172,8 +1345,8 @@
               </span>
               <span class="text-base font-black text-white/95">${shortDate}${fOrder.weekday ? `(${fOrder.weekday})` : ''}</span>
             </div>
-            <span class="px-3 py-1 rounded-full text-xs font-black border ${isBoarded ? 'bg-emerald-400/25 text-emerald-200 border-emerald-300/45' : 'bg-sky-400/25 text-sky-200 border-sky-300/45'}">
-              ${isArrived ? '🏁 已抵達目的地' : (isBoarded ? '🚗 專車護送中' : '⏳ 前往接人')}
+            <span class="px-3 py-1 rounded-full text-xs font-black border ${statusPillCls}">
+              ${statusPillText}
             </span>
           </div>
 
@@ -1202,30 +1375,50 @@
           </div>
 
           ${!isBoarded ? `
-            <!-- 階段 A：尚未上車，顯示前往上車點路況與「🐾 乘客已上車」特大按鍵 -->
-            <div class="mt-4 bg-[#0A1D33]/85 rounded-2xl p-4 border border-white/10 space-y-3">
-              <div class="text-base font-black text-emerald-300">${pickupEtaText}</div>
-              <button type="button" onclick="markPassengerBoarded('${fOrder.id}')" class="w-full py-4 px-4 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-300 text-[#1E1B16] font-black text-lg shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2">
-                <span class="text-2xl">🐾</span>
-                <span>乘客已上車（啟動貓狗專車進度）</span>
-              </button>
+            <!-- 階段 A：尚未上車（先點「🚀 出發前往接人」啟動空車動畫，再到點按「🐾 乘客已上車」） -->
+            <div class="mt-4 bg-[#0A1D33]/85 rounded-2xl p-4 border border-white/15 space-y-3">
+              ${!isDeparted ? `
+                <div class="text-sm font-bold text-white/85">準備出車時點擊下方按鈕，啟動專車前往接駕動態</div>
+                <button type="button" onclick="startDriverDeparture('${fOrder.id}')" class="w-full py-4 px-4 rounded-2xl bg-gradient-to-r from-sky-400 via-cyan-300 to-teal-300 text-[#0A1D33] font-black text-lg shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2">
+                  <span class="text-2xl">🚀</span>
+                  <span>出發前往接人（啟動出車動態）</span>
+                </button>
+              ` : `
+                <div class="flex items-center justify-between text-sm font-black">
+                  <span class="text-sky-300">🐱 貓咪司機正駕駛專車趕往 ${originLabel} 接駕...</span>
+                  <button type="button" onclick="resetDriverDeparture('${fOrder.id}')" class="px-2 py-0.5 rounded-lg bg-white/10 text-[11px] font-bold text-white/75">↩ 取消出發</button>
+                </div>
+                <div class="relative h-16 flex items-center px-4 pt-2">
+                  <svg class="w-full h-4 overflow-visible" viewBox="0 0 300 16" preserveAspectRatio="none">
+                    <line x1="6" y1="10" x2="294" y2="10" stroke="rgba(56,189,248,0.45)" stroke-width="4" stroke-dasharray="10 6" class="anim-runway-flow" />
+                  </svg>
+                  <div class="absolute left-1/2 -translate-x-1/2 -top-1">
+                    ${buildCuteCatDogCarSvg(false)}
+                  </div>
+                </div>
+                <div class="text-sm font-black text-emerald-300">${pickupEtaText}</div>
+                <button type="button" onclick="markPassengerBoarded('${fOrder.id}')" class="w-full py-4 px-4 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-300 text-[#1E1B16] font-black text-lg shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2">
+                  <span class="text-2xl">🐾</span>
+                  <span>乘客已上車（切換雙人護送進度）</span>
+                </button>
+              `}
             </div>
           ` : `
-            <!-- 階段 B：已上車，A點到B點可愛「🐱 貓咪司機與 🐶 狗狗乘客」動態進度條（隨 GPS 距離自動前進） -->
+            <!-- 階段 B：已上車，A點到B點放大版「🐱 貓咪司機與 🐶 狗狗乘客」動態進度條 -->
             <div class="mt-4 bg-[#0A1D33]/90 rounded-2xl p-4 border border-white/15 space-y-3">
               <div class="flex items-center justify-between text-sm font-black">
                 <span class="text-amber-300">🐱 貓咪司機載著 🐶 狗狗乘客前往目的地</span>
                 <span class="font-mono text-base text-emerald-300">${pct}%</span>
               </div>
 
-              <div class="relative h-14 flex items-center px-3 pt-2">
+              <div class="relative h-16 flex items-center px-4 pt-3">
                 <svg class="w-full h-4 overflow-visible" viewBox="0 0 300 16" preserveAspectRatio="none">
-                  <line x1="6" y1="10" x2="294" y2="10" stroke="rgba(255,255,255,0.22)" stroke-width="4" stroke-dasharray="8 6" class="anim-runway-flow" />
-                  <line x1="6" y1="10" x2="${pct * 2.88}" y2="10" stroke="#34D399" stroke-width="4.5" stroke-linecap="round" />
+                  <line x1="6" y1="10" x2="294" y2="10" stroke="rgba(255,255,255,0.22)" stroke-width="4.5" stroke-dasharray="8 6" class="anim-runway-flow" />
+                  <line x1="6" y1="10" x2="${pct * 2.88}" y2="10" stroke="#34D399" stroke-width="5" stroke-linecap="round" />
                 </svg>
 
-                <div class="absolute -translate-x-1/2 -top-1 transition-all duration-500" style="left: ${pct}%;">
-                  ${buildCuteCatDogCarSvg()}
+                <div class="absolute -translate-x-1/2 -top-2 transition-all duration-500" style="left: ${pct}%;">
+                  ${buildCuteCatDogCarSvg(true)}
                 </div>
               </div>
 
@@ -1261,6 +1454,7 @@
       // ========================================================
       autoAdvanceFlightTimeline(fOrder);
       const stage = fOrder.flightStage || 'scheduled';
+      const isPickupDeparted = !!fOrder.driverDeparted;
       const offsetMin = Number(fOrder.flightOffsetMin || 0);
       const estTimeStr = getAdjustedTimeStr(baseTime24, offsetMin);
 
@@ -1271,10 +1465,10 @@
       }
 
       const stageBadgeMap = {
-        scheduled: { label: '⏳ 待機中', cls: 'bg-white/15 text-white border-white/25', pct: 12 },
-        flying: { label: '✈️ 飛行中', cls: 'bg-sky-400/25 text-sky-200 border-sky-300/45', pct: 55 },
-        landing: { label: '🛬 降落中', cls: 'bg-amber-400/30 text-amber-200 border-amber-300/60', pct: 86 },
-        landed: { label: '🏁 已降落', cls: 'bg-emerald-400/30 text-emerald-200 border-emerald-300/60', pct: 100 }
+        scheduled: { label: '⏳ 待機中', cls: 'bg-white/15 text-white border-white/25', pct: 14 },
+        flying: { label: '✈️ 飛行中', cls: 'bg-sky-400/25 text-sky-200 border-sky-300/45', pct: 54 },
+        landing: { label: '🛬 降落中', cls: 'bg-amber-400/30 text-amber-200 border-amber-300/60', pct: 84 },
+        landed: { label: '🏁 已降落', cls: 'bg-emerald-400/30 text-emerald-200 border-emerald-300/60', pct: 96 }
       };
       const curStage = stageBadgeMap[stage] || stageBadgeMap.scheduled;
 
@@ -1284,8 +1478,9 @@
           ? `<span class="px-2 py-0.5 rounded-lg bg-rose-400/30 text-rose-200 text-xs font-black">延誤 ${offsetMin} 分</span>`
           : `<span class="px-2 py-0.5 rounded-lg bg-white/15 text-white/90 text-xs font-black">準點抵達</span>`);
 
+      const originAddr = (fOrder.origins && fOrder.origins[0]) ? fOrder.origins[0].address : originLabel;
       const destAddr = (fOrder.destinations && fOrder.destinations[0]) ? fOrder.destinations[0].address : destLabel;
-      const escapedDestAddr = (destAddr || '').replace(/'/g, "\\'");
+      const escapedPickupNavAddr = ((isPickupDeparted ? originAddr : destAddr) || '').replace(/'/g, "\\'");
 
       card.innerHTML = `
         ${switcherBarHtml}
@@ -1327,17 +1522,19 @@
           </div>
         </div>
 
-        <!-- 航空雷達進度軌道 -->
+        <!-- 航空雷達進度軌道（全新設計動態廣體客機 SVG） -->
         <div class="mt-3.5 bg-[#0A1D33]/85 rounded-2xl p-3.5 border border-white/10 space-y-2.5">
           <div class="flex items-center justify-between text-xs font-black">
             <span class="text-sky-300">📡 ${fOrder.radarSyncStatus || '雷達自動同步監控中'}</span>
             <button type="button" onclick="syncActiveFlightRadar(true)" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white">🔄 立即同步</button>
           </div>
-          <div class="relative h-8 flex items-center px-2">
-            <div class="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
-              <div class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-500" style="width: ${curStage.pct}%;"></div>
+          <div class="relative h-12 flex items-center px-3 pt-2">
+            <div class="w-full h-2 rounded-full bg-white/15 overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-sky-400 via-cyan-300 to-emerald-400 transition-all duration-500" style="width: ${curStage.pct}%;"></div>
             </div>
-            <div class="absolute -translate-x-1/2 text-xl transition-all duration-500" style="left: ${curStage.pct}%;">✈️</div>
+            <div class="absolute -translate-x-1/2 -top-0.5 transition-all duration-500" style="left: ${curStage.pct}%;">
+              ${buildModernAirplaneSvg(stage)}
+            </div>
           </div>
           <!-- 階段手動測試/覆寫小按鍵 -->
           <div class="grid grid-cols-4 gap-1.5">
@@ -1348,9 +1545,28 @@
           </div>
         </div>
 
+        ${!isPickupDeparted ? `
+          <!-- 司機出發前往機場接機按鍵 -->
+          <button type="button" onclick="startDriverDeparture('${fOrder.id}')" class="mt-3.5 w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-sky-400 via-cyan-300 to-teal-300 text-[#0A1D33] font-black text-base shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <span class="text-xl">🚀</span>
+            <span>出發前往機場接機（啟動出車動態）</span>
+          </button>
+        ` : `
+          <div class="mt-3.5 bg-[#0A1D33]/90 rounded-2xl p-3 border border-sky-400/35 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              ${buildCuteCatDogCarSvg(false)}
+              <div class="min-w-0">
+                <div class="text-xs font-black text-sky-300">🚀 專車已出發趕往 ${originLabel}</div>
+                <div class="text-[11px] font-bold text-white/75 truncate">點擊右側導航可一鍵開啟機場路線</div>
+              </div>
+            </div>
+            <button type="button" onclick="resetDriverDeparture('${fOrder.id}')" class="px-2.5 py-1.5 rounded-xl bg-white/10 text-xs font-bold text-white/80 shrink-0">↩ 取消</button>
+          </div>
+        `}
+
         ${stage === 'landed' ? `
           <!-- 已降落後浮現獨立「🐾 乘客已上車」大按鍵 -->
-          <button type="button" onclick="markPassengerBoarded('${fOrder.id}')" class="mt-3.5 w-full py-4 px-4 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-300 text-[#0B2214] font-black text-lg shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2">
+          <button type="button" onclick="markPassengerBoarded('${fOrder.id}')" class="mt-3 w-full py-4 px-4 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-300 text-[#0B2214] font-black text-lg shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2">
             <span class="text-2xl">🐾</span>
             <span>乘客已上車（切換為專車送達進度圖卡）</span>
           </button>
@@ -1363,8 +1579,8 @@
           <button type="button" onclick="openTaoyuanAirportLive('${fOrder.flightNo}')" class="py-3 px-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black">
             🛫 桃機動態
           </button>
-          <button type="button" onclick="openGoogleMapsNav('${escapedDestAddr}')" class="py-3 px-2 rounded-xl bg-sky-400 text-[#0A1D33] font-black">
-            🧭 導航目的地
+          <button type="button" onclick="openGoogleMapsNav('${escapedPickupNavAddr}')" class="py-3 px-2 rounded-xl bg-sky-400 text-[#0A1D33] font-black">
+            🧭 ${isPickupDeparted ? '導航去機場' : '導航目的地'}
           </button>
         </div>
       `;
