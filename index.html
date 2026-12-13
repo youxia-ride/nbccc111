@@ -1428,10 +1428,6 @@
     function saveGeminiKey() {
       const input = document.getElementById('gemini-key-input');
       const val = (input ? input.value : '').trim();
-      if (val && !val.startsWith('AIza')) {
-        playNintendoHookSound('invalid');
-        showBanner('⚠️ 金鑰格式提醒', 'Google Gemini API Key 應為 AIza 開頭（目前系統亦已內建軍規規則解析可直接使用）', true);
-      }
       localStorage.setItem(GEMINI_STORAGE_KEY, val);
       showBanner('🤖 AI 解析金鑰已儲存', val ? '已啟用 Gemini AI 智慧語意解析引擎' : '已清除金鑰，改用本地軍規規則解析', false);
     }
@@ -3019,12 +3015,12 @@
       let pickupLocation = '';
       let dropoffLocation = '';
 
-      const isFieldHeaderLine = (ln) => /^(?:\d+\.\s*)?(?:日期|上車時間|出發時間|上車地點|上車|出發地點|出發|接人|目的地|下車地點|下車|送達|前往|人數|是否需|行李|聯絡人|租車人)/.test(ln);
+      const isFieldHeaderLine = (ln) => /^(?:\d+\.\s*)?(?:日期|上車時間|出發時間|上車地點|上車地址|上車|出發地點|出發地址|出發|接人|接送地點|目的地|下車地點|下車地址|下車|回程地點|送達地點|送達地址|送達|前往|人數|是否需|行李|聯絡人|租車人)/.test(ln);
 
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
-        if (/^(?:\d+\.\s*)?(?:上車地點|上車|出發地點|出發|接人)\s*[:：]/.test(line)) {
-          const inlineVal = line.replace(/^(?:\d+\.\s*)?(?:上車地點|上車|出發地點|出發|接人)\s*[:：]\s*/, '').replace(/\s+/g, '');
+        if (/^(?:\d+\.\s*)?(?:上車地點|上車地址|上車|出發地點|出發地址|出發|接人)\s*[:：]/.test(line)) {
+          const inlineVal = line.replace(/^(?:\d+\.\s*)?(?:上車地點|上車地址|上車|出發地點|出發地址|出發|接人)\s*[:：]\s*/, '').replace(/\s+/g, '');
           if (inlineVal) {
             pickupLocation = inlineVal;
           } else {
@@ -3038,8 +3034,8 @@
               pickupLocation = subAddrs.join(' ＋ ');
             }
           }
-        } else if (/^(?:\d+\.\s*)?(?:下車地點|下車|目的地(?:\([^)]*\))?|送達|前往)\s*[:：]/.test(line)) {
-          const inlineVal = line.replace(/^(?:\d+\.\s*)?(?:下車地點|下車|目的地(?:\([^)]*\))?|送達|前往)\s*[:：]\s*/, '').replace(/\s+/g, '');
+        } else if (/^(?:\d+\.\s*)?(?:下車地點|下車地址|下車|目的地(?:\([^)]*\))?|回程地點|送達地點|送達地址|送達|前往)\s*[:：]/.test(line)) {
+          const inlineVal = line.replace(/^(?:\d+\.\s*)?(?:下車地點|下車地址|下車|目的地(?:\([^)]*\))?|回程地點|送達地點|送達地址|送達|前往)\s*[:：]\s*/, '').replace(/\s+/g, '');
           if (inlineVal) {
             dropoffLocation = inlineVal;
           } else {
@@ -3052,6 +3048,12 @@
             if (subAddrs.length > 0) {
               dropoffLocation = subAddrs.join(' ＋ ');
             }
+          }
+        } else if (/^(?:\d+\.\s*)?(?:地址|地點)\s*[:：]/.test(line)) {
+          const inlineVal = line.replace(/^(?:\d+\.\s*)?(?:地址|地點)\s*[:：]\s*/, '').replace(/\s+/g, '');
+          if (inlineVal) {
+            if (isPickup) dropoffLocation = inlineVal;
+            else pickupLocation = inlineVal;
           }
         }
       }
@@ -3098,55 +3100,79 @@
     }
 
     async function parseOrdersSmart(rawText) {
-      const geminiKey = (localStorage.getItem(GEMINI_STORAGE_KEY) || '').trim();
-      if (!geminiKey) {
-        return { orders: parseOrdersByLocalRules(rawText), engine: 'local' };
+      const userGeminiKey = (localStorage.getItem(GEMINI_STORAGE_KEY) || '').trim();
+      const prompt = `請將以下台灣機場接送或包車訂車單文字（可能包含多筆訂車單）完整解析為 JSON 陣列，每筆物件包含欄位：
+- type: "pickup"（接機）或 "dropoff"（送機）
+- date: "YYYY-MM-DD"
+- time: "HH:MM"（24小時制）
+- flightNo: 航班代號（如 "CX565"、"CI117"，無則填 ""）
+- terminal: "第1航廈" 或 "第2航廈" 或 ""
+- pickupLocation: 完整上車地址（若有多點上車請用 " ＋ " 串接）
+- dropoffLocation: 完整下車地址或目的地（務必抓出真實地址，不可填 "指定目的地"）
+- passengerName: 乘客稱呼（勿抓標題文字）
+- passengerPhone: 電話號碼
+- fare: 純數字車資金額（如 "2000接機" 或末尾單獨一行 "3800" 請填純數字）
+- note: 行李或備註
+只輸出純 JSON 陣列，不要任何 markdown 標記。原文：\n${rawText}`;
+
+      // 依序嘗試：1. 使用者自填金鑰走 Gemini 2.5 Flash；2. 內建環境免金鑰端點走 Gemini 3 Flash Preview
+      const endpoints = [];
+      if (userGeminiKey) {
+        endpoints.push(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(userGeminiKey)}`);
+        endpoints.push(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(userGeminiKey)}`);
       }
-      try {
-        const prompt = `請將以下台灣機場接送或包車訂車單文字解析為 JSON 陣列，每筆物件包含欄位：type ("pickup" 接機 或 "dropoff" 送機), date ("YYYY-MM-DD"), time ("HH:MM" 24小時制), flightNo (航班代號如 "BR15" 或 ""), terminal ("第1航廈" 或 "第2航廈" 或 ""), pickupLocation (完整上車地址，若有多點上車請用 " ＋ " 串接), dropoffLocation (完整下車地址), passengerName (乘客稱呼，勿抓標題文字), passengerPhone (電話), fare (純數字車資金額，如 "2000接機" 請填 2000), note (行李或備註)。只輸出純 JSON 陣列，不要任何 markdown 標記。原文：\n${rawText}`;
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-        });
-        const data = await res.json();
-        const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const jsonMatch = replyText.match(/\[[\s\S]*\]/);
-        if (jsonMatch) {
-          const parsedArr = JSON.parse(jsonMatch[0]);
-          if (Array.isArray(parsedArr) && parsedArr.length > 0) {
-            const normalized = parsedArr.map((item, idx) => ({
-              id: `ord_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
-              type: item.type === 'pickup' ? 'pickup' : 'dropoff',
-              date: item.date || new Date().toISOString().slice(0, 10),
-              time: formatTime24H(item.time || '08:00'),
-              flightNo: (item.flightNo || '').toUpperCase(),
-              terminal: item.terminal || '',
-              pickupLocation: item.pickupLocation || '指定上車點',
-              dropoffLocation: item.dropoffLocation || '指定目的地',
-              passengerName: item.passengerName || '貴賓',
-              passengerPhone: item.passengerPhone || '',
-              fare: Number(item.fare) || 0,
-              adjustAmount: 0,
-              adjustNote: '',
-              paymentStatus: 'unpaid',
-              paymentMethod: '',
-              completed: false,
-              flightStage: 'scheduled',
-              flightDelayMin: 0,
-              actualArrivalTime: '',
-              driverDeparted: false,
-              driverArrivedPickup: false,
-              passengerBoarded: false,
-              boardedTimestamp: null,
-              manualProgressOffset: 0,
-              note: item.note || '',
-              rawText
-            }));
-            return { orders: normalized, engine: 'ai' };
+      endpoints.push(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=`);
+
+      for (const apiUrl of endpoints) {
+        try {
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          });
+          if (!res.ok) continue;
+          const data = await res.json();
+          const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const jsonMatch = replyText.match(/\[[\s\S]*\]/);
+          if (jsonMatch) {
+            const parsedArr = JSON.parse(jsonMatch[0]);
+            if (Array.isArray(parsedArr) && parsedArr.length > 0) {
+              const normalized = parsedArr.map((item, idx) => ({
+                id: `ord_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
+                type: item.type === 'pickup' ? 'pickup' : 'dropoff',
+                date: item.date || new Date().toISOString().slice(0, 10),
+                time: formatTime24H(item.time || '08:00'),
+                flightNo: (item.flightNo || '').toUpperCase(),
+                terminal: item.terminal || '',
+                pickupLocation: item.pickupLocation || '指定上車點',
+                dropoffLocation: item.dropoffLocation || '指定目的地',
+                passengerName: item.passengerName || '貴賓',
+                passengerPhone: item.passengerPhone || '',
+                fare: Number(item.fare) || 0,
+                adjustAmount: 0,
+                adjustNote: '',
+                paymentStatus: 'unpaid',
+                paymentMethod: '',
+                completed: false,
+                flightStage: 'scheduled',
+                flightDelayMin: 0,
+                actualArrivalTime: '',
+                driverDeparted: false,
+                driverArrivedPickup: false,
+                passengerBoarded: false,
+                boardedTimestamp: null,
+                manualProgressOffset: 0,
+                note: item.note || '',
+                rawText
+              }));
+              return { orders: normalized, engine: 'ai' };
+            }
           }
-        }
-      } catch (e) {}
+        } catch (e) {}
+      }
       return { orders: parseOrdersByLocalRules(rawText), engine: 'local' };
     }
 
