@@ -2,7 +2,12 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="遊俠接送" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#122E50" />
   <title>遊俠接送 - 司機接單與航班管理系統</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -467,7 +472,7 @@
           </div>
         </div>
 
-        <!-- 跑車支出與代墊記帳快速區（點子 1） -->
+        <!-- 跑車支出與代墊記帳快速區 -->
         <div class="bg-cream-card border border-cream-border rounded-3xl p-4 shadow-sm space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-sm font-black text-cream-text">⛽ 記一筆跑車支出／代墊</span>
@@ -617,10 +622,10 @@
             <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-xs font-black text-sky-700 underline">免費取得 Gemini 金鑰 ↗</a>
           </div>
           <p class="text-xs font-bold text-cream-muted leading-relaxed">
-            填入免費 Gemini API Key 後，無論 LINE 派單格式多亂、口語簡寫或夾雜門牌尺寸，皆可 99% 精準辨識接送類型、時間與車資；未填寫或離線時自動切換本地規則解析。
+            填入免費 Gemini API Key（格式 <span class="font-mono text-sky-700">AIza...</span> 開頭）後，無論 LINE 派單格式多亂皆可智慧解析；未填寫或離線時自動啟用本地軍規規則解析。
           </p>
           <div class="flex items-center gap-2">
-            <input id="gemini-key-input" type="text" placeholder="貼上 Gemini API Key（選填，格式 AIza...）" class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-cream-border font-mono text-xs font-bold text-cream-text focus:outline-none focus:border-[#122E50]" />
+            <input id="gemini-key-input" type="text" placeholder="貼上 Gemini API Key（選填，AIza... 開頭）" class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-cream-border font-mono text-xs font-bold text-cream-text focus:outline-none focus:border-[#122E50]" />
             <button type="button" onclick="saveGeminiKey()" class="px-4 py-2.5 rounded-xl bg-[#122E50] text-white text-xs font-black shrink-0 active:scale-95 transition">
               儲存 AI 金鑰
             </button>
@@ -848,9 +853,9 @@
     let miniGameState = {
       active: false,
       gameOver: false,
-      lane: 1, // 0: 左車道, 1: 中車道, 2: 右車道
+      lane: 1,
       score: 0,
-      items: [], // { lane, y, kind: 'coin' | 'coffee' | 'cone' }
+      items: [],
       tickCount: 0,
       timerId: null
     };
@@ -926,7 +931,7 @@
 
     function getSoundFeedbackLevel() {
       const saved = localStorage.getItem(SOUND_LEVEL_STORAGE_KEY);
-      if (saved === null) return 3; // 預設大聲清晰，適合行車環境
+      if (saved === null) return 3;
       const num = parseInt(saved, 10);
       return [0, 1, 2, 3].includes(num) ? num : 3;
     }
@@ -955,7 +960,6 @@
     }
 
     function playNintendoHookSound(type = 'tap') {
-      // iPhone Taptic Engine 級短促清脆震動手感（Android 支援實體馬達；iOS 搭配低頻聲波共振模擬觸覺）
       try {
         if (navigator.vibrate) {
           if (type === 'invalid') navigator.vibrate([16, 28, 16]);
@@ -974,7 +978,6 @@
 
       try {
         const now = ctx.currentTime;
-        // 模擬 Taptic Engine 紮實「嗒」一聲低頻觸覺脈衝
         const playTapticPulse = (startOffset = 0, strength = 1.0) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
@@ -1008,7 +1011,6 @@
           playTapticPulse(0, 0.85);
           playTone(920, 0, 0.06, 'triangle', 0.11);
         } else if (type === 'marioJump') {
-          // 🚘 任務分頁：經典超級瑪利歐跳躍滑音
           playTapticPulse(0, 1.0);
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
@@ -1023,14 +1025,12 @@
           osc.start(now);
           osc.stop(now + 0.19);
         } else if (type === 'marioPipe') {
-          // 📅 行程分頁：經典瑪利歐進水管傳送三連降音
           playTapticPulse(0, 1.0);
           playTapticPulse(0.08, 1.0);
           playTone(659.25, 0, 0.065, 'square', 0.11);
           playTone(523.25, 0.065, 0.065, 'square', 0.11);
           playTone(392.00, 0.13, 0.11, 'square', 0.12);
         } else if (type === 'marioPowerup') {
-          // 👤 個人分頁：經典吃香菇／無敵星升級上升音階
           playTapticPulse(0, 1.0);
           playTapticPulse(0.11, 1.1);
           playTone(523.25, 0, 0.055, 'triangle', 0.15);
@@ -1038,7 +1038,6 @@
           playTone(783.99, 0.11, 0.055, 'triangle', 0.16);
           playTone(1046.50, 0.165, 0.14, 'triangle', 0.18);
         } else if (type === 'mario1Up') {
-          // 頂部「全部」膠囊：經典綠色 1-UP 加命菇 6 連音
           playTapticPulse(0, 1.0);
           playTapticPulse(0.16, 1.15);
           playTone(1318.51, 0, 0.055, 'triangle', 0.14);
@@ -1048,7 +1047,6 @@
           playTone(2349.32, 0.22, 0.055, 'triangle', 0.15);
           playTone(3135.96, 0.275, 0.13, 'triangle', 0.17);
         } else if (type === 'marioFireball') {
-          // 頂部「接」膠囊：經典瑪利歐火球彈跳音
           playTapticPulse(0, 1.0);
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
@@ -1063,12 +1061,10 @@
           osc.start(now);
           osc.stop(now + 0.1);
         } else if (type === 'marioStomp') {
-          // 頂部「送」膠囊：經典踩栗寶寶／彈簧雙階跳音
           playTapticPulse(0, 1.05);
           playTone(330, 0, 0.05, 'triangle', 0.16);
           playTone(660, 0.045, 0.09, 'triangle', 0.17);
         } else if (type === 'marioFlagpole') {
-          // 頂部「已完成」膠囊：經典破關拉旗勝利短號
           playTapticPulse(0, 1.05);
           playTapticPulse(0.14, 1.2);
           playTone(523.25, 0, 0.06, 'triangle', 0.15);
@@ -1101,80 +1097,42 @@
           playTone(987.77, 0, 0.085, 'square', 0.12);
           playTone(1318.51, 0.075, 0.28, 'square', 0.13);
         } else if (type === 'marioStar') {
-          // 🌟 每日業績破 $6,000 解鎖：完整加長版超級瑪利歐無敵星二段循環旋律 (Super Star Theme)
           playTapticPulse(0, 1.15);
           playTapticPulse(0.45, 1.2);
           playTapticPulse(0.90, 1.2);
           playTapticPulse(1.35, 1.25);
           playTapticPulse(1.80, 1.3);
           const starNotes = [
-            // 第一小節（C 大調經典節奏：C5 C5 C5 D4 C5 - C5 D4 C5 D4 C5）
-            [523.25, 0.00, 0.09], // C5
-            [523.25, 0.13, 0.09], // C5
-            [523.25, 0.26, 0.09], // C5
-            [293.66, 0.39, 0.07], // D4
-            [523.25, 0.48, 0.12], // C5
-            [523.25, 0.65, 0.09], // C5
-            [293.66, 0.78, 0.07], // D4
-            [523.25, 0.87, 0.09], // C5
-            [293.66, 0.99, 0.07], // D4
-            [523.25, 1.08, 0.15], // C5
-
-            // 第二小節（B 小調轉折：B4 B4 B4 C4 B4 - B4 C4 B4 C4 B4）
-            [493.88, 1.30, 0.09], // B4
-            [493.88, 1.43, 0.09], // B4
-            [493.88, 1.56, 0.09], // B4
-            [261.63, 1.69, 0.07], // C4
-            [493.88, 1.78, 0.12], // B4
-            [493.88, 1.95, 0.09], // B4
-            [261.63, 2.08, 0.07], // C4
-            [493.88, 2.17, 0.09], // B4
-            [261.63, 2.29, 0.07], // C4
-            [493.88, 2.38, 0.16], // B4
-
-            // 第三小節（回到 C 大調高昂收尾）
-            [523.25, 2.60, 0.09], // C5
-            [523.25, 2.73, 0.09], // C5
-            [523.25, 2.86, 0.09], // C5
-            [659.25, 2.99, 0.09], // E5
-            [783.99, 3.12, 0.11], // G5
-            [1046.50, 3.26, 0.28] // C6
+            [523.25, 0.00, 0.09], [523.25, 0.13, 0.09], [523.25, 0.26, 0.09],
+            [293.66, 0.39, 0.07], [523.25, 0.48, 0.12], [523.25, 0.65, 0.09],
+            [293.66, 0.78, 0.07], [523.25, 0.87, 0.09], [293.66, 0.99, 0.07],
+            [523.25, 1.08, 0.15],
+            [493.88, 1.30, 0.09], [493.88, 1.43, 0.09], [493.88, 1.56, 0.09],
+            [261.63, 1.69, 0.07], [493.88, 1.78, 0.12], [493.88, 1.95, 0.09],
+            [261.63, 2.08, 0.07], [493.88, 2.17, 0.09], [261.63, 2.29, 0.07],
+            [493.88, 2.38, 0.16],
+            [523.25, 2.60, 0.09], [523.25, 2.73, 0.09], [523.25, 2.86, 0.09],
+            [659.25, 2.99, 0.09], [783.99, 3.12, 0.11], [1046.50, 3.26, 0.28]
           ];
           starNotes.forEach(([f, off, dur]) => playTone(f, off, dur, 'square', 0.13));
         } else if (type === 'marioStageClear') {
-          // 🚩 當天最後一個任務完成收工：經典超級瑪利歐拉旗破關完整樂曲 (Stage Clear Fanfare)
           playTapticPulse(0, 1.15);
           playTapticPulse(0.24, 1.2);
           playTapticPulse(0.56, 1.3);
           const clearNotes = [
-            [392.00, 0.00, 0.075], // G4
-            [523.25, 0.08, 0.075], // C5
-            [659.25, 0.16, 0.075], // E5
-            [783.99, 0.24, 0.075], // G5
-            [1046.50, 0.32, 0.075], // C6
-            [1318.51, 0.40, 0.140], // E6
-            [1046.50, 0.56, 0.180], // C6
-            [415.30, 0.78, 0.075], // G#4
-            [523.25, 0.86, 0.075], // C5
-            [622.25, 0.94, 0.075], // D#5
-            [830.61, 1.02, 0.075], // G#5
-            [1046.50, 1.10, 0.075], // C6
-            [1244.51, 1.18, 0.140], // D#6
-            [1046.50, 1.34, 0.180], // C6
-            [466.16, 1.56, 0.075], // A#4
-            [587.33, 1.64, 0.075], // D5
-            [698.46, 1.72, 0.075], // F5
-            [932.33, 1.80, 0.075], // A#5
-            [1174.66, 1.88, 0.075], // D6
-            [1396.91, 1.96, 0.140], // F6
-            [1174.66, 2.12, 0.075], // D6
-            [1174.66, 2.21, 0.075], // D6
-            [1174.66, 2.30, 0.075], // D6
-            [1318.51, 2.40, 0.360]  // E6 (華麗收尾)
+            [392.00, 0.00, 0.075], [523.25, 0.08, 0.075], [659.25, 0.16, 0.075],
+            [783.99, 0.24, 0.075], [1046.50, 0.32, 0.075], [1318.51, 0.40, 0.140],
+            [1046.50, 0.56, 0.180],
+            [415.30, 0.78, 0.075], [523.25, 0.86, 0.075], [622.25, 0.94, 0.075],
+            [830.61, 1.02, 0.075], [1046.50, 1.10, 0.075], [1244.51, 1.18, 0.140],
+            [1046.50, 1.34, 0.180],
+            [466.16, 1.56, 0.075], [587.33, 1.64, 0.075], [698.46, 1.72, 0.075],
+            [932.33, 1.80, 0.075], [1174.66, 1.88, 0.075], [1396.91, 1.96, 0.140],
+            [1174.66, 2.12, 0.075], [1174.66, 2.21, 0.075], [1174.66, 2.30, 0.075],
+            [1318.51, 2.40, 0.360]
           ];
           clearNotes.forEach(([f, off, dur]) => playTone(f, off, dur, 'triangle', 0.15));
         } else if (type === 'marioGrandSlam') {
-          // 👑 雙重大滿貫（破 $6,000 ＋ 當天最後一趟收工）：無敵星前奏 ➔ 破關交響樂 ➔ 連環遊俠金幣尾奏
           playTapticPulse(0, 1.25);
           playTapticPulse(0.45, 1.3);
           playTapticPulse(1.05, 1.35);
@@ -1200,7 +1158,6 @@
           ];
           clearBody.forEach(([f, off, dur]) => playTone(f, off, dur, 'triangle', 0.15));
 
-          // 雙連環遊俠金幣慶祝收尾
           playTone(987.77, 3.55, 0.07, 'square', 0.13);
           playTone(1318.51, 3.62, 0.20, 'square', 0.14);
           playTone(987.77, 3.85, 0.07, 'square', 0.13);
@@ -1299,7 +1256,6 @@
 
       const grandSlamStageSvg = `
         <svg class="w-36 h-32 drop-shadow-[0_14px_32px_rgba(250,204,21,0.85)]" viewBox="0 0 150 125" fill="none">
-          <!-- 旗桿頂端煙火光芒 -->
           <g stroke="#FDE047" stroke-width="2.8" stroke-linecap="round">
             <line x1="75" y1="4" x2="75" y2="13" />
             <line x1="46" y1="14" x2="53" y2="20" />
@@ -1307,15 +1263,12 @@
             <line x1="36" y1="34" x2="45" y2="34" />
             <line x1="114" y1="34" x2="105" y2="34" />
           </g>
-          <!-- 城堡基座與旗桿 -->
           <rect x="34" y="102" width="82" height="14" rx="5" fill="#1E293B" stroke="#FACC15" stroke-width="2.5" />
           <rect x="71" y="34" width="8" height="68" rx="4" fill="#F8FAFC" stroke="#0B192C" stroke-width="2.5" />
-          <!-- 升頂勝利金綠旗 -->
           <g class="anim-flag-raise">
             <path d="M79 40 L122 52 L79 65 Z" fill="#10B981" stroke="#0B192C" stroke-width="2.5" stroke-linejoin="round" />
             <circle cx="93" cy="52" r="5" fill="#FDE047" />
           </g>
-          <!-- 旗桿頂端閃耀無敵星 -->
           <polygon points="75,12 81,25 95,27 84,36 87,50 75,43 63,50 66,36 55,27 69,25" fill="#FACC15" stroke="#0B192C" stroke-width="2.6" stroke-linejoin="round" />
           <circle cx="71" cy="30" r="1.8" fill="#0B192C" />
           <circle cx="79" cy="30" r="1.8" fill="#0B192C" />
@@ -1475,8 +1428,12 @@
     function saveGeminiKey() {
       const input = document.getElementById('gemini-key-input');
       const val = (input ? input.value : '').trim();
+      if (val && !val.startsWith('AIza')) {
+        playNintendoHookSound('invalid');
+        showBanner('⚠️ 金鑰格式提醒', 'Google Gemini API Key 應為 AIza 開頭（目前系統亦已內建軍規規則解析可直接使用）', true);
+      }
       localStorage.setItem(GEMINI_STORAGE_KEY, val);
-      showBanner('🤖 AI 解析金鑰已儲存', val ? '已啟用 Gemini AI 智慧語意解析引擎' : '已清除金鑰，改用本地規則解析', false);
+      showBanner('🤖 AI 解析金鑰已儲存', val ? '已啟用 Gemini AI 智慧語意解析引擎' : '已清除金鑰，改用本地軍規規則解析', false);
     }
 
     // ==========================================
@@ -1801,7 +1758,7 @@
             <path d="M34 25 L53 30.5 L34 36 Z" fill="#38BDF8" stroke="#0F172A" stroke-width="1.8" />
           `}
 
-          <!-- 橘貓車長（清晰立體雙貓耳＋鬍鬚＋車長帽） -->
+          <!-- 橘貓車長 -->
           <g>
             <path d="M62 26 L65 5 L78 19 Z" fill="#FB923C" stroke="#0F172A" stroke-width="2.2" stroke-linejoin="round" />
             <path d="M65.5 22 L67.5 10 L75 18 Z" fill="#FDA4AF" />
@@ -1840,24 +1797,18 @@
     function buildSteamingCoffeeSvg() {
       return `
         <svg class="w-[82px] h-[64px] shrink-0 overflow-visible" viewBox="0 0 110 86" fill="none">
-          <!-- 嫋嫋上升熱氣 -->
           <path d="M40 28 C37 22, 43 17, 40 11" stroke="#FDE047" stroke-width="2.6" stroke-linecap="round" class="anim-coffee-steam-1" />
           <path d="M52 26 C49 19, 55 14, 52 7" stroke="#FEF9C3" stroke-width="2.8" stroke-linecap="round" class="anim-coffee-steam-2" />
           <path d="M64 28 C61 22, 67 17, 64 11" stroke="#FDE047" stroke-width="2.6" stroke-linecap="round" class="anim-coffee-steam-3" />
-          <!-- 咖啡杯底盤 -->
           <ellipse cx="52" cy="73" rx="34" ry="6.5" fill="#CBD5E1" stroke="#0F172A" stroke-width="2.2" />
           <ellipse cx="52" cy="71.5" rx="22" ry="3.5" fill="#94A3B8" />
-          <!-- 咖啡杯把手 -->
           <path d="M76 41 C88 41, 88 59, 75 59" stroke="#F8FAFC" stroke-width="5.5" stroke-linecap="round" />
           <path d="M76 41 C88 41, 88 59, 75 59" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round" />
-          <!-- 精品馬克杯身 -->
           <path d="M27 36 L77 36 L73 62 C72 68, 65 71, 52 71 C39 71, 32 68, 31 62 Z" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round" />
-          <!-- 金黃腰帶與可愛微笑表情 -->
           <path d="M29 49 L75 49 L74 56 L30 56 Z" fill="#FBBF24" />
           <circle cx="44" cy="45" r="2.2" fill="#0F172A" />
           <circle cx="60" cy="45" r="2.2" fill="#0F172A" />
           <path d="M48 46.5 Q52 50 56 46.5" stroke="#0F172A" stroke-width="2" stroke-linecap="round" fill="none" />
-          <!-- 杯口香濃咖啡液面 -->
           <ellipse cx="52" cy="36" rx="25" ry="5.5" fill="#78350F" stroke="#0F172A" stroke-width="2.2" />
           <path d="M43 36 C46 34, 50 38, 52 36 C54 34, 58 38, 61 36" stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round" />
         </svg>
@@ -2383,7 +2334,6 @@
       const unlockedStarToday = afterTodayGross >= 6000;
       const justUnlockedStar = beforeTodayGross < 6000 && afterTodayGross >= 6000;
 
-      // 檢查該任務當天是否已全數完成（當天最後一趟任務收工！）
       const taskDate = order.date || todayStr;
       const remainingOnTaskDay = orders.filter(o => !o.completed && o.date === taskDate).length;
       const isLastOrderOfDay = remainingOnTaskDay === 0;
@@ -2521,12 +2471,10 @@
         if (!miniGameState.active || miniGameState.gameOver) return;
         miniGameState.tickCount += 1;
 
-        // 物品向下移動
         miniGameState.items.forEach(it => {
           it.y += 12;
         });
 
-        // 每 3 拍生成新的金幣、咖啡或三角錐
         if (miniGameState.tickCount % 3 === 0) {
           const lane = Math.floor(Math.random() * 3);
           const roll = Math.random();
@@ -2534,7 +2482,6 @@
           miniGameState.items.push({ lane, y: 0, kind });
         }
 
-        // 碰撞偵測（車子位於底部 y: 76% ~ 93%）
         const remaining = [];
         for (const it of miniGameState.items) {
           if (it.y >= 76 && it.y <= 93 && it.lane === miniGameState.lane) {
@@ -2646,21 +2593,15 @@
       const totalFare = (Number(order.fare) || 0) + (Number(order.adjustAmount) || 0);
       const terminalBadgeText = extractAirportTerminalBadgeText(order);
 
-      // 航廈大橫幅零誤判顯示時機：
-      // 客人一旦上車（passengerBoarded），航廈任務已完成，直接不顯示航廈橫幅以保持駕駛艙極簡清晰！
-      // 僅在接機任務「尚未上車前」且（已出發前往機場 或 航班進入降落/已降落階段）才顯示接機前往航廈標示
       const shouldShowTerminalBanner = Boolean(terminalBadgeText) && !order.passengerBoarded && (
         isPickup && (order.driverDeparted || order.flightStage === 'landing' || order.flightStage === 'landed')
       );
 
-      // 貴賓聯絡寶箱顯示時機：出發後已抵達接人點（尚未上車前）
       const showGuestContactVault = order.driverDeparted && order.driverArrivedPickup && !order.passengerBoarded;
 
-      // 瑪利歐金幣結算寶箱顯示時機：乘客已上車且行駛進度 >= 92%
       const tripMetrics = order.passengerBoarded ? getTripRealtimeMetrics(order) : null;
       const showArrivingFareVault = Boolean(order.passengerBoarded && tripMetrics && tripMetrics.progressPct >= 92);
 
-      // 外框流光動態等級
       if (showArrivingFareVault) {
         wrapper.className = 'rgb-card-arriving-fare transition-all duration-500';
       } else if (isPickup && order.flightStage === 'landed') {
@@ -2671,11 +2612,9 @@
         wrapper.className = 'rgb-card-normal transition-all duration-500';
       }
 
-      // 烏龜警察隱藏彩蛋狀態
       const effectiveSpeed = simulateOverspeedMode ? 118 : currentSpeedKmh;
       const showTurtleEggInCard = isTurtlePoliceEggEnabled() && (simulateOverspeedMode || effectiveSpeed > 110);
 
-      // 右上角狀態膠囊
       let statusBadgeHtml = '';
       if (order.passengerBoarded) {
         statusBadgeHtml = `<span class="px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-black whitespace-nowrap">🐾 貴賓護送中</span>`;
@@ -2690,11 +2629,10 @@
         statusBadgeHtml = `<span class="px-3 py-1.5 rounded-full border text-xs font-black whitespace-nowrap ${st.cls}">${st.label}</span>`;
       } else {
         statusBadgeHtml = order.driverDeparted
-          ? `<span class="px-3 py-1.5 rounded-full bg-amber-500/25 border border-amber-400/60 text-amber-300 text-xs font-black whitespace-nowrap">🚀 前往接人中</span>`
+          ? `<span class="px-3 py-1.5 rounded-full bg-amber-500/25 border-amber-400/60 text-amber-300 text-xs font-black whitespace-nowrap">🚀 前往接人中</span>`
           : `<span class="px-3 py-1.5 rounded-full bg-white/10 border-white/20 text-white/90 text-xs font-black whitespace-nowrap">⏳ 準備出發</span>`;
       }
 
-      // 核心大時間區塊
       const adjustedTime = getAdjustedTimeStr(order.time, order.flightDelayMin);
       const timeBlockTitle = order.passengerBoarded
         ? '預計抵達目的地 (ETA)'
@@ -2710,10 +2648,9 @@
             ? (order.flightStage === 'landed' ? '已抵達機坪' : (order.flightStage === 'landing' ? '即將落地' : '準點追蹤中'))
             : `NT$ ${totalFare.toLocaleString()}`);
 
-      const shortOrigin = originAddr.replace(/^台灣|^臺灣/, '').slice(0, 12);
-      const shortDest = destAddr.replace(/^台灣|^臺灣/, '').slice(0, 12);
+      const shortOrigin = originAddr.replace(/^台灣|^臺灣/, '').slice(0, 14);
+      const shortDest = destAddr.replace(/^台灣|^臺灣/, '').slice(0, 14);
 
-      // 判斷是否已抵達或接近機場（< 3 km），或乘客已上車 -> 自動收合航班起降雷達區塊避免畫面太滿
       let isNearOrAtAirport = Boolean(order.driverArrivedPickup || order.passengerBoarded);
       if (!isNearOrAtAirport && isPickup && driverCurrentCoords) {
         const airportCoord = resolvePlaceCoords(order.terminal || originAddr);
@@ -2724,7 +2661,6 @@
       }
       const shouldShowFlightRadar = isPickup && (!isNearOrAtAirport || forceShowRadarSection);
 
-      // 航班進度條（接機專屬，抵達／接近時自動隱藏以精簡版面）
       const planeLeftPct = order.flightStage === 'landed' ? 82 : (order.flightStage === 'landing' ? 62 : (order.flightStage === 'flying' ? 36 : 6));
       const flightRadarSectionHtml = shouldShowFlightRadar ? `
         <div class="bg-[#0B1E36]/90 border border-white/10 rounded-2xl p-3.5 space-y-2.5">
@@ -2767,7 +2703,6 @@
         </div>
       ` : '';
 
-      // 專車行動與任天堂彩蛋牌卡
       let vehicleCardHtml = '';
       if (showTurtleEggInCard) {
         vehicleCardHtml = `
@@ -2831,7 +2766,6 @@
         `;
       }
 
-      // 貴賓聯絡寶箱卡（抵達接人點後自動彈出）
       const guestContactVaultHtml = showGuestContactVault ? `
         <div class="yellow-card-ink bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] rounded-2xl p-3.5 shadow-lg space-y-2.5">
           <div class="flex items-center justify-between gap-2">
@@ -2860,7 +2794,6 @@
         </div>
       ` : '';
 
-      // 遊俠金幣費用結算寶箱卡（即將下車時自動跳出）
       const arrivingFareVaultHtml = showArrivingFareVault ? `
         <div class="yellow-card-ink bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] rounded-2xl p-4 shadow-xl space-y-3">
           <div class="flex items-center justify-between">
@@ -2878,7 +2811,6 @@
         </div>
       ` : '';
 
-      // 導航目的地決定
       const navTargetAddr = order.passengerBoarded
         ? destAddr
         : (isPickup ? (order.terminal || originAddr) : originAddr);
@@ -2888,7 +2820,6 @@
 
       card.innerHTML = `
         <div class="space-y-3">
-          <!-- 頂部任務切換列 -->
           <div class="flex items-center justify-between gap-2">
             <button type="button" onclick="cyclePinnedTrackerOrder(-1)" class="px-3 py-1.5 rounded-full bg-white/12 text-xs font-black text-white/90 active:scale-95 transition">‹ 上一筆</button>
             <div class="text-xs font-black text-amber-300 flex items-center gap-1">
@@ -2897,7 +2828,6 @@
             <button type="button" onclick="cyclePinnedTrackerOrder(1)" class="px-3 py-1.5 rounded-full bg-white/12 text-xs font-black text-white/90 active:scale-95 transition">下一筆 ›</button>
           </div>
 
-          <!-- 航廈超大醒目提醒橫幅（嚴格遵守防誤判顯示時機；強制深墨黑字防夜間模式反白） -->
           ${shouldShowTerminalBanner ? `
             <div class="yellow-card-ink bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] rounded-2xl px-4 py-3 flex items-center justify-between gap-2 shadow-md">
               <div class="text-base font-black tracking-tight">
@@ -2906,13 +2836,9 @@
             </div>
           ` : ''}
 
-          <!-- 瑪利歐金幣結算寶箱（即將下車時跳出） -->
           ${arrivingFareVaultHtml}
-
-          <!-- 貴賓聯絡寶箱（抵達接人點時跳出） -->
           ${guestContactVaultHtml}
 
-          <!-- 任務主標題列：航班/類型徽章 + 日期 + 狀態膠囊 -->
           <div class="flex items-start justify-between gap-2">
             <div class="space-y-1.5 min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
@@ -2930,7 +2856,6 @@
             ${statusBadgeHtml}
           </div>
 
-          <!-- 核心時間與起訖點大字體資訊卡 -->
           <div class="bg-[#0B1E36]/90 border border-white/10 rounded-2xl p-4 space-y-3">
             <div class="flex items-start justify-between gap-2">
               <div>
@@ -2958,13 +2883,9 @@
             </div>
           </div>
 
-          <!-- 接機雷達進度條 -->
           ${flightRadarSectionHtml}
-
-          <!-- 專車動態與任天堂彩蛋牌卡 -->
           ${vehicleCardHtml}
 
-          <!-- 乘客已上車 / 結案主行動按鈕 -->
           ${!order.passengerBoarded ? `
             <button type="button" onclick="markPassengerBoarded('${order.id}')" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-300 text-[#0A251D] text-base font-black shadow-lg active:scale-[0.99] transition">
               🐾 乘客已上車
@@ -2975,7 +2896,6 @@
             </button>
           `}
 
-          <!-- 底部快捷外連與一鍵導航按鈕 -->
           <div class="pt-1 border-t border-white/10 grid grid-cols-3 gap-2">
             ${isPickup && order.flightNo ? `
               <a href="https://www.flightradar24.com/${encodeURIComponent(order.flightNo.replace(/\s+/g, ''))}" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-xl bg-white/12 text-xs font-black text-white text-center active:scale-95 transition">
@@ -3001,16 +2921,19 @@
     }
 
     // ==========================================
-    // 8. AI ＋ 規則雙引擎 LINE 訂車單智慧解析
+    // 8. 軍規級 AI ＋ 本地規則雙引擎 LINE 訂車單智慧解析
     // ==========================================
     function parseSingleOrderBlock(blockText) {
       const text = (blockText || '').trim();
       if (!text) return null;
 
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+      // 1. 判斷接機或送機
       const isPickup = (/接機|抵達|降落|航班|flight|arrival/i.test(text) && !/送機/i.test(text)) || /出發地點\s*[:：]\s*.*機場/.test(text);
       const type = isPickup ? 'pickup' : 'dropoff';
 
+      // 2. 日期解析
       const today = new Date();
       let dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
       const dateMatch = text.match(/(?:(20\d{2})[\/\-\.年])?(\d{1,2})[\/\-\.月](\d{1,2})日?/);
@@ -3021,51 +2944,115 @@
         dateStr = `${y}-${m}-${d}`;
       }
 
+      // 3. 時間解析（優先抓取「上車時間」或一般 HH:MM）
       let timeStr = '08:00';
-      const timeMatch = text.match(/(\d{1,2})\s*[:：點]\s*(\d{2})/);
+      const pickupTimeLine = lines.find(l => /上車時間|接機時間|出發時間/.test(l));
+      const timeSource = pickupTimeLine || text;
+      const timeMatch = timeSource.match(/(\d{1,2})\s*[:：點]\s*(\d{2})/);
       if (timeMatch) {
         timeStr = formatTime24H(`${timeMatch[1]}:${timeMatch[2]}`);
       }
 
+      // 4. 航班編號解析
       let flightNo = '';
-      const flightMatch = text.match(/\b([A-Z]{2}\s*\d{2,4})\b/i);
+      const flightMatch = text.match(/\b([A-Z]{2}\s*[-]?\s*\d{2,4})\b/i);
       if (flightMatch) {
-        flightNo = flightMatch[1].replace(/\s+/g, '').toUpperCase();
+        flightNo = flightMatch[1].replace(/[\s\-]+/g, '').toUpperCase();
       }
 
+      // 5. 航廈解析（支援「桃園 機場第 1航廈」等帶空格寫法）
       let terminal = '';
       if (/第\s*[2二]\s*航廈|T2\b|二航/i.test(text)) terminal = '第2航廈';
       else if (/第\s*[1一]\s*航廈|T1\b|一航/i.test(text)) terminal = '第1航廈';
 
+      // 6. 車資金額解析（支援「2000接機」、「1600送機」、「車資：1500」、純數字行等）
       let fare = 0;
-      const fareMatch = text.match(/(?:單程|車資|金額|費用|報價|實收|總計|NT\$|\$)\s*[:：]?\s*(\d{3,5})/i) || text.match(/(\d{3,5})\s*元/);
-      if (fareMatch) {
-        fare = parseInt(fareMatch[1], 10) || 0;
+      const labeledFareMatch = text.match(/(?:單程|車資|金額|費用|報價|實收|總計|NT\$|\$)\s*[:：]?\s*(\d{3,5})/i)
+        || text.match(/(\d{3,5})\s*(?:元|接機|送機|現金|匯款|刷卡)/);
+      if (labeledFareMatch) {
+        fare = parseInt(labeledFareMatch[1], 10) || 0;
       } else {
         for (let i = lines.length - 1; i >= 0; i--) {
-          if (/^\d{3,5}$/.test(lines[i])) {
-            fare = parseInt(lines[i], 10) || 0;
+          const tailNum = lines[i].match(/^(\d{3,5})(?:\D.*)?$/);
+          if (tailNum) {
+            fare = parseInt(tailNum[1], 10) || 0;
             break;
           }
         }
       }
 
-      let passengerPhone = '';
-      const phoneMatch = text.match(/(09\d{2}[-\s]?\d{3}[-\s]?\d{3})/);
-      if (phoneMatch) passengerPhone = phoneMatch[1].replace(/\s+/g, '');
+      // 7. 電話與貴賓姓名解析（支援「8.聯絡人姓名與電話：」冒號後換行寫兩位乘客）
+      const allPhones = text.match(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/g) || [];
+      const passengerPhone = allPhones.length > 0 ? allPhones[0].replace(/\s+/g, '') : '';
 
-      let passengerName = '貴賓';
-      const nameMatch = text.match(/(?:貴賓|乘客|聯絡人姓名與電話|聯絡人|姓名|客人)\s*[:：]?\s*([^\s\d:：,，]{2,5})/) || text.match(/([^\s\d:：,，]{1,2}(?:先生|小姐|女士|老師|經理))/);
-      if (nameMatch) passengerName = nameMatch[1];
+      let passengerName = '';
+      const contactHeaderIdx = lines.findIndex(l => /^(?:\d+\.\s*)?(?:聯絡人姓名與電話|貴賓|乘客|聯絡人|姓名|客人)\s*[:：]?/.test(l));
+      if (contactHeaderIdx !== -1) {
+        const headerRest = lines[contactHeaderIdx]
+          .replace(/^(?:\d+\.\s*)?(?:聯絡人姓名與電話|貴賓|乘客|聯絡人|姓名|客人)\s*[:：]?\s*/, '')
+          .trim();
+        const inlineName = headerRest.match(/^([^\s\d:：,，\/]{2,5})/);
+        if (inlineName && !/訂車單|租車|接機|送機/.test(inlineName[1])) {
+          passengerName = inlineName[1];
+        } else {
+          const collectedNames = [];
+          for (let j = contactHeaderIdx + 1; j < lines.length; j++) {
+            const nextL = lines[j];
+            if (/^\d+\.\s*[^\d]/.test(nextL) && /[:：]/.test(nextL)) break;
+            const mSub = nextL.match(/^(?:\d+\.\s*)?([^\s\d:：,，\/]{2,5})/);
+            if (mSub && !/訂車單|租車|接機|送機|身份證/.test(mSub[1])) {
+              collectedNames.push(mSub[1]);
+            }
+          }
+          if (collectedNames.length > 0) {
+            passengerName = collectedNames.join(' / ');
+          }
+        }
+      }
+      if (!passengerName) {
+        const honorificMatch = text.match(/([^\s\d:：,，「」]{1,2}(?:先生|小姐|女士|老師|經理))/);
+        if (honorificMatch) passengerName = honorificMatch[1];
+      }
+      if (!passengerName) passengerName = '貴賓';
 
-      let pickupLocation = isPickup ? `桃園機場${terminal}` : '';
-      let dropoffLocation = isPickup ? '' : `桃園機場${terminal}`;
+      // 8. 上車地點與下車目的地解析（完整支援冒號後換行 + 多點編號上車如 1.新竹市... 2.新竹市...）
+      let pickupLocation = '';
+      let dropoffLocation = '';
 
-      for (const line of lines) {
-        if (/^(?:\d+\.\s*)?(?:上車|出發地點|出發|接人|地址)\s*[:：]/.test(line)) {
-          pickupLocation = line.replace(/^(?:\d+\.\s*)?(?:上車|出發地點|出發|接人|地址)\s*[:：]\s*/, '').replace(/\s+/g, '');
-        } else if (/^(?:\d+\.\s*)?(?:下車|目的地(?:\([^)]*\))?|送達|前往)\s*[:：]/.test(line)) {
-          dropoffLocation = line.replace(/^(?:\d+\.\s*)?(?:下車|目的地(?:\([^)]*\))?|送達|前往)\s*[:：]\s*/, '').replace(/\s+/g, '');
+      const isFieldHeaderLine = (ln) => /^(?:\d+\.\s*)?(?:日期|上車時間|出發時間|上車地點|上車|出發地點|出發|接人|目的地|下車地點|下車|送達|前往|人數|是否需|行李|聯絡人|租車人)/.test(ln);
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (/^(?:\d+\.\s*)?(?:上車地點|上車|出發地點|出發|接人)\s*[:：]/.test(line)) {
+          const inlineVal = line.replace(/^(?:\d+\.\s*)?(?:上車地點|上車|出發地點|出發|接人)\s*[:：]\s*/, '').replace(/\s+/g, '');
+          if (inlineVal) {
+            pickupLocation = inlineVal;
+          } else {
+            const subAddrs = [];
+            for (let k = i + 1; k < lines.length; k++) {
+              if (isFieldHeaderLine(lines[k])) break;
+              const cleanedSub = lines[k].replace(/^\d+\.\s*/, '').replace(/\s+/g, '');
+              if (cleanedSub) subAddrs.push(cleanedSub);
+            }
+            if (subAddrs.length > 0) {
+              pickupLocation = subAddrs.join(' ＋ ');
+            }
+          }
+        } else if (/^(?:\d+\.\s*)?(?:下車地點|下車|目的地(?:\([^)]*\))?|送達|前往)\s*[:：]/.test(line)) {
+          const inlineVal = line.replace(/^(?:\d+\.\s*)?(?:下車地點|下車|目的地(?:\([^)]*\))?|送達|前往)\s*[:：]\s*/, '').replace(/\s+/g, '');
+          if (inlineVal) {
+            dropoffLocation = inlineVal;
+          } else {
+            const subAddrs = [];
+            for (let k = i + 1; k < lines.length; k++) {
+              if (isFieldHeaderLine(lines[k])) break;
+              const cleanedSub = lines[k].replace(/^\d+\.\s*/, '').replace(/\s+/g, '');
+              if (cleanedSub) subAddrs.push(cleanedSub);
+            }
+            if (subAddrs.length > 0) {
+              dropoffLocation = subAddrs.join(' ＋ ');
+            }
+          }
         }
       }
 
@@ -3116,7 +3103,7 @@
         return { orders: parseOrdersByLocalRules(rawText), engine: 'local' };
       }
       try {
-        const prompt = `請將以下台灣機場接送或包車訂車單文字解析為 JSON 陣列，每筆物件包含欄位：type ("pickup" 接機 或 "dropoff" 送機), date ("YYYY-MM-DD"), time ("HH:MM" 24小時制), flightNo (航班代號如 "BR15" 或 ""), terminal ("第1航廈" 或 "第2航廈" 或 ""), pickupLocation (完整上車地址), dropoffLocation (完整下車地址), passengerName (乘客稱呼), passengerPhone (電話), fare (純數字車資金額), note (行李或備註)。只輸出純 JSON 陣列，不要任何 markdown 標記。原文：\n${rawText}`;
+        const prompt = `請將以下台灣機場接送或包車訂車單文字解析為 JSON 陣列，每筆物件包含欄位：type ("pickup" 接機 或 "dropoff" 送機), date ("YYYY-MM-DD"), time ("HH:MM" 24小時制), flightNo (航班代號如 "BR15" 或 ""), terminal ("第1航廈" 或 "第2航廈" 或 ""), pickupLocation (完整上車地址，若有多點上車請用 " ＋ " 串接), dropoffLocation (完整下車地址), passengerName (乘客稱呼，勿抓標題文字), passengerPhone (電話), fare (純數字車資金額，如 "2000接機" 請填 2000), note (行李或備註)。只輸出純 JSON 陣列，不要任何 markdown 標記。原文：\n${rawText}`;
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -3197,7 +3184,7 @@
       const countEl = document.getElementById('import-preview-count');
       const listEl = document.getElementById('import-preview-list');
       if (box) box.classList.remove('hidden');
-      if (badge) badge.textContent = result.engine === 'ai' ? '🤖 Gemini AI 智慧解析預覽' : '⚡ 本地雙引擎規則預覽';
+      if (badge) badge.textContent = result.engine === 'ai' ? '🤖 Gemini AI 智慧解析預覽' : '⚡ 本地軍規雙引擎解析預覽';
       if (countEl) countEl.textContent = `共 ${result.orders.length} 筆`;
       if (listEl) {
         listEl.innerHTML = result.orders.map(o => `
@@ -3309,7 +3296,6 @@
             </button>
           </div>
 
-          <!-- 上下車地點與複製／導航 -->
           <div class="bg-white border border-cream-border rounded-2xl p-3.5 space-y-3">
             <div>
               <div class="flex items-center justify-between gap-2">
@@ -3329,7 +3315,6 @@
             </div>
           </div>
 
-          <!-- 貴賓聯絡與車資結算 -->
           <div class="bg-white border border-cream-border rounded-2xl p-3.5 space-y-3">
             <div class="flex items-center justify-between">
               <div>
@@ -3353,7 +3338,6 @@
               </div>
             </div>
 
-            <!-- 一鍵收款結案區 -->
             <div class="pt-2.5 border-t border-cream-border space-y-2">
               <div class="text-xs font-black text-cream-text">🪙 選擇收款方式並結案入帳：</div>
               <div class="grid grid-cols-3 gap-2">
@@ -3364,7 +3348,6 @@
             </div>
           </div>
 
-          <!-- 原始訂車單全文 -->
           <div class="bg-[#0B1E36] text-white/90 rounded-2xl p-3.5 text-xs font-mono whitespace-pre-wrap leading-relaxed">${escapeHtml(order.rawText || '無原始訂車單備份')}</div>
         </div>
       `;
@@ -3546,7 +3529,6 @@
       if (elTrans) elTrans.textContent = `$${transfer.toLocaleString()}`;
       if (elCount) elCount.textContent = `共 ${done.length} 趟`;
 
-      // 更新本月遊俠金幣目標 EXP 進度條（永遠統計本月實收對比目標）
       const monthGross = orders
         .filter(o => o.completed && (o.date || '').startsWith(monthPrefix))
         .reduce((s, o) => s + (Number(o.fare) || 0) + (Number(o.adjustAmount) || 0), 0);
@@ -3567,7 +3549,6 @@
           : `距離本月破關還差 $${rem.toLocaleString()}`;
       }
 
-      // 更新今日業績達 $6,000 無敵星解鎖進度
       const todayGross = orders
         .filter(o => o.completed && o.date === todayStr)
         .reduce((s, o) => s + (Number(o.fare) || 0) + (Number(o.adjustAmount) || 0), 0);
@@ -3584,7 +3565,6 @@
         elStarBtn.classList.toggle('hidden', !starUnlocked);
       }
 
-      // 渲染當期支出明細
       const expListEl = document.getElementById('finance-expense-list');
       if (expListEl) {
         expListEl.innerHTML = periodExpenses.length === 0
