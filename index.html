@@ -54,14 +54,12 @@
       overscroll-behavior-y: none;
       overflow-x: clip;
     }
-    /* iPhone 瀏海與底部小白條安全區支援 */
     .safe-pb-nav {
       padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
     }
     .safe-pb-main {
       padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
     }
-    /* 杜絕 iPhone 點擊輸入框自動放大畫面 */
     input, textarea, select {
       font-size: 16px !important;
     }
@@ -72,7 +70,6 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    /* RGB 動態邊框流光效果 */
     @keyframes rgbBorderFlow {
       0% { background-position: 0% 50%; }
       50% { background-position: 100% 50%; }
@@ -100,7 +97,6 @@
       animation: rgbBorderFlow 3.5s ease infinite;
       box-shadow: 0 14px 36px rgba(16, 185, 129, 0.35);
     }
-    /* 即將下車／抵達目的地七彩 RGB 慶祝燈光框 */
     .rgb-card-arriving-fare {
       border-radius: 28px;
       padding: 4px;
@@ -108,12 +104,6 @@
       background-size: 400% 400%;
       animation: rgbBorderFlow 1.6s linear infinite;
       box-shadow: 0 0 28px rgba(251, 191, 36, 0.65), 0 0 48px rgba(16, 185, 129, 0.45);
-    }
-    @keyframes runwayDash {
-      to { stroke-dashoffset: -28; }
-    }
-    .anim-runway-flow {
-      animation: runwayDash 1.2s linear infinite;
     }
     @keyframes carBounce {
       0%, 100% { transform: translateY(0px); }
@@ -148,15 +138,9 @@
       50% { opacity: 0.85; transform: translateY(-2px) scaleX(1.06); }
       100% { opacity: 0; transform: translateY(-7px) scaleX(0.95); }
     }
-    .anim-coffee-steam-1 {
-      animation: coffeeSteamRise 2.2s ease-in-out infinite;
-    }
-    .anim-coffee-steam-2 {
-      animation: coffeeSteamRise 2.2s ease-in-out 0.7s infinite;
-    }
-    .anim-coffee-steam-3 {
-      animation: coffeeSteamRise 2.2s ease-in-out 1.4s infinite;
-    }
+    .anim-coffee-steam-1 { animation: coffeeSteamRise 2.2s ease-in-out infinite; }
+    .anim-coffee-steam-2 { animation: coffeeSteamRise 2.2s ease-in-out 0.7s infinite; }
+    .anim-coffee-steam-3 { animation: coffeeSteamRise 2.2s ease-in-out 1.4s infinite; }
     @keyframes speedFlashAlert {
       0%, 100% { background-color: #DC2626; color: #FFFFFF; border-color: #FDE047; transform: scale(1); }
       50% { background-color: #FACC15; color: #1E1B16; border-color: #DC2626; transform: scale(1.06); }
@@ -178,7 +162,6 @@
     .anim-siren-light {
       animation: sirenRedBlue 0.4s linear infinite;
     }
-    /* 達成條件即時慶祝動畫：無敵星旋轉跳躍 & 破關升旗與星塵飄落 */
     @keyframes starBounceSpin {
       0% { transform: scale(0.3) rotate(-35deg) translateY(30px); opacity: 0; }
       35% { transform: scale(1.18) rotate(12deg) translateY(-10px); opacity: 1; }
@@ -203,7 +186,35 @@
     .anim-confetti-piece {
       animation: confettiFall var(--dur, 2.4s) ease-out var(--delay, 0s) forwards;
     }
-    /* 夜間護眼模式：全面修正淺色底卡與深藍字對比度 */
+    /* 瑪利歐頂磚塊單顆金幣彈跳 */
+    @keyframes marioSingleCoinPop {
+      0% { transform: translate(-50%, 0px) scale(0.7) rotateY(0deg); opacity: 1; }
+      45% { transform: translate(-50%, -44px) scale(1.2) rotateY(360deg); opacity: 1; }
+      100% { transform: translate(-50%, -62px) scale(0.9) rotateY(720deg); opacity: 0; }
+    }
+    .anim-mario-coin-pop {
+      animation: marioSingleCoinPop 0.62s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+    }
+    /* 瑪利歐問號磚塊被頂起 */
+    @keyframes marioBlockBump {
+      0% { transform: translateY(0px) scale(0.85); }
+      35% { transform: translateY(-22px) scale(1.14); }
+      70% { transform: translateY(3px) scale(0.98); }
+      100% { transform: translateY(0px) scale(1); }
+    }
+    .anim-mario-block-bump {
+      animation: marioBlockBump 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    /* 金幣噴泉拋物線彈飛 */
+    @keyframes marioCoinFountain {
+      0% { transform: translate(0px, 0px) scale(0.6) rotate(0deg); opacity: 1; }
+      35% { transform: translate(var(--tx-mid, 20px), var(--ty-peak, -140px)) scale(1.25) rotate(240deg); opacity: 1; }
+      100% { transform: translate(var(--tx-end, 40px), 260px) scale(1) rotate(680deg); opacity: 0; }
+    }
+    .anim-mario-coin-fountain {
+      animation: marioCoinFountain var(--dur, 1.6s) cubic-bezier(0.2, 0.75, 0.4, 1) var(--delay, 0s) forwards;
+    }
+    /* 夜間護眼模式：高對比修正 */
     body.dark-mode {
       background-color: #0D1117;
       color: #F3F4F6;
@@ -230,7 +241,7 @@
     body.dark-mode .text-\[\#122E50\] {
       color: #F3F4F6 !important;
     }
-    /* 亮黃底與亮彩寶箱卡片強制深墨黑字，確保夜間模式絕不變「黃底白字」 */
+    /* 亮黃寶箱卡片強制高對比：深墨黑字＋白底黑字按鈕，夜間模式絕不變黑底黑字 */
     .yellow-card-ink,
     body.dark-mode .yellow-card-ink,
     body.dark-mode .yellow-card-ink * {
@@ -238,12 +249,21 @@
     }
     .yellow-card-ink .badge-dark-pill,
     body.dark-mode .yellow-card-ink .badge-dark-pill {
+      background-color: #122E50 !important;
       color: #FDE047 !important;
     }
     .yellow-card-ink .btn-dark-pill,
     body.dark-mode .yellow-card-ink .btn-dark-pill,
     body.dark-mode .yellow-card-ink .btn-dark-pill * {
+      background-color: #122E50 !important;
       color: #FFFFFF !important;
+    }
+    .yellow-card-ink .btn-white-pill,
+    body.dark-mode .yellow-card-ink .btn-white-pill,
+    body.dark-mode .yellow-card-ink .btn-white-pill * {
+      background-color: #FFFFFF !important;
+      color: #0B192C !important;
+      border: 1.5px solid #0B192C !important;
     }
     body.dark-mode .text-cream-muted {
       color: #A5B0C2 !important;
@@ -261,7 +281,6 @@
   </style>
 </head>
 <body class="min-h-screen flex justify-center">
-  <!-- 手機駕駛艙主外框（改用 overflow-x-clip 避免破壞 iOS Safari fixed 定位） -->
   <div id="app-shell" class="w-full max-w-[480px] min-h-screen bg-cream-bg relative flex flex-col shadow-2xl border-x border-cream-border" style="overflow-x: clip;">
 
     <!-- 頂部即時通知推播橫幅 -->
@@ -273,10 +292,16 @@
       <button type="button" onclick="hideBanner()" class="px-4 py-2.5 rounded-2xl bg-amber-400 text-[#122E50] text-sm font-black shrink-0 shadow-sm active:scale-95 transition">知道了</button>
     </div>
 
-    <!-- 達成成就即時慶祝動畫覆蓋層（不阻擋操作、3.4 秒後自動淡出） -->
+    <!-- 達成成就即時慶祝動畫覆蓋層 -->
     <div id="celebration-overlay" class="hidden fixed inset-0 z-40 pointer-events-none flex flex-col items-center justify-center overflow-hidden">
       <div id="celebration-confetti-layer" class="absolute inset-0 overflow-hidden"></div>
       <div id="celebration-center-stage" class="relative z-10 flex flex-col items-center text-center px-6"></div>
+    </div>
+
+    <!-- 瑪利歐問號磚塊金幣噴泉彩蛋覆蓋層 -->
+    <div id="mario-block-egg-overlay" class="hidden fixed inset-0 z-40 pointer-events-none flex items-center justify-center overflow-hidden">
+      <div id="mario-block-coins-layer" class="absolute inset-0 overflow-hidden"></div>
+      <div id="mario-block-center" class="relative z-10 flex flex-col items-center"></div>
     </div>
 
     <!-- 主內容捲動區 -->
@@ -284,9 +309,9 @@
 
       <!-- ==================== 1. 接單與核心任務圖卡大廳 ==================== -->
       <section id="tab-orders" class="block">
-        <!-- 頁首：問候語、專屬車牌徽章、夜間模式與鬧鐘 -->
-        <header class="px-5 pt-5 pb-3 flex items-start justify-between gap-2">
-          <div class="min-w-0">
+        <!-- 頁首：待命中顯示完整問候；一旦「出發」或「乘客已上車」自動收合聚焦核心資訊卡 -->
+        <header id="orders-main-header" class="px-5 pt-5 pb-3 flex items-start justify-between gap-2 transition-all duration-300">
+          <div id="greeting-left-block" class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <h1 id="greeting-title" class="text-[22px] font-black text-cream-text tracking-tight">早安，智俊</h1>
               <span id="header-plate-badge" class="hidden px-2.5 py-0.5 rounded-lg bg-[#122E50] text-amber-300 font-mono text-xs font-black tracking-wider shadow-sm">
@@ -302,7 +327,7 @@
             <p id="greeting-sub" class="text-xs font-bold text-cream-muted mt-1">行車平安順心 • 專注核心接送動態</p>
           </div>
 
-          <div class="flex items-center gap-2 shrink-0">
+          <div id="header-right-tools" class="flex items-center gap-2 shrink-0">
             <button id="dark-mode-toggle-btn" type="button" onclick="toggleDarkMode()" title="切換夜間護眼模式" class="w-10 h-10 rounded-full bg-white border border-cream-border flex items-center justify-center text-base shadow-sm active:scale-95 transition">
               🌙
             </button>
@@ -314,7 +339,7 @@
         </header>
 
         <!-- 頂部四項精簡篩選膠囊：全部 / 接 / 送 / 已完成 -->
-        <div class="px-5 pb-3">
+        <div id="orders-filter-bar" class="px-5 pb-3">
           <div class="grid grid-cols-4 gap-1.5 bg-cream-pill p-1.5 rounded-2xl">
             <button id="filter-all" type="button" data-skip-global-sound="1" onclick="playNintendoHookSound('mario1Up'); setOrderFilter('all');" class="py-2 rounded-xl text-xs font-black bg-[#122E50] text-white shadow-sm transition">
               全部 <span id="count-all">0</span>
@@ -331,16 +356,14 @@
           </div>
         </div>
 
-        <!-- 核心駕駛艙儀表板圖卡（在全部/接機/送機時顯示；切換至「已完成」時自動隱藏） -->
+        <!-- 核心駕駛艙儀表板圖卡 -->
         <div id="flight-tracker-section" class="px-5 pb-3">
           <div id="flight-tracker-wrapper" class="rgb-card-normal transition-all duration-500">
-            <div id="flight-tracker-card" class="bg-gradient-to-br from-[#122E50] via-[#0F2744] to-[#0A1D33] rounded-[26px] p-4 text-white">
-              <!-- 由 JS 動態渲染接機雷達或送機貓狗專車圖卡 -->
-            </div>
+            <div id="flight-tracker-card" class="bg-gradient-to-br from-[#122E50] via-[#0F2744] to-[#0A1D33] rounded-[26px] p-4 text-white"></div>
           </div>
         </div>
 
-        <!-- 歷史已完成訂單列表（僅在點選「已完成」分頁標籤時顯示） -->
+        <!-- 歷史已完成訂單列表 -->
         <div id="completed-orders-section" class="hidden px-5 pb-4 space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="text-base font-black text-cream-text">已完成接送紀錄</h2>
@@ -373,7 +396,6 @@
           </button>
         </div>
 
-        <!-- 月曆檢視卡 -->
         <div class="bg-cream-card border border-cream-border rounded-3xl p-4 shadow-sm">
           <div class="flex items-center justify-between mb-3">
             <button type="button" onclick="changeCalendarMonth(-1)" class="w-8 h-8 rounded-full bg-cream-pill font-black text-sm">‹</button>
@@ -386,7 +408,6 @@
           <div id="calendar-grid" class="grid grid-cols-7 gap-1 text-center"></div>
         </div>
 
-        <!-- 行程列表篩選 -->
         <div class="flex items-center gap-2">
           <button id="sched-filter-active" type="button" onclick="setScheduleFilter('active')" class="px-3.5 py-1.5 rounded-full bg-[#122E50] text-white text-xs font-black">進行中任務</button>
           <button id="sched-filter-all" type="button" onclick="setScheduleFilter('all')" class="px-3.5 py-1.5 rounded-full bg-cream-pill text-cream-text text-xs font-black">全部行程</button>
@@ -408,7 +429,6 @@
           </button>
         </div>
 
-        <!-- 時間維度篩選膠囊：今日 / 本週 / 本月 / 全部 -->
         <div class="grid grid-cols-4 gap-1.5 bg-cream-pill p-1.5 rounded-2xl">
           <button id="fin-period-today" type="button" data-skip-global-sound="1" onclick="setFinancePeriod('today')" class="py-2 rounded-xl text-xs font-black text-cream-text transition">今日</button>
           <button id="fin-period-week" type="button" data-skip-global-sound="1" onclick="setFinancePeriod('week')" class="py-2 rounded-xl text-xs font-black text-cream-text transition">本週</button>
@@ -416,7 +436,6 @@
           <button id="fin-period-all" type="button" data-skip-global-sound="1" onclick="setFinancePeriod('all')" class="py-2 rounded-xl text-xs font-black text-cream-text transition">全部</button>
         </div>
 
-        <!-- 遊戲化月收入目標 EXP 金幣進度條 -->
         <div class="bg-cream-card border border-cream-border rounded-3xl p-4 shadow-sm space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5">
@@ -434,7 +453,6 @@
             <span id="finance-goal-status" class="text-cream-muted">距離本月破關還差 $80,000</span>
             <span id="finance-goal-pct" class="font-mono text-emerald-700">0%</span>
           </div>
-          <!-- 當日業績達 $6,000 無敵星解鎖狀態徽章 -->
           <div id="daily-star-status-pill" class="pt-2 border-t border-cream-border flex items-center justify-between gap-2 text-xs font-black">
             <span id="daily-star-status-text" class="text-cream-muted">⭐ 今日業績再差 $6,000 解鎖無敵星音效</span>
             <button id="daily-star-replay-btn" type="button" data-skip-global-sound="1" onclick="playNintendoHookSound('marioStar')" class="hidden px-2.5 py-1 rounded-full bg-amber-400 text-[#0B192C] text-[11px] font-black shadow-sm active:scale-95 transition">
@@ -443,7 +461,6 @@
           </div>
         </div>
 
-        <!-- 營收與實賺淨利總覽大卡 -->
         <div class="bg-gradient-to-br from-[#122E50] to-[#0A1D33] rounded-3xl p-5 text-white shadow-lg space-y-4">
           <div class="flex items-start justify-between gap-2">
             <div>
@@ -472,7 +489,6 @@
           </div>
         </div>
 
-        <!-- 跑車支出與代墊記帳快速區 -->
         <div class="bg-cream-card border border-cream-border rounded-3xl p-4 shadow-sm space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-sm font-black text-cream-text">⛽ 記一筆跑車支出／代墊</span>
@@ -495,7 +511,6 @@
           <div id="finance-expense-list" class="space-y-1.5"></div>
         </div>
 
-        <!-- 帳務明細列表 -->
         <div class="space-y-2.5">
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-black text-cream-text">已結案車資明細</h3>
@@ -507,7 +522,6 @@
 
       <!-- ==================== 4. 個人設定與雷達金鑰分頁 ==================== -->
       <section id="tab-profile" class="hidden px-5 pt-5 pb-4 space-y-4">
-        <!-- 駕駛專屬個人檔案頭像卡 -->
         <div class="bg-gradient-to-br from-[#122E50] via-[#173963] to-[#0B1E36] rounded-3xl p-5 text-white shadow-lg">
           <div class="flex items-center gap-3.5">
             <div class="w-14 h-14 rounded-2xl bg-amber-400 text-[#122E50] flex items-center justify-center text-2xl font-black shadow-md shrink-0">
@@ -538,7 +552,20 @@
           </div>
         </div>
 
-        <!-- 專屬車牌號碼設定卡片 -->
+        <!-- 一鍵自動壓力測試診斷中心 -->
+        <div class="bg-cream-card border-2 border-amber-400/70 rounded-3xl p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-base font-black text-cream-text">🧪 訂車單辨識引擎自動壓力測試</div>
+              <div class="text-xs font-bold text-cream-muted mt-0.5">免手動複製！一鍵實測 10 種魔鬼級派車單格式</div>
+            </div>
+            <button type="button" onclick="runAutomatedStressTest()" class="px-3.5 py-2.5 rounded-xl bg-amber-400 text-[#0B192C] text-xs font-black shrink-0 shadow-sm active:scale-95 transition">
+              ▶ 立即實測 10 組
+            </button>
+          </div>
+          <div id="stress-test-result-box" class="hidden space-y-2 pt-2 border-t border-cream-border"></div>
+        </div>
+
         <div class="bg-cream-card border border-cream-border rounded-3xl p-4 space-y-3 shadow-sm">
           <div class="flex items-center justify-between">
             <span class="text-base font-black text-cream-text">🚘 我的車牌號碼</span>
@@ -552,7 +579,6 @@
           </div>
         </div>
 
-        <!-- 顯示與快捷匯出工具卡片 -->
         <div class="bg-cream-card border border-cream-border rounded-3xl p-4 space-y-3 shadow-sm">
           <div class="flex items-center justify-between">
             <div>
@@ -595,7 +621,6 @@
           </div>
         </div>
 
-        <!-- 全球航空雷達全自動同步設定 (AirLabs API Key) -->
         <div class="bg-cream-card border border-cream-border rounded-3xl p-4 space-y-3 shadow-sm">
           <div class="flex items-center justify-between gap-2">
             <span class="text-base font-black text-cream-text">✈️ 全球航空雷達全自動同步</span>
@@ -615,24 +640,41 @@
           </button>
         </div>
 
-        <!-- AI 智慧訂車單語意解析引擎設定 (Gemini API Key) -->
         <div class="bg-cream-card border border-cream-border rounded-3xl p-4 space-y-3 shadow-sm">
           <div class="flex items-center justify-between gap-2">
             <span class="text-base font-black text-cream-text">🤖 AI 智慧訂車單解析大腦</span>
             <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-xs font-black text-sky-700 underline">免費取得 Gemini 金鑰 ↗</a>
           </div>
           <p class="text-xs font-bold text-cream-muted leading-relaxed">
-            填入免費 Gemini API Key（格式 <span class="font-mono text-sky-700">AIza...</span> 開頭）後，無論 LINE 派單格式多亂皆可智慧解析；未填寫或離線時自動啟用本地軍規規則解析。
+            填入免費 Gemini API Key（格式 <span class="font-mono text-sky-700">AIza...</span> 開頭）後啟用雲端語意解析；未填寫時直接秒速啟用本地軍規規則引擎，不發送多餘外部請求。
           </p>
           <div class="flex items-center gap-2">
-            <input id="gemini-key-input" type="text" placeholder="貼上 Gemini API Key（選填，AIza... 開頭）" class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-cream-border font-mono text-xs font-bold text-cream-text focus:outline-none focus:border-[#122E50]" />
+            <input id="gemini-key-input" type="password" autocomplete="off" placeholder="貼上 Gemini API Key（選填，AIza... 開頭）" class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-cream-border font-mono text-xs font-bold text-cream-text focus:outline-none focus:border-[#122E50]" />
             <button type="button" onclick="saveGeminiKey()" class="px-4 py-2.5 rounded-xl bg-[#122E50] text-white text-xs font-black shrink-0 active:scale-95 transition">
               儲存 AI 金鑰
             </button>
           </div>
         </div>
 
-        <!-- 資料管理 -->
+        <!-- 完整資料備份與還原系統 -->
+        <div class="bg-cream-card border border-cream-border rounded-3xl p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-base font-black text-cream-text">💾 完整資料備份與還原</div>
+              <div class="text-xs font-bold text-cream-muted mt-0.5">將所有訂車單、帳務開銷與設定匯出為 JSON 檔</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="exportFullBackupJson()" class="py-3 px-3 rounded-2xl bg-[#122E50] text-white text-xs font-black shadow-sm active:scale-95 transition">
+              📤 匯出完整備份 (.json)
+            </button>
+            <button type="button" onclick="document.getElementById('backup-restore-file-input').click()" class="py-3 px-3 rounded-2xl bg-emerald-600 text-white text-xs font-black shadow-sm active:scale-95 transition">
+              📥 還原備份檔案
+            </button>
+          </div>
+          <input id="backup-restore-file-input" type="file" accept=".json,application/json" onchange="handleRestoreBackupFile(event)" class="hidden" />
+        </div>
+
         <div class="bg-cream-card border border-cream-border rounded-3xl p-4 space-y-2.5 shadow-sm">
           <div class="flex items-center justify-between">
             <span class="text-sm font-black text-cream-text">資料管理</span>
@@ -660,7 +702,8 @@
         <span class="text-base">＋</span>
         <span>匯入訂車單</span>
       </button>
-      <button id="nav-finance" type="button" data-skip-global-sound="1" onclick="playNintendoHookSound('coin'); switchTab('finance');" class="flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl text-cream-muted font-bold shrink-0">
+      <button id="nav-finance" type="button" data-skip-global-sound="1" onclick="handleFinanceNavTap();" class="relative flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl text-cream-muted font-bold shrink-0 overflow-visible">
+        <div id="nav-finance-coin-pop" class="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2"></div>
         <span class="text-xl">💰</span>
         <span class="text-[11px]">帳務</span>
       </button>
@@ -677,13 +720,17 @@
           <h3 class="text-lg font-black text-cream-text">📥 貼上 LINE 訂車單智慧匯入</h3>
           <button type="button" onclick="closeImportModal()" class="w-9 h-9 rounded-full bg-cream-pill font-black text-sm">✕</button>
         </div>
-        <p class="text-xs font-bold text-cream-muted">長按文字框貼上派單全文後，可先點「🔍 預覽解析」核對時間、地點與車資金額，確認無誤再確立任務。</p>
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-bold text-cream-muted">貼上派單全文後，先點「🔍 預覽解析」核對再確立任務。</p>
+          <button type="button" onclick="closeImportModal(); switchTab('profile'); runAutomatedStressTest();" class="px-2.5 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-[11px] font-black shrink-0 active:scale-95 transition">
+            🧪 10組自動實測
+          </button>
+        </div>
         <textarea id="import-raw-text" rows="6" oninput="clearImportPreview()" placeholder="請長按此處貼上派單群組或客戶傳來的訂車單全文..." class="w-full p-3.5 rounded-2xl bg-white border border-cream-border text-sm font-medium text-cream-text focus:outline-none focus:border-[#122E50]"></textarea>
 
-        <!-- 解析結果預覽區 -->
         <div id="import-preview-box" class="hidden space-y-2.5 bg-white border border-cream-border rounded-2xl p-3.5">
           <div class="flex items-center justify-between">
-            <span id="import-preview-engine-badge" class="text-xs font-black text-[#122E50]">🔍 辨識預覽結果（請核對金額與時間）</span>
+            <span id="import-preview-engine-badge" class="text-xs font-black text-[#122E50]">🔍 辨識預覽結果</span>
             <span id="import-preview-count" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-black">共 1 筆</span>
           </div>
           <div id="import-preview-list" class="space-y-2"></div>
@@ -746,7 +793,6 @@
 
     <!-- ==================== 彈窗 4：全螢幕《遊俠專車 • 國道接金幣》遊戲舞台 ==================== -->
     <div id="minigame-fullscreen-overlay" class="hidden fixed inset-0 z-50 bg-gradient-to-b from-[#071324] via-[#0B1E36] to-[#06101E] text-white flex flex-col justify-between p-4 select-none" style="padding-top: calc(1rem + env(safe-area-inset-top, 0px)); padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));">
-      <!-- 頂部計分板與結束按鈕 -->
       <div class="flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2 flex-wrap">
           <span id="mg-fs-score" class="px-3.5 py-1.5 rounded-full bg-amber-400 text-[#0B192C] font-mono text-sm font-black shadow-md">🪙 0 枚</span>
@@ -757,19 +803,13 @@
         </button>
       </div>
 
-      <!-- 全螢幕三線道國道主賽道（支援左右點擊與左右滑動切換車道） -->
       <div id="mg-fs-track" class="relative flex-1 my-3 rounded-3xl bg-[#081629] border-2 border-sky-400/30 shadow-[inset_0_0_40px_rgba(0,0,0,0.65)] overflow-hidden">
-        <!-- 三線道分隔線與快速點擊切換區 -->
         <div class="absolute inset-0 grid grid-cols-3 z-10">
           <div onclick="moveRangerMiniGameLane(0)" class="border-r-2 border-dashed border-amber-300/25 cursor-pointer active:bg-white/5"></div>
           <div onclick="moveRangerMiniGameLane(1)" class="border-r-2 border-dashed border-amber-300/25 cursor-pointer active:bg-white/5"></div>
           <div onclick="moveRangerMiniGameLane(2)" class="cursor-pointer active:bg-white/5"></div>
         </div>
-
-        <!-- 動態掉落物品層 -->
         <div id="mg-fs-items-layer" class="absolute inset-0 pointer-events-none z-20"></div>
-
-        <!-- 遊俠橘貓專車 -->
         <div id="mg-fs-car" class="absolute bottom-4 -translate-x-1/2 transition-all duration-150 pointer-events-none z-20" style="left: 50%;">
           <div class="scale-95 origin-bottom">
             <svg class="w-[94px] h-[66px] overflow-visible anim-car-bounce" viewBox="0 0 128 88" fill="none">
@@ -799,8 +839,6 @@
             </svg>
           </div>
         </div>
-
-        <!-- 遊戲結束覆蓋層 -->
         <div id="mg-fs-gameover" class="hidden absolute inset-0 z-30 bg-[#081629]/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center space-y-3.5">
           <div class="text-5xl">🚧</div>
           <div class="text-2xl font-black text-amber-300">撞到三角錐啦！</div>
@@ -816,7 +854,6 @@
         </div>
       </div>
 
-      <!-- 底部大尺寸左右車道切換按鈕 -->
       <div class="grid grid-cols-2 gap-3 shrink-0">
         <button type="button" data-skip-global-sound="1" onclick="stepRangerMiniGameLane(-1)" class="py-4 rounded-2xl bg-white/15 border border-white/15 text-base font-black text-white active:scale-95 transition">
           ◀ 向左切換車道
@@ -850,6 +887,8 @@
     let financePeriod = 'month';
     let selectedExpenseCat = '⛽ 加油';
     let triggeredAlertKeys = new Set();
+    let financeTabTapCount = 0;
+    let financeTabTapResetTimer = null;
     let miniGameState = {
       active: false,
       gameOver: false,
@@ -912,7 +951,6 @@
       }
     }
 
-    // iPhone Safari 首次觸控自動喚醒音訊通道
     function unlockIosAudioChannel() {
       const ctx = getAudioContext();
       if (!ctx) return;
@@ -1178,6 +1216,78 @@
       }
     }, true);
 
+    // 連按「💰 帳務」10 次頂出瑪利歐問號磚塊與金幣噴泉彩蛋
+    function handleFinanceNavTap() {
+      switchTab('finance');
+      financeTabTapCount += 1;
+      clearTimeout(financeTabTapResetTimer);
+      financeTabTapResetTimer = setTimeout(() => {
+        financeTabTapCount = 0;
+      }, 4200);
+
+      // 每次點擊都在帳務按鈕上方冒出一顆旋轉金幣
+      const popContainer = document.getElementById('nav-finance-coin-pop');
+      if (popContainer) {
+        const coinEl = document.createElement('div');
+        coinEl.className = 'anim-mario-coin-pop flex flex-col items-center';
+        coinEl.innerHTML = `<span class="text-lg drop-shadow">🪙</span>`;
+        popContainer.appendChild(coinEl);
+        setTimeout(() => coinEl.remove(), 650);
+      }
+
+      if (financeTabTapCount >= 10) {
+        financeTabTapCount = 0;
+        playNintendoHookSound('mario1Up');
+        triggerMarioQuestionBlockEasterEgg();
+      } else {
+        playNintendoHookSound('coin');
+      }
+    }
+
+    function triggerMarioQuestionBlockEasterEgg() {
+      const overlay = document.getElementById('mario-block-egg-overlay');
+      const coinsLayer = document.getElementById('mario-block-coins-layer');
+      const centerEl = document.getElementById('mario-block-center');
+      if (!overlay || !coinsLayer || !centerEl) return;
+
+      clearTimeout(overlay._hideTimer);
+
+      // 產生 20 枚從問號磚塊向四面八方噴發的旋轉金幣
+      let coinsHtml = '';
+      for (let i = 0; i < 20; i++) {
+        const angleSpread = (i - 9.5) * 18 + (Math.random() * 14 - 7);
+        const txMid = Math.round(angleSpread * 0.75);
+        const txEnd = Math.round(angleSpread * 1.45);
+        const tyPeak = Math.round(-130 - Math.random() * 110);
+        const dur = (1.35 + Math.random() * 0.65).toFixed(2);
+        const delay = (Math.random() * 0.25).toFixed(2);
+        const sizeCls = i % 3 === 0 ? 'text-4xl' : 'text-2xl';
+        coinsHtml += `<div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 ${sizeCls} anim-mario-coin-fountain drop-shadow-[0_6px_12px_rgba(250,204,21,0.75)]" style="--tx-mid:${txMid}px; --tx-end:${txEnd}px; --ty-peak:${tyPeak}px; --dur:${dur}s; --delay:${delay}s;">🪙</div>`;
+      }
+      coinsLayer.innerHTML = coinsHtml;
+
+      centerEl.innerHTML = `
+        <div class="anim-mario-block-bump flex flex-col items-center">
+          <div class="w-24 h-24 rounded-2xl bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 border-4 border-[#0B192C] shadow-[0_18px_40px_rgba(250,204,21,0.85)] flex items-center justify-center relative">
+            <span class="w-2 h-2 rounded-full bg-[#0B192C] absolute top-2 left-2"></span>
+            <span class="w-2 h-2 rounded-full bg-[#0B192C] absolute top-2 right-2"></span>
+            <span class="w-2 h-2 rounded-full bg-[#0B192C] absolute bottom-2 left-2"></span>
+            <span class="w-2 h-2 rounded-full bg-[#0B192C] absolute bottom-2 right-2"></span>
+            <span class="text-5xl font-black text-[#0B192C] drop-shadow-[0_2px_0_#FEF9C3]">?</span>
+          </div>
+          <div class="mt-3 px-4 py-1.5 rounded-full bg-[#122E50] border-2 border-amber-300 text-amber-300 text-xs font-black shadow-lg">
+            🧱 頂破隱藏金幣磚塊！1-UP 荷包滿滿！
+          </div>
+        </div>
+      `;
+
+      overlay.classList.remove('hidden');
+      showBanner('🧱 發現隱藏瑪利歐問號磚塊！', '連按 10 次觸發金幣噴泉，祝智俊今天財源滾滾、一路順風！', true);
+      overlay._hideTimer = setTimeout(() => {
+        overlay.classList.add('hidden');
+      }, 2400);
+    }
+
     // ==========================================
     // 3. 基礎工具、設定與橫幅通知
     // ==========================================
@@ -1421,86 +1531,141 @@
     function saveAirLabsKey() {
       const input = document.getElementById('airlabs-key-input');
       const val = (input ? input.value : '').trim();
-      localStorage.setItem(AIRLABS_STORAGE_KEY, val);
-      showBanner('✈️ 航空雷達金鑰已儲存', val ? '系統將自動向全球航空雷達同步班機動態' : '已清除金鑰，改用智慧時間軸', false);
+      saveProtectedKey(AIRLABS_STORAGE_KEY, val);
+      showBanner('✈️ 航空雷達金鑰已保護儲存', val ? '系統將自動向全球航空雷達同步班機真實動態' : '已清除金鑰，改用時間軸預估模式', false);
     }
 
     function saveGeminiKey() {
       const input = document.getElementById('gemini-key-input');
       const val = (input ? input.value : '').trim();
-      localStorage.setItem(GEMINI_STORAGE_KEY, val);
-      showBanner('🤖 AI 解析金鑰已儲存', val ? '已啟用 Gemini AI 智慧語意解析引擎' : '已清除金鑰，改用本地軍規規則解析', false);
+      if (val && !val.startsWith('AIza')) {
+        playNintendoHookSound('invalid');
+        showBanner('⚠️ 金鑰格式不符', 'Gemini API Key 通常以 AIza 開頭，請確認後再儲存', false);
+        return;
+      }
+      saveProtectedKey(GEMINI_STORAGE_KEY, val);
+      showBanner('🤖 AI 解析金鑰已保護儲存', val ? '已啟用 Gemini AI 智慧語意解析引擎' : '已清除金鑰，直接啟用本地軍規解析', false);
     }
 
-    // ==========================================
-    // 4. 訂單資料讀寫與預設範例
-    // ==========================================
-    function getDefaultDemoOrders() {
-      const today = new Date();
-      const yyyy = today.getFullYear();
-      const mm = String(today.getMonth() + 1).padStart(2, '0');
-      const dd = String(today.getDate()).padStart(2, '0');
-      const dateStr = `${yyyy}-${mm}-${dd}`;
-      return [
-        {
-          id: 'ord_demo_1',
-          type: 'pickup',
-          date: dateStr,
-          time: '05:40',
-          flightNo: 'BR15',
-          terminal: '第2航廈',
-          pickupLocation: '桃園機場第2航廈',
-          dropoffLocation: '新竹縣竹北市光明六路東二段88號',
-          passengerName: '陳先生',
-          passengerPhone: '0912-345-678',
-          fare: 1500,
-          adjustAmount: 0,
-          adjustNote: '',
-          paymentStatus: 'unpaid',
-          paymentMethod: '',
-          completed: false,
-          flightStage: 'scheduled',
-          flightDelayMin: 0,
-          actualArrivalTime: '',
-          driverDeparted: false,
-          driverArrivedPickup: false,
-          passengerBoarded: false,
-          boardedTimestamp: null,
-          manualProgressOffset: 0,
-          note: '2大2件28吋行李 • 舉牌接機',
-          rawText: `【預約接機】\n日期：${dateStr}\n航班：BR15 預計 05:40 抵達桃園機場第2航廈\n下車：新竹縣竹北市光明六路東二段88號\n貴賓：陳先生 0912-345-678\n車資：1500元（現金）\n備註：2大2件28吋行李`
-        },
-        {
-          id: 'ord_demo_2',
-          type: 'dropoff',
-          date: dateStr,
-          time: '16:30',
-          flightNo: 'CI108',
-          terminal: '第2航廈',
-          pickupLocation: '桃園市楊梅區中山北路二段120號',
-          dropoffLocation: '桃園機場第2航廈',
-          passengerName: '林小姐',
-          passengerPhone: '0988-654-321',
-          fare: 1200,
-          adjustAmount: 0,
-          adjustNote: '',
-          paymentStatus: 'unpaid',
-          paymentMethod: '',
-          completed: false,
-          flightStage: 'scheduled',
-          flightDelayMin: 0,
-          actualArrivalTime: '',
-          driverDeparted: false,
-          driverArrivedPickup: false,
-          passengerBoarded: false,
-          boardedTimestamp: null,
-          manualProgressOffset: 0,
-          note: '2大1小 • 需安全座椅',
-          rawText: `【預約送機】\n日期：${dateStr} 16:30\n上車：桃園市楊梅區中山北路二段120號\n下車：桃園機場第2航廈（CI108）\n貴賓：林小姐 0988-654-321\n車資：1200元`
+    // 全域 XSS 安全跳脫與輕量金鑰保護編碼
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function saveProtectedKey(storageKey, plainVal) {
+      if (!plainVal) {
+        localStorage.removeItem(storageKey);
+        return;
+      }
+      try {
+        const obfuscated = 'yx1:' + btoa(encodeURIComponent(plainVal).split('').reverse().join(''));
+        localStorage.setItem(storageKey, obfuscated);
+      } catch (e) {
+        localStorage.setItem(storageKey, plainVal);
+      }
+    }
+
+    function loadProtectedKey(storageKey) {
+      const raw = (localStorage.getItem(storageKey) || '').trim();
+      if (!raw) return '';
+      if (raw.startsWith('yx1:')) {
+        try {
+          return decodeURIComponent(atob(raw.slice(4)).split('').reverse().join(''));
+        } catch (e) {
+          return '';
         }
-      ];
+      }
+      // 自動升級舊版明文金鑰為編碼儲存
+      saveProtectedKey(storageKey, raw);
+      return raw;
     }
 
+    function exportFullBackupJson() {
+      try {
+        const payload = {
+          app: 'YouxiaShuttle',
+          version: 3,
+          exportedAt: new Date().toISOString(),
+          orders,
+          expenses,
+          settings: {
+            plate: localStorage.getItem(PLATE_STORAGE_KEY) || '',
+            darkMode: localStorage.getItem(DARK_MODE_STORAGE_KEY) || '0',
+            turtleEgg: localStorage.getItem(TURTLE_EGG_STORAGE_KEY) || '1',
+            soundLevel: localStorage.getItem(SOUND_LEVEL_STORAGE_KEY) || '3',
+            monthlyGoal: localStorage.getItem(MONTHLY_GOAL_STORAGE_KEY) || '80000',
+            reminderPrefs: getReminderPrefs()
+          }
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateTag = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `遊俠接送完整備份_${dateTag}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        playNintendoHookSound('coin');
+        showBanner('📤 完整備份檔已匯出', `已打包 ${orders.length} 筆訂車單與 ${expenses.length} 筆帳務紀錄`, false);
+      } catch (e) {
+        playNintendoHookSound('invalid');
+        showBanner('⚠️ 備份匯出失敗', '請確認瀏覽器允許下載檔案', false);
+      }
+    }
+
+    function handleRestoreBackupFile(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(String(e.target?.result || ''));
+          if (!parsed || !Array.isArray(parsed.orders)) {
+            throw new Error('無效的備份檔格式');
+          }
+          orders = parsed.orders;
+          expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
+          saveOrders();
+          saveExpenses();
+          if (parsed.settings) {
+            if (typeof parsed.settings.plate === 'string') localStorage.setItem(PLATE_STORAGE_KEY, parsed.settings.plate);
+            if (typeof parsed.settings.darkMode === 'string') localStorage.setItem(DARK_MODE_STORAGE_KEY, parsed.settings.darkMode);
+            if (typeof parsed.settings.turtleEgg === 'string') localStorage.setItem(TURTLE_EGG_STORAGE_KEY, parsed.settings.turtleEgg);
+            if (typeof parsed.settings.soundLevel === 'string') localStorage.setItem(SOUND_LEVEL_STORAGE_KEY, parsed.settings.soundLevel);
+            if (typeof parsed.settings.monthlyGoal === 'string') localStorage.setItem(MONTHLY_GOAL_STORAGE_KEY, parsed.settings.monthlyGoal);
+            if (parsed.settings.reminderPrefs) localStorage.setItem(REMINDER_PREFS_STORAGE_KEY, JSON.stringify(parsed.settings.reminderPrefs));
+          }
+          applyDarkModeUI();
+          applyDriverPlateUI();
+          applyTurtleEggUI();
+          applySoundLevelUI();
+          applyReminderPrefsUI();
+          renderFlightTracker();
+          renderCompletedOrdersList();
+          if (currentTab === 'finance') renderFinanceTab();
+          if (currentTab === 'schedule') renderScheduleTab();
+          playNintendoHookSound('marioStageClear');
+          showBanner('📥 備份資料已完整還原！', `成功還原 ${orders.length} 筆訂車單與 ${expenses.length} 筆帳務紀錄`, true);
+        } catch (err) {
+          playNintendoHookSound('invalid');
+          showBanner('⚠️ 還原失敗', '檔案格式不正確或已損毀，請選擇正確的遊俠備份 JSON 檔', true);
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ==========================================
+    // 4. 訂單資料讀寫（空白正式環境，不自動載入假示範單）
+    // ==========================================
     function loadOrders() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -1512,7 +1677,7 @@
           }
         }
       } catch (e) {}
-      orders = getDefaultDemoOrders();
+      orders = [];
       saveOrders();
     }
 
@@ -1598,6 +1763,12 @@
       return '';
     }
 
+    function splitMultiLocations(locStr) {
+      const raw = String(locStr || '').trim();
+      if (!raw) return ['未指定地點'];
+      return raw.split(/\s*[＋+]\s*|\n+/).map(s => s.trim()).filter(Boolean);
+    }
+
     function resolvePlaceCoords(addrText) {
       const text = String(addrText || '');
       if (!text) return null;
@@ -1642,13 +1813,7 @@
       const etaDate = new Date(Date.now() + remainingMin * 60000);
       const etaStr = `${String(etaDate.getHours()).padStart(2, '0')}:${String(etaDate.getMinutes()).padStart(2, '0')}`;
 
-      return {
-        totalKm,
-        remainingKm,
-        remainingMin,
-        etaStr,
-        progressPct
-      };
+      return { totalKm, remainingKm, remainingMin, etaStr, progressPct };
     }
 
     // ==========================================
@@ -1732,12 +1897,9 @@
         <svg class="w-[94px] h-[66px] overflow-visible anim-car-bounce" viewBox="0 0 128 88" fill="none">
           <circle cx="10" cy="66" r="4.2" fill="#F8FAFC" opacity="0.75" class="anim-exhaust-pulse" />
           <circle cx="4" cy="60" r="3" fill="#E2E8F0" opacity="0.6" class="anim-exhaust-pulse" />
-
           ${withPassenger ? `
             <path d="M36 10 C36 7, 31 7, 31 10 C31 13, 36 16, 36 16 C36 16, 41 13, 41 10 C41 7, 36 7, 36 10 Z" fill="#F43F5E" />
             <path d="M23 18 C23 16, 19 16, 19 18 C19 20, 23 22.5, 23 22.5 C23 22.5, 27 20, 27 18 C27 16, 23 16, 23 18 Z" fill="#FB7185" />
-
-            <!-- 可愛垂耳萌狗乘客 -->
             <g>
               <ellipse cx="32" cy="36" rx="5.5" ry="10" transform="rotate(18 32 36)" fill="#D97706" stroke="#0F172A" stroke-width="2" />
               <ellipse cx="58" cy="36" rx="5.5" ry="10" transform="rotate(-18 58 36)" fill="#D97706" stroke="#0F172A" stroke-width="2" />
@@ -1753,8 +1915,6 @@
             <line x1="34" y1="48" x2="34" y2="25" stroke="#F8FAFC" stroke-width="2.8" stroke-linecap="round" />
             <path d="M34 25 L53 30.5 L34 36 Z" fill="#38BDF8" stroke="#0F172A" stroke-width="1.8" />
           `}
-
-          <!-- 橘貓車長 -->
           <g>
             <path d="M62 26 L65 5 L78 19 Z" fill="#FB923C" stroke="#0F172A" stroke-width="2.2" stroke-linejoin="round" />
             <path d="M65.5 22 L67.5 10 L75 18 Z" fill="#FDA4AF" />
@@ -1772,14 +1932,11 @@
             <circle cx="89.9" cy="28.5" r="0.95" fill="#FFFFFF" />
             <path d="M79.5 35.5 Q82.5 38.2 85.5 35.5" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round" fill="none" />
           </g>
-
           <path d="M97 48 L103 33" stroke="#E0F2FE" stroke-width="3.8" stroke-linecap="round" />
           <line x1="94" y1="48" x2="99" y2="39" stroke="#334155" stroke-width="3" stroke-linecap="round" />
-
           <path d="M17 56 C17 48.5, 24 46.5, 34 46.5 L102 46.5 C112.5 46.5, 119 52, 119 60.5 L119 66.5 C119 69.5, 115.5 71.5, 111.5 71.5 L23.5 71.5 C19.5 71.5, 17 69.5, 17 65.5 Z" fill="#FACC15" stroke="#0F172A" stroke-width="2.4" />
           <path d="M23 50.5 L106 50.5" stroke="#FEF9C3" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
           <ellipse cx="115.5" cy="56" rx="3.4" ry="4.8" fill="#FEF9C3" />
-
           <circle cx="38" cy="72" r="11" fill="#1E293B" stroke="#0F172A" stroke-width="2.2" />
           <circle cx="38" cy="72" r="5" fill="#FBBF24" />
           <circle cx="38" cy="72" r="2.2" fill="#475569" />
@@ -1906,7 +2063,8 @@
             const activeList = getActiveCandidatesForCurrentFilter();
             const target = activeList.find(o => o.id === pinnedOrderId) || activeList[0];
             if (target && target.driverDeparted && !target.driverArrivedPickup && !target.passengerBoarded) {
-              const targetAddr = target.type === 'pickup' ? (target.terminal || target.pickupLocation) : target.pickupLocation;
+              const firstPickup = splitMultiLocations(target.pickupLocation)[0] || target.pickupLocation;
+              const targetAddr = target.type === 'pickup' ? (target.terminal || firstPickup) : firstPickup;
               const targetCoord = resolvePlaceCoords(targetAddr);
               if (targetCoord) {
                 const dist = calcDistanceKm(driverCurrentCoords.lat, driverCurrentCoords.lng, targetCoord.lat, targetCoord.lng);
@@ -1970,11 +2128,28 @@
       if (filterName === 'completed') {
         if (trackerSec) trackerSec.classList.add('hidden');
         if (compSec) compSec.classList.remove('hidden');
+        updateDrivingFocusHeader(false);
         renderCompletedOrdersList();
       } else {
         if (trackerSec) trackerSec.classList.remove('hidden');
         if (compSec) compSec.classList.add('hidden');
         renderFlightTracker();
+      }
+    }
+
+    // 執勤聚焦模式：按下「出發」或「乘客已上車」後自動收合頂部問候語，讓核心資訊卡全畫面聚焦
+    function updateDrivingFocusHeader(isDrivingActive) {
+      const headerEl = document.getElementById('orders-main-header');
+      const greetLeft = document.getElementById('greeting-left-block');
+      const filterBar = document.getElementById('orders-filter-bar');
+      if (!headerEl || !greetLeft) return;
+
+      if (isDrivingActive) {
+        headerEl.classList.add('hidden');
+        if (filterBar) filterBar.classList.add('pt-3.5');
+      } else {
+        headerEl.classList.remove('hidden');
+        if (filterBar) filterBar.classList.remove('pt-3.5');
       }
     }
 
@@ -2005,16 +2180,14 @@
 
     function autoAdvanceFlightTimeline(order) {
       if (!order || order.completed || order.type !== 'pickup') return;
+      // 若已由全球航空雷達或駕駛手動確認真實降落，則不再覆寫
+      if (order.flightLandedVerified) return;
       const schedTs = getOrderTimestamp(order) + (Number(order.flightDelayMin) || 0) * 60000;
       const now = Date.now();
       const diffMin = (schedTs - now) / 60000;
-      if (diffMin <= 0 && order.flightStage !== 'landed') {
-        order.flightStage = 'landed';
-        if (!order.actualArrivalTime) {
-          order.actualArrivalTime = getAdjustedTimeStr(order.time, order.flightDelayMin);
-        }
+      if (diffMin <= 0 && order.flightStage !== 'eta_reached') {
+        order.flightStage = 'eta_reached';
         saveOrders();
-        triggerFlightLandedAlertIfNeeded(order);
       } else if (diffMin > 0 && diffMin <= 28 && order.flightStage === 'scheduled') {
         order.flightStage = 'landing';
         saveOrders();
@@ -2164,12 +2337,12 @@
         return;
       }
 
-      const apiKey = (localStorage.getItem(AIRLABS_STORAGE_KEY) || '').trim();
+      const apiKey = loadProtectedKey(AIRLABS_STORAGE_KEY);
       if (!apiKey) {
         autoAdvanceFlightTimeline(target);
         lastRadarSyncTimeStr = formatTime24H(`${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')}`);
         renderFlightTracker();
-        if (isManual) showBanner('🛰 智慧時間軸已校準', '尚未填入 AirLabs 金鑰，已依表定時間自動推算進度', false);
+        if (isManual) showBanner('🛰 智慧時間軸已校準', '尚未設定 AirLabs 雷達金鑰，目前已區分為「預估時間」狀態', false);
         return;
       }
 
@@ -2178,7 +2351,10 @@
       try {
         const cleanFlight = target.flightNo.replace(/\s+/g, '').toUpperCase();
         const url = `https://airlabs.co/api/v9/flight?flight_iata=${encodeURIComponent(cleanFlight)}&api_key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(url);
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timeoutId);
         const data = await res.json();
         const info = data?.response;
         if (info && info.status) {
@@ -2186,7 +2362,6 @@
           const targetDate = (target.date || '').trim();
           const isDifferentFutureDate = arrTimeRaw && targetDate && !arrTimeRaw.startsWith(targetDate) && info.status === 'scheduled';
           const schedTs = getOrderTimestamp(target) + (Number(target.flightDelayMin) || 0) * 60000;
-          const isPastExpectedLanding = Date.now() >= schedTs;
 
           if (!isDifferentFutureDate) {
             if (info.delayed && Number(info.delayed) > 0) {
@@ -2196,24 +2371,26 @@
               const tPart = arrTimeRaw.split(' ')[1]?.slice(0, 5);
               if (tPart) target.actualArrivalTime = tPart;
             }
-            // 嚴格鎖死訂車單原始航廈，絕不允許雷達資料擅自覆蓋客人指定的第1/第2航廈
-            if (info.status === 'landed' || isPastExpectedLanding) {
+            // 僅當航空雷達明確回傳 landed 才標記為「真實已降落」
+            if (info.status === 'landed') {
               target.flightStage = 'landed';
+              target.flightLandedVerified = true;
+              if (!target.actualArrivalTime) {
+                target.actualArrivalTime = getAdjustedTimeStr(target.time, target.flightDelayMin);
+              }
               triggerFlightLandedAlertIfNeeded(target);
             } else if (info.status === 'en-route' || info.status === 'active') {
+              target.flightLandedVerified = false;
               const remMin = (schedTs - Date.now()) / 60000;
-              target.flightStage = remMin <= 28 ? 'landing' : 'flying';
+              target.flightStage = remMin <= 0 ? 'eta_reached' : (remMin <= 28 ? 'landing' : 'flying');
             }
-          } else if (isPastExpectedLanding) {
-            target.flightStage = 'landed';
-            triggerFlightLandedAlertIfNeeded(target);
           }
           saveOrders();
         }
         lastRadarSyncTimeStr = formatTime24H(`${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')}`);
-        if (isManual) showBanner('🟢 全球雷達同步完成', `${cleanFlight} 最新動態已更新`, false);
+        if (isManual) showBanner('🟢 全球雷達同步完成', `${cleanFlight} 最新真實動態已更新`, false);
       } catch (e) {
-        if (isManual) showBanner('⚠️ 雷達連線逾時', '已自動維持本地時間防呆保護', false);
+        if (isManual) showBanner('⚠️ 雷達連線逾時或失敗', '已保留預估狀態，不會誤判為已降落', false);
       } finally {
         isRadarSyncing = false;
         renderFlightTracker();
@@ -2224,8 +2401,13 @@
       const order = orders.find(o => o.id === orderId);
       if (!order) return;
       order.flightStage = stage;
-      if (stage === 'landed' && !order.actualArrivalTime) {
-        order.actualArrivalTime = getAdjustedTimeStr(order.time, order.flightDelayMin);
+      if (stage === 'landed') {
+        order.flightLandedVerified = true;
+        if (!order.actualArrivalTime) {
+          order.actualArrivalTime = getAdjustedTimeStr(order.time, order.flightDelayMin);
+        }
+      } else {
+        order.flightLandedVerified = false;
       }
       saveOrders();
       renderFlightTracker();
@@ -2241,7 +2423,7 @@
       saveOrders();
       renderFlightTracker();
       const destLabel = order.type === 'pickup' ? (order.terminal || '桃園機場') : '貴賓上車地點';
-      showBanner('🚀 遊俠專車已出發！', `正在趕往 ${destLabel}，抵達後將自動解鎖貴賓聯絡寶箱`, false);
+      showBanner('🚀 遊俠專車已出發！', `頂部問候已自動收合，正在趕往 ${destLabel}`, false);
     }
 
     function resetDriverDeparture(orderId) {
@@ -2390,7 +2572,8 @@
       const order = orders.find(o => o.id === orderId);
       if (!order) return;
       const plate = (localStorage.getItem(PLATE_STORAGE_KEY) || '').trim().toUpperCase();
-      const loc = order.type === 'pickup' ? (order.terminal || order.pickupLocation) : order.pickupLocation;
+      const firstPickup = splitMultiLocations(order.pickupLocation)[0] || order.pickupLocation;
+      const loc = order.type === 'pickup' ? (order.terminal || firstPickup) : firstPickup;
       const msg = `${order.passengerName || '貴賓'}您好，遊俠接送專車${plate ? '（車號 ' + plate + '）' : ''}已抵達 ${loc} 等候您，上車前請隨時與我聯繫！`;
       copyText(msg, '已複製貴賓抵達報號訊息');
     }
@@ -2402,17 +2585,41 @@
       window.open(url, '_blank', 'noopener,noreferrer');
     }
 
-    function stopRangerMiniGame(shouldRender = false) {
-      if (miniGameState.timerId) {
-        clearInterval(miniGameState.timerId);
-        miniGameState.timerId = null;
+    // 依訂車單上下車順序啟動 Google 地圖多點路徑導航 (origin -> waypoints -> destination)
+    function openMultiStopOrderedNav(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      const pickupStops = splitMultiLocations(order.pickupLocation);
+      const dropoffStops = splitMultiLocations(order.dropoffLocation);
+      const allOrderedStops = order.passengerBoarded
+        ? dropoffStops
+        : [...pickupStops, ...dropoffStops];
+
+      if (allOrderedStops.length <= 1) {
+        openExternalMapNav(allOrderedStops[0] || order.dropoffLocation);
+        return;
       }
-      miniGameState.active = false;
-      miniGameState.gameOver = false;
-      const fsOverlay = document.getElementById('minigame-fullscreen-overlay');
-      if (fsOverlay) fsOverlay.classList.add('hidden');
-      if (shouldRender && currentFilter !== 'completed') {
+
+      const finalDest = allOrderedStops[allOrderedStops.length - 1];
+      const waypointsList = allOrderedStops.slice(0, -1);
+      const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(finalDest)}&waypoints=${encodeURIComponent(waypointsList.join('|'))}&travelmode=driving`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function advancePickupWaypointStep(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      const pickupStops = splitMultiLocations(order.pickupLocation);
+      const currIdx = Number(order.currentPickupStopIdx) || 0;
+      if (currIdx + 1 < pickupStops.length) {
+        order.currentPickupStopIdx = currIdx + 1;
+        order.driverArrivedPickup = false;
+        playNintendoHookSound('unlock');
+        saveOrders();
         renderFlightTracker();
+        showBanner(`✅ 已接上第 ${currIdx + 1} 點貴賓`, `導航目標已自動切換為第 ${currIdx + 2} 上車點：${pickupStops[currIdx + 1]}`, true);
+      } else {
+        markPassengerBoarded(orderId);
       }
     }
 
@@ -2543,6 +2750,7 @@
 
       const candidates = getActiveCandidatesForCurrentFilter();
       if (candidates.length === 0) {
+        updateDrivingFocusHeader(false);
         wrapper.className = 'rgb-card-normal transition-all duration-500';
         const bestScore = Number(localStorage.getItem(MINI_GAME_HIGH_SCORE_KEY)) || 0;
 
@@ -2575,11 +2783,17 @@
       }
       const currentIndex = candidates.findIndex(o => o.id === order.id);
 
+      // 出發或乘客已上車時自動收合頂部問候標頭，讓核心圖卡全畫面聚焦
+      updateDrivingFocusHeader(Boolean(order.driverDeparted || order.passengerBoarded));
+
       autoAdvanceFlightTimeline(order);
 
       const isPickup = order.type === 'pickup';
-      const originAddr = order.pickupLocation || '未指定上車點';
-      const destAddr = order.dropoffLocation || '未指定目的地';
+      const pickupStops = splitMultiLocations(order.pickupLocation);
+      const dropoffStops = splitMultiLocations(order.dropoffLocation);
+      const currPickupIdx = Math.min(pickupStops.length - 1, Math.max(0, Number(order.currentPickupStopIdx) || 0));
+      const originAddr = pickupStops[currPickupIdx] || '未指定上車點';
+      const destAddr = dropoffStops[0] || '未指定目的地';
       const displayDate = (order.date || '').slice(5).replace('-', '/');
       const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
       const dtObj = new Date(`${order.date || new Date().toISOString().slice(0, 10)}T00:00:00`);
@@ -2590,7 +2804,7 @@
       const terminalBadgeText = extractAirportTerminalBadgeText(order);
 
       const shouldShowTerminalBanner = Boolean(terminalBadgeText) && !order.passengerBoarded && (
-        isPickup && (order.driverDeparted || order.flightStage === 'landing' || order.flightStage === 'landed')
+        isPickup && (order.driverDeparted || order.flightStage === 'landing' || order.flightStage === 'landed' || order.flightStage === 'eta_reached')
       );
 
       const showGuestContactVault = order.driverDeparted && order.driverArrivedPickup && !order.passengerBoarded;
@@ -2602,7 +2816,7 @@
         wrapper.className = 'rgb-card-arriving-fare transition-all duration-500';
       } else if (isPickup && order.flightStage === 'landed') {
         wrapper.className = 'rgb-card-landed transition-all duration-500';
-      } else if (isPickup && order.flightStage === 'landing') {
+      } else if (isPickup && (order.flightStage === 'landing' || order.flightStage === 'eta_reached')) {
         wrapper.className = 'rgb-card-landing transition-all duration-500';
       } else {
         wrapper.className = 'rgb-card-normal transition-all duration-500';
@@ -2619,7 +2833,8 @@
           scheduled: { label: '⏳ 待機中', cls: 'bg-white/10 border-white/20 text-white/90' },
           flying: { label: '🛫 飛行中', cls: 'bg-sky-500/20 border-sky-400/50 text-sky-300' },
           landing: { label: '🛬 降落中', cls: 'bg-amber-500/25 border-amber-400/60 text-amber-300' },
-          landed: { label: '🏁 已降落', cls: 'bg-emerald-500/25 border-emerald-400/60 text-emerald-300' }
+          eta_reached: { label: '🕒 預估時間已到', cls: 'bg-amber-500/25 border-amber-400/60 text-amber-200' },
+          landed: { label: '🏁 真實已降落', cls: 'bg-emerald-500/25 border-emerald-400/60 text-emerald-300' }
         };
         const st = stageMap[order.flightStage || 'scheduled'] || stageMap.scheduled;
         statusBadgeHtml = `<span class="px-3 py-1.5 rounded-full border text-xs font-black whitespace-nowrap ${st.cls}">${st.label}</span>`;
@@ -2632,20 +2847,52 @@
       const adjustedTime = getAdjustedTimeStr(order.time, order.flightDelayMin);
       const timeBlockTitle = order.passengerBoarded
         ? '預計抵達目的地 (ETA)'
-        : (isPickup ? '預計落地時間' : '預約上車時間');
-      const mainBigTime = order.passengerBoarded && tripMetrics ? tripMetrics.etaStr : adjustedTime;
+        : (isPickup ? (order.flightLandedVerified ? '雷達確認實際落地' : '預估落地時間') : '預約上車時間');
+      const mainBigTime = order.passengerBoarded && tripMetrics
+        ? tripMetrics.etaStr
+        : (isPickup && order.flightLandedVerified && order.actualArrivalTime ? order.actualArrivalTime : adjustedTime);
 
       const rightTopLabel = order.passengerBoarded && tripMetrics
         ? `剩餘約 ${tripMetrics.remainingKm} km`
-        : (isPickup ? '距離落地動態' : '本趟預計車資');
+        : (isPickup ? '航班落地狀態' : '本趟預計車資');
       const rightBigHighlight = order.passengerBoarded && tripMetrics
         ? `約 ${tripMetrics.remainingMin} 分鐘`
         : (isPickup
-            ? (order.flightStage === 'landed' ? '已抵達機坪' : (order.flightStage === 'landing' ? '即將落地' : '準點追蹤中'))
+            ? (order.flightStage === 'landed'
+                ? '雷達確認已落地'
+                : (order.flightStage === 'eta_reached'
+                    ? '預估時間已到(待確認)'
+                    : (order.flightStage === 'landing' ? '即將落地' : '準點追蹤中')))
             : `NT$ ${totalFare.toLocaleString()}`);
 
-      const shortOrigin = originAddr.replace(/^台灣|^臺灣/, '').slice(0, 14);
-      const shortDest = destAddr.replace(/^台灣|^臺灣/, '').slice(0, 14);
+      const numBadges = ['①', '②', '③', '④'];
+      const hasMultiStops = pickupStops.length > 1 || dropoffStops.length > 1;
+      const multiStopsRouteHtml = hasMultiStops ? `
+        <div class="pt-3 border-t border-white/10 space-y-1.5">
+          <div class="text-[11px] font-black text-amber-300/90">📍 本趟依序接送路線（共 ${pickupStops.length + dropoffStops.length} 站）：</div>
+          ${pickupStops.map((st, idx) => {
+            const isCurrentStop = !order.passengerBoarded && idx === currPickupIdx;
+            const isDoneStop = order.passengerBoarded || idx < currPickupIdx;
+            return `
+              <div class="flex items-center justify-between gap-2 text-sm font-black ${isDoneStop ? 'text-white/45 line-through' : (isCurrentStop ? 'text-amber-300' : 'text-white')}">
+                <span class="truncate">${numBadges[idx] || (idx + 1)} 上車：${escapeHtml(st)}</span>
+                ${isCurrentStop ? `<span class="px-2 py-0.5 rounded-full bg-amber-400 text-[#0B192C] text-[10px] font-black shrink-0">目前前往</span>` : ''}
+              </div>
+            `;
+          }).join('')}
+          ${dropoffStops.map((st, idx) => `
+            <div class="flex items-center justify-between gap-2 text-sm font-black text-emerald-300">
+              <span class="truncate">🏁 下車${dropoffStops.length > 1 ? numBadges[idx] : ''}：${escapeHtml(st)}</span>
+            </div>
+          `).join('')}
+        </div>
+      ` : `
+        <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-2 text-base font-black">
+          <span class="text-white truncate">${escapeHtml(originAddr.replace(/^台灣|^臺灣/, ''))}</span>
+          <span class="text-amber-300 shrink-0">→</span>
+          <span class="text-amber-300 truncate">${escapeHtml(destAddr.replace(/^台灣|^臺灣/, ''))}</span>
+        </div>
+      `;
 
       let isNearOrAtAirport = Boolean(order.driverArrivedPickup || order.passengerBoarded);
       if (!isNearOrAtAirport && isPickup && driverCurrentCoords) {
@@ -2657,14 +2904,14 @@
       }
       const shouldShowFlightRadar = isPickup && (!isNearOrAtAirport || forceShowRadarSection);
 
-      const planeLeftPct = order.flightStage === 'landed' ? 82 : (order.flightStage === 'landing' ? 62 : (order.flightStage === 'flying' ? 36 : 6));
+      const planeLeftPct = order.flightStage === 'landed' ? 82 : ((order.flightStage === 'landing' || order.flightStage === 'eta_reached') ? 66 : (order.flightStage === 'flying' ? 36 : 6));
       const flightRadarSectionHtml = shouldShowFlightRadar ? `
         <div class="bg-[#0B1E36]/90 border border-white/10 rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 text-xs font-black text-sky-300 truncate">
               <span>📡</span>
               <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-              <span class="truncate">全球雷達已同步 ${lastRadarSyncTimeStr ? '• ' + lastRadarSyncTimeStr : ''}</span>
+              <span class="truncate">全球雷達已同步 ${lastRadarSyncTimeStr ? '• ' + escapeHtml(lastRadarSyncTimeStr) : ''}</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="syncActiveFlightRadar(true)" class="px-2.5 py-1 rounded-xl bg-white/12 hover:bg-white/20 text-[11px] font-black text-white active:scale-95 transition">
@@ -2690,7 +2937,7 @@
               { id: 'scheduled', label: '待機中' },
               { id: 'flying', label: '飛行中' },
               { id: 'landing', label: '降落中' },
-              { id: 'landed', label: '已降落' }
+              { id: 'landed', label: '確認降落' }
             ].map(st => {
               const active = (order.flightStage || 'scheduled') === st.id;
               return `<button type="button" onclick="setManualFlightStage('${order.id}', '${st.id}')" class="py-1.5 rounded-xl text-xs font-black transition ${active ? 'bg-white text-[#122E50] shadow-sm' : 'bg-white/8 text-white/75'}">${st.label}</button>`;
@@ -2720,7 +2967,7 @@
               ${buildCuteCatDogCarSvg(true)}
               <div class="flex-1 min-w-0">
                 <div class="text-sm font-black text-emerald-300">🐾 貴賓已上車 • 專車護送中</div>
-                <div class="text-xs font-bold text-white/80 mt-0.5 truncate">目的地：${destAddr}</div>
+                <div class="text-xs font-bold text-white/80 mt-0.5 truncate">目的地：${escapeHtml(destAddr)}</div>
                 <div class="mt-2 w-full h-2 bg-white/15 rounded-full overflow-hidden">
                   <div class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-full transition-all duration-500" style="width: ${tripMetrics.progressPct}%"></div>
                 </div>
@@ -2740,8 +2987,8 @@
               ${order.driverDeparted ? buildCuteCatDogCarSvg(false) : buildSteamingCoffeeSvg()}
               <div class="flex-1 min-w-0">
                 ${order.driverDeparted ? `
-                  <div class="text-sm font-black text-amber-300">🚀 專車已出發趕往${isPickup ? (order.terminal || '桃園機場') : '貴賓上車點'}</div>
-                  <div class="text-xs font-bold text-white/75 mt-0.5 truncate">抵達後自動解鎖貴賓聯絡寶箱</div>
+                  <div class="text-sm font-black text-amber-300">🚀 專車已出發趕往${isPickup ? escapeHtml(order.terminal || '桃園機場') : (pickupStops.length > 1 ? `上車點 ${numBadges[currPickupIdx]}` : '貴賓上車點')}</div>
+                  <div class="text-xs font-bold text-white/75 mt-0.5 truncate">${escapeHtml(originAddr)}</div>
                 ` : `
                   <div class="text-base font-black text-white">☕ 專車待命中</div>
                   <div class="text-xs font-bold text-white/75 mt-0.5 truncate">準備就緒，點擊出發</div>
@@ -2755,7 +3002,7 @@
             </div>
             ${order.driverDeparted && !order.driverArrivedPickup ? `
               <button type="button" onclick="event.stopPropagation(); markDriverArrivedPickup('${order.id}', false)" class="w-full py-2.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-black active:scale-95 transition">
-                📍 我已抵達${isPickup ? '機場航廈' : '上車地點'}
+                📍 我已抵達${isPickup ? '機場航廈' : (pickupStops.length > 1 ? `上車點 ${numBadges[currPickupIdx]}` : '上車地點')}
               </button>
             ` : ''}
           </div>
@@ -2767,7 +3014,7 @@
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
               <div class="text-[11px] font-black uppercase tracking-wider opacity-80">🎁 已抵達接人點 • 貴賓聯絡寶箱</div>
-              <div class="text-2xl font-black mt-0.5 whitespace-nowrap">${order.passengerName || '貴賓'} ${plate ? `<span class="badge-dark-pill text-sm font-mono bg-[#122E50] text-amber-300 px-2 py-0.5 rounded-lg ml-1">${plate}</span>` : ''}</div>
+              <div class="text-2xl font-black mt-0.5 truncate">${escapeHtml(order.passengerName || '貴賓')} ${plate ? `<span class="badge-dark-pill text-sm font-mono bg-[#122E50] text-amber-300 px-2 py-0.5 rounded-lg ml-1">${escapeHtml(plate)}</span>` : ''}</div>
             </div>
             ${isPickup && isNearOrAtAirport && !forceShowRadarSection ? `
               <button type="button" onclick="toggleForceShowRadar()" class="px-2.5 py-1.5 rounded-xl bg-[#122E50]/15 text-[11px] font-black shrink-0 active:scale-95 transition">
@@ -2777,13 +3024,13 @@
           </div>
           <div class="grid grid-cols-2 gap-2">
             ${order.passengerPhone ? `
-              <a href="tel:${order.passengerPhone.replace(/[^0-9+]/g, '')}" class="btn-dark-pill py-2.5 px-3 rounded-xl bg-[#122E50] text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
-                <span>📞 撥打 ${order.passengerPhone}</span>
+              <a href="tel:${escapeHtml(order.passengerPhone.replace(/[^0-9+]/g, ''))}" class="btn-dark-pill py-2.5 px-3 rounded-xl bg-[#122E50] text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+                <span>📞 撥打 ${escapeHtml(order.passengerPhone)}</span>
               </a>
             ` : `
               <button type="button" onclick="openOrderDetailModal('${order.id}')" class="btn-dark-pill py-2.5 px-3 rounded-xl bg-[#122E50] text-white text-xs font-black">📋 查看單號明細</button>
             `}
-            <button type="button" onclick="copyArrivalGreeting('${order.id}')" class="py-2.5 px-3 rounded-xl bg-white text-[#0B192C] text-xs font-black shadow-sm active:scale-95 transition">
+            <button type="button" onclick="copyArrivalGreeting('${order.id}')" class="btn-white-pill py-2.5 px-3 rounded-xl bg-white text-[#0B192C] text-xs font-black shadow-sm active:scale-95 transition">
               💬 複製已抵達報號
             </button>
           </div>
@@ -2807,12 +3054,10 @@
         </div>
       ` : '';
 
-      const navTargetAddr = order.passengerBoarded
-        ? destAddr
-        : (isPickup ? (order.terminal || originAddr) : originAddr);
+      const hasMorePickupStops = !order.passengerBoarded && pickupStops.length > 1 && (currPickupIdx + 1 < pickupStops.length);
       const navBtnLabel = order.passengerBoarded
-        ? '🧭 導航去目的地'
-        : (isPickup ? '🧭 導航去機場' : '🧭 導航去接人');
+        ? (dropoffStops.length > 1 ? '🧭 依序導航下車點' : '🧭 導航去目的地')
+        : (hasMultiStops ? '🧭 依序多點導航' : (isPickup ? '🧭 導航去機場' : '🧭 導航去接人'));
 
       card.innerHTML = `
         <div class="space-y-3">
@@ -2827,7 +3072,7 @@
           ${shouldShowTerminalBanner ? `
             <div class="yellow-card-ink bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] rounded-2xl px-4 py-3 flex items-center justify-between gap-2 shadow-md">
               <div class="text-base font-black tracking-tight">
-                ${isPickup ? '🛬 接機前往航廈：' : '🛫 送機前往航廈：'}${terminalBadgeText}
+                ${isPickup ? '🛬 接機前往航廈：' : '🛫 送機前往航廈：'}${escapeHtml(terminalBadgeText)}
               </div>
             </div>
           ` : ''}
@@ -2839,9 +3084,9 @@
             <div class="space-y-1.5 min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="px-3 py-1 rounded-full ${isPickup ? 'bg-amber-400 text-[#122E50]' : 'bg-sky-400 text-[#122E50]'} text-sm font-black">
-                  ${isPickup ? `✈ ${order.flightNo || '接機任務'}` : `🚘 預約送機${order.flightNo ? ' • ' + order.flightNo : ''}`}
+                  ${isPickup ? `✈ ${escapeHtml(order.flightNo || '接機任務')}` : `🚘 預約送機${order.flightNo ? ' • ' + escapeHtml(order.flightNo) : ''}`}
                 </span>
-                <span class="text-base font-black text-white">${displayDate}${weekStr}</span>
+                <span class="text-base font-black text-white">${escapeHtml(displayDate)}${escapeHtml(weekStr)}</span>
               </div>
               ${order.flightDelayMin > 0 ? `
                 <span class="inline-block px-2.5 py-0.5 rounded-full bg-rose-500/30 border border-rose-400/50 text-rose-200 text-xs font-black">
@@ -2856,15 +3101,15 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="text-xs font-bold text-white/75">${timeBlockTitle}</div>
-                <div class="text-[42px] leading-none font-mono font-black text-white tracking-tight mt-1">${mainBigTime}</div>
+                <div class="text-[42px] leading-none font-mono font-black text-white tracking-tight mt-1">${escapeHtml(mainBigTime)}</div>
                 <div class="text-xs font-bold text-white/65 mt-1.5">
-                  表定 ${formatTime24H(order.time)} ${order.terminal ? '• ' + order.terminal : ''}
+                  表定 ${formatTime24H(order.time)} ${order.terminal ? '• ' + escapeHtml(order.terminal) : ''}
                 </div>
               </div>
               <div class="text-right space-y-2">
                 <div>
                   <div class="text-xs font-bold text-white/75">${rightTopLabel}</div>
-                  <div class="text-lg font-black text-amber-300 mt-0.5">${rightBigHighlight}</div>
+                  <div class="text-lg font-black text-amber-300 mt-0.5">${escapeHtml(rightBigHighlight)}</div>
                 </div>
                 <button type="button" onclick="openOrderDetailModal('${order.id}')" class="px-3.5 py-2 rounded-xl bg-white/14 hover:bg-white/20 text-xs font-black text-white active:scale-95 transition">
                   查看訂車單 ›
@@ -2872,21 +3117,23 @@
               </div>
             </div>
 
-            <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-2 text-base font-black">
-              <span class="text-white truncate">${shortOrigin}</span>
-              <span class="text-amber-300 shrink-0">→</span>
-              <span class="text-amber-300 truncate">${shortDest}</span>
-            </div>
+            ${multiStopsRouteHtml}
           </div>
 
           ${flightRadarSectionHtml}
           ${vehicleCardHtml}
 
-          ${!order.passengerBoarded ? `
-            <button type="button" onclick="markPassengerBoarded('${order.id}')" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-300 text-[#0A251D] text-base font-black shadow-lg active:scale-[0.99] transition">
-              🐾 乘客已上車
-            </button>
-          ` : `
+          ${!order.passengerBoarded ? (
+            hasMorePickupStops ? `
+              <button type="button" onclick="advancePickupWaypointStep('${order.id}')" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-400 to-cyan-300 text-[#0B192C] text-base font-black shadow-lg active:scale-[0.99] transition">
+                ✅ 已接上第 ${currPickupIdx + 1} 點 ➔ 前往第 ${currPickupIdx + 2} 上車點
+              </button>
+            ` : `
+              <button type="button" onclick="markPassengerBoarded('${order.id}')" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-300 text-[#0A251D] text-base font-black shadow-lg active:scale-[0.99] transition">
+                🐾 乘客已上車
+              </button>
+            `
+          ) : `
             <button type="button" onclick="openOrderDetailModal('${order.id}')" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 text-[#0B192C] text-base font-black shadow-lg active:scale-[0.99] transition">
               🏁 已送達目的地
             </button>
@@ -2908,7 +3155,7 @@
                 💬 報號訊息
               </button>
             `}
-            <button type="button" onclick="openExternalMapNav('${navTargetAddr.replace(/'/g, "\\'")}')" class="py-2.5 rounded-xl bg-sky-400 text-[#0B1E36] text-xs font-black text-center shadow-sm active:scale-95 transition">
+            <button type="button" onclick="openMultiStopOrderedNav('${order.id}')" class="py-2.5 rounded-xl bg-sky-400 text-[#0B1E36] text-xs font-black text-center shadow-sm active:scale-95 transition">
               ${navBtnLabel}
             </button>
           </div>
@@ -2917,7 +3164,7 @@
     }
 
     // ==========================================
-    // 8. 軍規級 AI ＋ 本地規則雙引擎 LINE 訂車單智慧解析
+    // 8. 軍規級 AI ＋ 本地規則雙引擎 LINE 訂車單智慧解析（10 組魔鬼格式全支援）
     // ==========================================
     function parseSingleOrderBlock(blockText) {
       const text = (blockText || '').trim();
@@ -2940,13 +3187,23 @@
         dateStr = `${y}-${m}-${d}`;
       }
 
-      // 3. 時間解析（優先抓取「上車時間」或一般 HH:MM）
+      // 3. 時間解析
       let timeStr = '08:00';
+      const cleanedTimeText = text.replace(/[（(]原\s*\d{1,2}[:：]\d{2}[^）)]*[）)]/g, '');
       const pickupTimeLine = lines.find(l => /上車時間|接機時間|出發時間/.test(l));
-      const timeSource = pickupTimeLine || text;
-      const timeMatch = timeSource.match(/(\d{1,2})\s*[:：點]\s*(\d{2})/);
-      if (timeMatch) {
-        timeStr = formatTime24H(`${timeMatch[1]}:${timeMatch[2]}`);
+      const timeSource = pickupTimeLine || cleanedTimeText;
+
+      const cnTimeMatch = timeSource.match(/(凌晨|早上|上午|中午|下午|晚上)?\s*(\d{1,2})\s*[點時]\s*(半|\d{1,2}分?)?/);
+      const stdTimeMatch = timeSource.match(/(\d{1,2})\s*[:：]\s*(\d{2})/);
+      if (stdTimeMatch) {
+        timeStr = formatTime24H(`${stdTimeMatch[1]}:${stdTimeMatch[2]}`);
+      } else if (cnTimeMatch) {
+        let hh = parseInt(cnTimeMatch[2], 10) || 0;
+        const period = cnTimeMatch[1] || '';
+        if ((period === '下午' || period === '晚上') && hh < 12) hh += 12;
+        if (period === '凌晨' && hh === 12) hh = 0;
+        const minPart = cnTimeMatch[3] === '半' ? '30' : (cnTimeMatch[3] ? cnTimeMatch[3].replace('分', '') : '00');
+        timeStr = formatTime24H(`${hh}:${minPart}`);
       }
 
       // 4. 航班編號解析
@@ -2956,14 +3213,14 @@
         flightNo = flightMatch[1].replace(/[\s\-]+/g, '').toUpperCase();
       }
 
-      // 5. 航廈解析（支援「桃園 機場第 1航廈」等帶空格寫法）
+      // 5. 航廈解析
       let terminal = '';
       if (/第\s*[2二]\s*航廈|T2\b|二航/i.test(text)) terminal = '第2航廈';
       else if (/第\s*[1一]\s*航廈|T1\b|一航/i.test(text)) terminal = '第1航廈';
 
-      // 6. 車資金額解析（支援「2000接機」、「1600送機」、「車資：1500」、純數字行等）
+      // 6. 車資金額解析
       let fare = 0;
-      const labeledFareMatch = text.match(/(?:單程|車資|金額|費用|報價|實收|總計|NT\$|\$)\s*[:：]?\s*(\d{3,5})/i)
+      const labeledFareMatch = text.match(/(?:單程|車資|金額|費用|報價|實收|總計|算|NT\$|\$)\s*[:：]?\s*(\d{3,5})/i)
         || text.match(/(\d{3,5})\s*(?:元|接機|送機|現金|匯款|刷卡)/);
       if (labeledFareMatch) {
         fare = parseInt(labeledFareMatch[1], 10) || 0;
@@ -2977,27 +3234,27 @@
         }
       }
 
-      // 7. 電話與貴賓姓名解析（支援「8.聯絡人姓名與電話：」冒號後換行寫兩位乘客）
+      // 7. 電話與貴賓姓名解析
       const allPhones = text.match(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/g) || [];
       const passengerPhone = allPhones.length > 0 ? allPhones[0].replace(/\s+/g, '') : '';
 
       let passengerName = '';
-      const contactHeaderIdx = lines.findIndex(l => /^(?:\d+\.\s*)?(?:聯絡人姓名與電話|貴賓|乘客|聯絡人|姓名|客人)\s*[:：]?/.test(l));
+      const contactHeaderIdx = lines.findIndex(l => /^(?:\d+\.\s*)?(?:聯絡人姓名與電話|貴賓|乘客|聯絡人|姓名|客人)(?:\s*[:：]|\s+)/.test(l));
       if (contactHeaderIdx !== -1) {
         const headerRest = lines[contactHeaderIdx]
-          .replace(/^(?:\d+\.\s*)?(?:聯絡人姓名與電話|貴賓|乘客|聯絡人|姓名|客人)\s*[:：]?\s*/, '')
+          .replace(/^(?:\d+\.\s*)?(?:聯絡人姓名與電話|貴賓|乘客|聯絡人|姓名|客人)(?:\s*[:：]\s*|\s+)/, '')
           .trim();
-        const inlineName = headerRest.match(/^([^\s\d:：,，\/]{2,5})/);
+        const inlineName = headerRest.match(/^([A-Za-z][A-Za-z\s]{1,20}|[^\s\d:：,，\/]{2,5})/);
         if (inlineName && !/訂車單|租車|接機|送機/.test(inlineName[1])) {
-          passengerName = inlineName[1];
+          passengerName = inlineName[1].trim();
         } else {
           const collectedNames = [];
           for (let j = contactHeaderIdx + 1; j < lines.length; j++) {
             const nextL = lines[j];
             if (/^\d+\.\s*[^\d]/.test(nextL) && /[:：]/.test(nextL)) break;
-            const mSub = nextL.match(/^(?:\d+\.\s*)?([^\s\d:：,，\/]{2,5})/);
+            const mSub = nextL.match(/^(?:\d+\.\s*)?([A-Za-z][A-Za-z\s]{1,20}|[^\s\d:：,，\/]{2,5})/);
             if (mSub && !/訂車單|租車|接機|送機|身份證/.test(mSub[1])) {
-              collectedNames.push(mSub[1]);
+              collectedNames.push(mSub[1].trim());
             }
           }
           if (collectedNames.length > 0) {
@@ -3006,21 +3263,37 @@
         }
       }
       if (!passengerName) {
-        const honorificMatch = text.match(/([^\s\d:：,，「」]{1,2}(?:先生|小姐|女士|老師|經理))/);
+        const spokenNameMatch = text.match(/(?:客人|乘客|叫|姓)\s*([^\s\d:：,，。！]{2,4})/);
+        if (spokenNameMatch && !/訂車單|接機|送機/.test(spokenNameMatch[1])) {
+          passengerName = spokenNameMatch[1];
+        }
+      }
+      if (!passengerName) {
+        const honorificMatch = text.match(/([^\s\d:：,，「」]{1,2}(?:先生|小姐|女士|老師|經理|秘書))/);
         if (honorificMatch) passengerName = honorificMatch[1];
       }
       if (!passengerName) passengerName = '貴賓';
 
-      // 8. 上車地點與下車目的地解析（完整支援冒號後換行 + 多點編號上車如 1.新竹市... 2.新竹市...）
+      // 8. 上車地點與下車目的地解析
       let pickupLocation = '';
       let dropoffLocation = '';
 
-      const isFieldHeaderLine = (ln) => /^(?:\d+\.\s*)?(?:日期|上車時間|出發時間|上車地點|上車地址|上車|出發地點|出發地址|出發|接人|接送地點|目的地|下車地點|下車地址|下車|回程地點|送達地點|送達地址|送達|前往|人數|是否需|行李|聯絡人|租車人)/.test(ln);
+      const isFieldHeaderLine = (ln) => /^(?:\d+\.\s*)?(?:日期|上車時間|出發時間|上車地點|上車地址|上車|出發地點|出發地址|出發|起點|接人|接送地點|目的地|下車地點|下車地址|下車|終點|回程地點|送達地點|送達地址|送達|前往|人數|是否需|行李|聯絡人|租車人|航班|客人|貴賓|乘客|車資|金額|報價)(?:\s*[:：]|\s+)/.test(ln);
+
+      const arrowLine = lines.find(l => /(?:➔|->|→|➡)/.test(l));
+      if (arrowLine) {
+        const cleanedArrow = arrowLine.replace(/^(?:送機|接機)\s*[:：]\s*/, '');
+        const parts = cleanedArrow.split(/\s*(?:➔|->|→|➡)\s*/);
+        if (parts.length >= 2) {
+          pickupLocation = parts[0].trim();
+          dropoffLocation = parts[1].replace(/\s*[\(（][A-Z0-9\-]+[\)）]\s*$/, '').trim();
+        }
+      }
 
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
-        if (/^(?:\d+\.\s*)?(?:上車地點|上車地址|上車|出發地點|出發地址|出發|接人)\s*[:：]/.test(line)) {
-          const inlineVal = line.replace(/^(?:\d+\.\s*)?(?:上車地點|上車地址|上車|出發地點|出發地址|出發|接人)\s*[:：]\s*/, '').replace(/\s+/g, '');
+        if (!pickupLocation && /^(?:\d+\.\s*)?(?:上車地點|上車地址|上車|出發地點|出發地址|出發|起點|接人)(?:\s*[:：]|\s+)/.test(line)) {
+          const inlineVal = line.replace(/^(?:\d+\.\s*)?(?:上車地點|上車地址|上車|出發地點|出發地址|出發|起點|接人)(?:\s*[:：]\s*|\s+)/, '').replace(/\s+/g, '');
           if (inlineVal) {
             pickupLocation = inlineVal;
           } else {
@@ -3034,8 +3307,8 @@
               pickupLocation = subAddrs.join(' ＋ ');
             }
           }
-        } else if (/^(?:\d+\.\s*)?(?:下車地點|下車地址|下車|目的地(?:\([^)]*\))?|回程地點|送達地點|送達地址|送達|前往)\s*[:：]/.test(line)) {
-          const inlineVal = line.replace(/^(?:\d+\.\s*)?(?:下車地點|下車地址|下車|目的地(?:\([^)]*\))?|回程地點|送達地點|送達地址|送達|前往)\s*[:：]\s*/, '').replace(/\s+/g, '');
+        } else if (!dropoffLocation && /^(?:\d+\.\s*)?(?:下車地點|下車地址|下車|終點|目的地(?:\([^)]*\))?|回程地點|送達地點|送達地址|送達|前往)(?:\s*[:：]|\s+)/.test(line)) {
+          const inlineVal = line.replace(/^(?:\d+\.\s*)?(?:下車地點|下車地址|下車|終點|目的地(?:\([^)]*\))?|回程地點|送達地點|送達地址|送達|前往)(?:\s*[:：]\s*|\s+)/, '').replace(/\s+/g, '');
           if (inlineVal) {
             dropoffLocation = inlineVal;
           } else {
@@ -3049,17 +3322,29 @@
               dropoffLocation = subAddrs.join(' ＋ ');
             }
           }
+        } else if (!dropoffLocation && /^送(?:回)?([^\s:：]{4,})/.test(line) && !/^送機/.test(line)) {
+          const mSend = line.match(/^送(?:回)?([^\s:：,，。！]{4,})/);
+          if (mSend) dropoffLocation = mSend[1].trim();
         } else if (/^(?:\d+\.\s*)?(?:地址|地點)\s*[:：]/.test(line)) {
           const inlineVal = line.replace(/^(?:\d+\.\s*)?(?:地址|地點)\s*[:：]\s*/, '').replace(/\s+/g, '');
           if (inlineVal) {
-            if (isPickup) dropoffLocation = inlineVal;
-            else pickupLocation = inlineVal;
+            if (isPickup && !dropoffLocation) dropoffLocation = inlineVal;
+            else if (!isPickup && !pickupLocation) pickupLocation = inlineVal;
           }
         }
       }
 
-      if (!pickupLocation) pickupLocation = isPickup ? `桃園機場${terminal}` : '指定上車地點';
-      if (!dropoffLocation) dropoffLocation = isPickup ? '指定目的地' : `桃園機場${terminal}`;
+      if (!dropoffLocation && isPickup) {
+        const spokenAddr = text.match(/(?:送回|送到|前往|地址在?)\s*([台臺]?[北中南東桃竹苗彰雲嘉宜花][\u4e00-\u9fa50-9巷弄衖號樓之\-]{5,})/);
+        if (spokenAddr) dropoffLocation = spokenAddr[1].trim();
+      }
+      if (!pickupLocation && !isPickup) {
+        const spokenOrig = text.match(/(?:從|在)\s*([台臺]?[北中南東桃竹苗彰雲嘉宜花][\u4e00-\u9fa50-9巷弄衖號樓之\-]{5,})/);
+        if (spokenOrig) pickupLocation = spokenOrig[1].trim();
+      }
+
+      if (!pickupLocation) pickupLocation = isPickup ? `${/松山/.test(text) ? '松山機場' : '桃園機場'}${terminal}` : '指定上車地點';
+      if (!dropoffLocation) dropoffLocation = isPickup ? '指定目的地' : `${/松山/.test(text) ? '松山機場' : '桃園機場'}${terminal}`;
 
       return {
         id: `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -3100,7 +3385,12 @@
     }
 
     async function parseOrdersSmart(rawText) {
-      const userGeminiKey = (localStorage.getItem(GEMINI_STORAGE_KEY) || '').trim();
+      const userGeminiKey = loadProtectedKey(GEMINI_STORAGE_KEY);
+      // 沒有有效 Gemini 金鑰時，直接跳過網路呼叫，毫秒級使用本地軍規解析引擎
+      if (!userGeminiKey || !userGeminiKey.startsWith('AIza')) {
+        return { orders: parseOrdersByLocalRules(rawText), engine: 'local' };
+      }
+
       const prompt = `請將以下台灣機場接送或包車訂車單文字（可能包含多筆訂車單）完整解析為 JSON 陣列，每筆物件包含欄位：
 - type: "pickup"（接機）或 "dropoff"（送機）
 - date: "YYYY-MM-DD"
@@ -3110,29 +3400,27 @@
 - pickupLocation: 完整上車地址（若有多點上車請用 " ＋ " 串接）
 - dropoffLocation: 完整下車地址或目的地（務必抓出真實地址，不可填 "指定目的地"）
 - passengerName: 乘客稱呼（勿抓標題文字）
-- passengerPhone: 電話號碼
+- passengerPhone: 電話號碼（若多位聯絡人請用 " / " 串接）
 - fare: 純數字車資金額（如 "2000接機" 或末尾單獨一行 "3800" 請填純數字）
 - note: 行李或備註
 只輸出純 JSON 陣列，不要任何 markdown 標記。原文：\n${rawText}`;
 
-      // 依序嘗試：1. 使用者自填金鑰走 Gemini 2.5 Flash；2. 內建環境免金鑰端點走 Gemini 3 Flash Preview
-      const endpoints = [];
-      if (userGeminiKey) {
-        endpoints.push(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(userGeminiKey)}`);
-        endpoints.push(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(userGeminiKey)}`);
-      }
-      endpoints.push(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=`);
-
-      for (const apiUrl of endpoints) {
+      const models = ['gemini-2.5-flash', 'gemini-3-flash-preview'];
+      for (const modelName of models) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8500);
         try {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(userGeminiKey)}`;
           const res = await fetch(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
               generationConfig: { responseMimeType: 'application/json' }
             })
           });
+          clearTimeout(timeoutId);
           if (!res.ok) continue;
           const data = await res.json();
           const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
@@ -3158,6 +3446,7 @@
                 paymentMethod: '',
                 completed: false,
                 flightStage: 'scheduled',
+                flightLandedVerified: false,
                 flightDelayMin: 0,
                 actualArrivalTime: '',
                 driverDeparted: false,
@@ -3171,9 +3460,100 @@
               return { orders: normalized, engine: 'ai' };
             }
           }
-        } catch (e) {}
+        } catch (e) {
+          clearTimeout(timeoutId);
+        }
       }
       return { orders: parseOrdersByLocalRules(rawText), engine: 'local' };
+    }
+
+    // 一鍵執行 10 組魔鬼派車單壓力測試（免手動複製貼上）
+    async function runAutomatedStressTest() {
+      const box = document.getElementById('stress-test-result-box');
+      if (!box) return;
+      box.classList.remove('hidden');
+      box.innerHTML = `<div class="text-xs font-black text-amber-700 py-2">⏳ 正在自動執行 10 組魔鬼派車單雙引擎壓力測試，請稍候...</div>`;
+
+      const testCases = [
+        {
+          title: '第1組：車行編號＋雙點上車＋雙聯絡人',
+          raw: `「艾承租車-乘客訂車單」\n◎送機-\n  1.日期：2026/12/15 (115/12/15)\n  2.上車時間：06:15\n  3.出發地點：\n1.新竹市東區光復路二段101號\n2.竹北市高鐵七路65號\n  4.目的地：桃園 機場第 2航廈 (CI100)\n  8.聯絡人姓名與電話：\n    林志明0912888999\n    陳雅婷0922333444\n1850送機`
+        },
+        {
+          title: '第2組：紅眼接機＋航班橫槓＋末尾純數字',
+          raw: `接機\n1.日期：2026/12/15 (二) (JX-801)\n2.上車時間：預計02:35抵達\n3.出發地點：桃園機場第一航廈\n4.目的地：新竹市北區東大路二段150號\n8.聯絡人姓名與電話：張家豪 /0933555666\n2100`
+        },
+        {
+          title: '第3組：群組搶單簡寫＋單行箭頭「➔」',
+          raw: `12/15 14:20 送機 BR 198\n楊梅區中山北路二段88號 ➔ 桃園機場T2\n王小姐 0955111222\n2大2箱 車資1200現金`
+        },
+        {
+          title: '第4組：無標籤口語長文派單',
+          raw: `智俊哥明天12月15號下午4點半幫我接一趟，長榮BR872從香港飛回來的，在桃機二航，客人姓吳叫吳宗憲，電話0966777888，要送回新竹縣竹北市縣政二路200號，這趟算1600元公司匯款喔，謝謝！`
+        },
+        {
+          title: '第5組：跨夜凌晨送機＋舉牌加價干擾數字',
+          raw: `【VIP 商務送機派單】\n日期：2026-12-16\n時間：04:10\n起點：新竹科學園區力行二路1號\n終點：桃園國際機場第1航廈（IT200）\n貴賓：劉經理 0977888999\n車資：1700元（含夜間加成200）`
+        },
+        {
+          title: '第6組：松山機場接機＋回程多點下車',
+          raw: `◎接機任務（需舉牌：MR. TANAKA）\n1.日期：2026/12/16\n2.航班：NH853（預計 12:45 降落松山機場第1航廈）\n3.回程地點：\n1.台北市信義區松壽路2號（君悅酒店）\n2.台北市中山區林森北路100號\n4.聯絡人：李秘書 0988123456\n5.實收金額：1500`
+        },
+        {
+          title: '第7組：無冒號空格分隔老派調度格式',
+          raw: `送機單\n日期 12/16\n時間 09:50\n上車 新竹市香山區中華路五段320號\n下車 桃園機場第二航廈\n航班 CX450\n客人 周先生 0910222333\n金額 1650`
+        },
+        {
+          title: '第8組：延誤更新急單＋英文乘客名',
+          raw: `【臨時急單接機】\n2026/12/16 23:50（原22:30延誤）\n航班：SQ 878 桃園機場T2\n送達地址：桃園市中壢區青埔路二段50號\n乘客：Kevin Chen 0921-456-789\n報價：1100元`
+        },
+        {
+          title: '第9組：極簡四行派單',
+          raw: `12/17 07:00 接機 CI005 T1\n送新竹市東區民生路188號\n黃小姐 0932-999-000\n1800接機`
+        },
+        {
+          title: '第10組：兩筆派單分隔線批次匯入',
+          raw: `【第一趟】\n日期：2026/12/17\n時間：08:30\n送機：竹北市光明六路10號 ➔ 桃園機場第2航廈 (JX741)\n聯絡人：蔡先生 0911222333\n車資：1500\n--------------------\n【第二趟】\n日期：2026/12/17\n時間：11:15\n接機：桃園機場第2航廈 (BR115) ➔ 新竹市北區北大路300號\n聯絡人：許小姐 0922444555\n車資：1800`
+        }
+      ];
+
+      let passCount = 0;
+      const rowsHtml = [];
+      for (const tc of testCases) {
+        const res = await parseOrdersSmart(tc.raw);
+        const list = res.orders || [];
+        const isOk = list.length > 0 && list.every(o =>
+          o.fare > 0 &&
+          o.passengerName && o.passengerName !== '貴賓' &&
+          !o.pickupLocation.includes('指定上車') &&
+          !o.dropoffLocation.includes('指定目的')
+        );
+        if (isOk) passCount += 1;
+
+        const summary = list.map(o =>
+          `${o.type === 'pickup' ? '接機' : '送機'} ${o.date.slice(5)} ${o.time} ${o.flightNo || ''} | ${o.passengerName} | $${o.fare} | ${o.pickupLocation} → ${o.dropoffLocation}`
+        ).join('<br/>');
+
+        rowsHtml.push(`
+          <div class="p-2.5 rounded-xl bg-white border ${isOk ? 'border-emerald-300' : 'border-rose-300'} text-[11px] space-y-1">
+            <div class="flex items-center justify-between font-black">
+              <span class="text-cream-text">${tc.title}</span>
+              <span class="${isOk ? 'text-emerald-700' : 'text-rose-600'}">${isOk ? '✅ 精準通過' : '⚠️ 需檢視'} (${res.engine === 'ai' ? 'AI' : '本地'})</span>
+            </div>
+            <div class="text-cream-muted font-bold leading-relaxed">${summary || '無解析結果'}</div>
+          </div>
+        `);
+      }
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between bg-emerald-600 text-white px-3 py-2 rounded-xl text-xs font-black">
+          <span>🎯 10 組魔鬼派車單壓力測試完成</span>
+          <span>通過率：${passCount} / 10 組 (${passCount * 10}%)</span>
+        </div>
+        <div class="space-y-2 max-h-80 overflow-y-auto">${rowsHtml.join('')}</div>
+      `;
+      playNintendoHookSound(passCount === 10 ? 'marioStageClear' : 'unlock');
+      showBanner('🧪 10 組壓力測試自動完成！', `通過率 ${passCount}/10 組，詳細逐筆對照報告已展開`, true);
     }
 
     function openImportModal() {
@@ -3216,11 +3596,11 @@
         listEl.innerHTML = result.orders.map(o => `
           <div class="p-2.5 rounded-xl bg-cream-bg border border-cream-border text-xs space-y-1">
             <div class="flex items-center justify-between font-black">
-              <span class="${o.type === 'pickup' ? 'text-amber-700' : 'text-sky-700'}">${o.type === 'pickup' ? '🛬 接機' : '🛫 送機'} ${o.flightNo || ''}</span>
+              <span class="${o.type === 'pickup' ? 'text-amber-700' : 'text-sky-700'}">${o.type === 'pickup' ? '🛬 接機' : '🛫 送機'} ${escapeHtml(o.flightNo || '')}</span>
               <span class="font-mono text-emerald-700">NT$ ${(o.fare || 0).toLocaleString()}</span>
             </div>
-            <div class="font-bold text-cream-text">${o.date} ${o.time} • ${o.passengerName} ${o.passengerPhone}</div>
-            <div class="text-cream-muted truncate">${o.pickupLocation} → ${o.dropoffLocation}</div>
+            <div class="font-bold text-cream-text">${escapeHtml(o.date)} ${escapeHtml(o.time)} • ${escapeHtml(o.passengerName)} ${escapeHtml(o.passengerPhone)}</div>
+            <div class="text-cream-muted truncate">${escapeHtml(o.pickupLocation)} → ${escapeHtml(o.dropoffLocation)}</div>
           </div>
         `).join('');
       }
@@ -3253,7 +3633,7 @@
     }
 
     // ==========================================
-    // 9. 訂車單詳情檢視、收款結案、行程與帳務視圖
+    // 9. 訂車單詳情檢視（支援多點上車／下車分段獨立選點導航與複製）
     // ==========================================
     function closeOrderDetailModal() {
       const modal = document.getElementById('order-detail-modal');
@@ -3308,14 +3688,69 @@
       if (!order || !modal || !body || !footer) return;
 
       const totalAmt = (Number(order.fare) || 0) + (Number(order.adjustAmount) || 0);
-      const escapeHtml = (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const pickupStops = splitMultiLocations(order.pickupLocation);
+      const dropoffStops = splitMultiLocations(order.dropoffLocation);
+      const numBadges = ['①', '②', '③', '④'];
+      const contactNames = String(order.passengerName || '貴賓').split(/\s*\/\s*/).filter(Boolean);
+      const contactPhones = String(order.passengerPhone || '').split(/\s*\/\s*/).filter(Boolean);
+
+      const pickupBlocksHtml = pickupStops.map((addr, idx) => {
+        const label = pickupStops.length > 1 ? `上車點 ${numBadges[idx] || (idx + 1)}` : '上車點';
+        const safeJs = escapeHtml(addr).replace(/'/g, "\\'");
+        return `
+          <div class="${idx > 0 ? 'pt-2.5 border-t border-dashed border-cream-border' : ''}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-black">${label}</span>
+              <button type="button" onclick="copyText('${safeJs}', '已複製${label}地址')" class="text-xs font-black text-sky-700">📋 複製地址</button>
+            </div>
+            <div class="text-sm font-black text-cream-text mt-1">${escapeHtml(addr)}</div>
+            <button type="button" onclick="openExternalMapNav('${safeJs}')" class="text-xs font-black text-sky-700 mt-1">📍 開啟 Google 地圖導航（${label}）</button>
+          </div>
+        `;
+      }).join('');
+
+      const dropoffBlocksHtml = dropoffStops.map((addr, idx) => {
+        const label = dropoffStops.length > 1 ? `下車點 ${numBadges[idx] || (idx + 1)}` : '下車點';
+        const safeJs = escapeHtml(addr).replace(/'/g, "\\'");
+        return `
+          <div class="pt-2.5 border-t border-cream-border">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-cream-pill text-cream-text text-[11px] font-black">${label}</span>
+              <button type="button" onclick="copyText('${safeJs}', '已複製${label}地址')" class="text-xs font-black text-sky-700">📋 複製地址</button>
+            </div>
+            <div class="text-sm font-black text-cream-text mt-1">${escapeHtml(addr)}</div>
+            <button type="button" onclick="openExternalMapNav('${safeJs}')" class="text-xs font-black text-sky-700 mt-1">📍 開啟 Google 地圖導航（${label}）</button>
+          </div>
+        `;
+      }).join('');
+
+      const contactsHtml = contactPhones.length > 1 ? contactPhones.map((ph, idx) => {
+        const cName = contactNames[idx] || contactNames[0] || '貴賓';
+        const cleanDial = escapeHtml(ph.replace(/[^0-9+]/g, ''));
+        return `
+          <div class="flex items-center justify-between gap-2 ${idx > 0 ? 'pt-2 border-t border-dashed border-cream-border' : ''}">
+            <div class="text-sm font-black text-cream-text">${numBadges[idx] || (idx + 1)} ${escapeHtml(cName)} • ${escapeHtml(ph)}</div>
+            <a href="tel:${cleanDial}" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black shrink-0">📞 撥打</a>
+          </div>
+        `;
+      }).join('') : `
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold text-cream-muted">貴賓稱呼與電話</div>
+            <div class="text-base font-black text-cream-text mt-0.5">${escapeHtml(order.passengerName)} ${order.passengerPhone ? '• ' + escapeHtml(order.passengerPhone) : ''}</div>
+          </div>
+          ${order.passengerPhone ? `
+            <a href="tel:${escapeHtml(order.passengerPhone.replace(/[^0-9+]/g, ''))}" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black">📞 撥號</a>
+          ` : ''}
+        </div>
+      `;
 
       body.innerHTML = `
         <div class="space-y-4">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <div class="text-base font-black text-cream-text">${order.date} • ${formatTime24H(order.time)}</div>
-              <div class="text-xs font-bold text-cream-muted mt-0.5">${order.type === 'pickup' ? '🛬 預約接機' : '🛫 預約送機'} ${order.flightNo ? '• ' + order.flightNo : ''}</div>
+              <div class="text-base font-black text-cream-text">${escapeHtml(order.date)} • ${formatTime24H(order.time)}</div>
+              <div class="text-xs font-bold text-cream-muted mt-0.5">${order.type === 'pickup' ? '🛬 預約接機' : '🛫 預約送機'} ${order.flightNo ? '• ' + escapeHtml(order.flightNo) : ''}</div>
             </div>
             <button type="button" onclick="swapOrderLocations('${order.id}')" class="px-3 py-1.5 rounded-xl bg-cream-pill text-xs font-black text-cream-text active:scale-95 transition">
               ⇅ 上下車互換
@@ -3323,34 +3758,19 @@
           </div>
 
           <div class="bg-white border border-cream-border rounded-2xl p-3.5 space-y-3">
-            <div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-black">上車點</span>
-                <button type="button" onclick="copyText('${escapeHtml(order.pickupLocation).replace(/'/g, "\\'")}', '已複製上車地址')" class="text-xs font-black text-sky-700">📋 複製地址</button>
+            ${pickupBlocksHtml}
+            ${dropoffBlocksHtml}
+            ${(pickupStops.length + dropoffStops.length) > 2 ? `
+              <div class="pt-2.5 border-t border-cream-border">
+                <button type="button" onclick="openMultiStopOrderedNav('${order.id}')" class="w-full py-2.5 rounded-xl bg-sky-600 text-white text-xs font-black shadow-sm active:scale-95 transition">
+                  🧭 依訂車單順序一鍵多點導航（第1點 ➔ 第2點 ➔ 目的地）
+                </button>
               </div>
-              <div class="text-sm font-black text-cream-text mt-1">${escapeHtml(order.pickupLocation)}</div>
-              <button type="button" onclick="openExternalMapNav('${escapeHtml(order.pickupLocation).replace(/'/g, "\\'")}')" class="text-xs font-black text-sky-700 mt-1">📍 開啟 Google 地圖導航（上車點）</button>
-            </div>
-            <div class="pt-2.5 border-t border-cream-border">
-              <div class="flex items-center justify-between gap-2">
-                <span class="px-2 py-0.5 rounded-md bg-cream-pill text-cream-text text-[11px] font-black">下車點</span>
-                <button type="button" onclick="copyText('${escapeHtml(order.dropoffLocation).replace(/'/g, "\\'")}', '已複製下車地址')" class="text-xs font-black text-sky-700">📋 複製地址</button>
-              </div>
-              <div class="text-sm font-black text-cream-text mt-1">${escapeHtml(order.dropoffLocation)}</div>
-              <button type="button" onclick="openExternalMapNav('${escapeHtml(order.dropoffLocation).replace(/'/g, "\\'")}')" class="text-xs font-black text-sky-700 mt-1">📍 開啟 Google 地圖導航（下車點）</button>
-            </div>
+            ` : ''}
           </div>
 
           <div class="bg-white border border-cream-border rounded-2xl p-3.5 space-y-3">
-            <div class="flex items-center justify-between">
-              <div>
-                <div class="text-[11px] font-bold text-cream-muted">貴賓稱呼與電話</div>
-                <div class="text-base font-black text-cream-text mt-0.5">${escapeHtml(order.passengerName)} ${order.passengerPhone ? '• ' + escapeHtml(order.passengerPhone) : ''}</div>
-              </div>
-              ${order.passengerPhone ? `
-                <a href="tel:${order.passengerPhone.replace(/[^0-9+]/g, '')}" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black">📞 撥號</a>
-              ` : ''}
-            </div>
+            ${contactsHtml}
 
             <div class="pt-2.5 border-t border-cream-border space-y-2">
               <div class="flex items-center justify-between">
@@ -3374,7 +3794,7 @@
             </div>
           </div>
 
-          <div class="bg-[#0B1E36] text-white/90 rounded-2xl p-3.5 text-xs font-mono whitespace-pre-wrap leading-relaxed">${escapeHtml(order.rawText || '無原始訂車單備份')}</div>
+          <div class="bg-[#0B1E36] text-white/95 rounded-2xl p-4 text-sm sm:text-base font-mono font-bold whitespace-pre-wrap leading-relaxed">${escapeHtml(order.rawText || '無原始訂車單備份')}</div>
         </div>
       `;
 
@@ -3409,15 +3829,15 @@
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 text-xs font-black flex-wrap">
                 <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">${o.type === 'pickup' ? '接' : '送'}</span>
-                <span>${o.date} ${formatTime24H(o.time)}</span>
+                <span>${escapeHtml(o.date)} ${formatTime24H(o.time)}</span>
                 ${isGrandDay ? `<span class="px-2 py-0.5 rounded-full bg-amber-400 text-[#0B192C] text-[10px] font-black">👑 傳奇大滿貫</span>` : ''}
-                <span>• ${o.passengerName}</span>
+                <span>• ${escapeHtml(o.passengerName)}</span>
               </div>
-              <div class="text-xs font-bold text-cream-muted truncate mt-1">${o.pickupLocation} → ${o.dropoffLocation}</div>
+              <div class="text-xs font-bold text-cream-muted truncate mt-1">${escapeHtml(o.pickupLocation)} → ${escapeHtml(o.dropoffLocation)}</div>
             </div>
             <div class="text-right shrink-0">
               <div class="text-sm font-mono font-black text-emerald-700">NT$ ${amt.toLocaleString()}</div>
-              <div class="text-[11px] font-bold text-cream-muted">${o.paymentMethod || '已收款'}</div>
+              <div class="text-[11px] font-bold text-cream-muted">${escapeHtml(o.paymentMethod || '已收款')}</div>
             </div>
           </div>
         `;
@@ -3483,10 +3903,10 @@
           : filtered.map(o => `
               <div onclick="openOrderDetailModal('${o.id}')" class="bg-cream-card border border-cream-border rounded-2xl p-3.5 space-y-1.5 shadow-sm cursor-pointer">
                 <div class="flex items-center justify-between text-xs font-black">
-                  <span class="${o.type === 'pickup' ? 'text-amber-700' : 'text-sky-700'}">${o.type === 'pickup' ? '🛬 接機' : '🛫 送機'} ${o.flightNo || ''} • ${o.date} ${formatTime24H(o.time)}</span>
+                  <span class="${o.type === 'pickup' ? 'text-amber-700' : 'text-sky-700'}">${o.type === 'pickup' ? '🛬 接機' : '🛫 送機'} ${escapeHtml(o.flightNo || '')} • ${escapeHtml(o.date)} ${formatTime24H(o.time)}</span>
                   <span class="font-mono text-emerald-700">NT$ ${((o.fare || 0) + (o.adjustAmount || 0)).toLocaleString()}</span>
                 </div>
-                <div class="text-sm font-black text-cream-text">${o.pickupLocation} → ${o.dropoffLocation}</div>
+                <div class="text-sm font-black text-cream-text">${escapeHtml(o.pickupLocation)} → ${escapeHtml(o.dropoffLocation)}</div>
               </div>
             `).join('');
       }
@@ -3598,8 +4018,8 @@
           : periodExpenses.map(e => `
               <div class="flex items-center justify-between bg-cream-bg border border-cream-border rounded-xl px-3 py-2 text-xs">
                 <div class="min-w-0">
-                  <span class="font-black text-cream-text">${e.category}</span>
-                  <span class="text-cream-muted font-bold ml-1.5">${e.date}${e.note ? ' • ' + e.note : ''}</span>
+                  <span class="font-black text-cream-text">${escapeHtml(e.category)}</span>
+                  <span class="text-cream-muted font-bold ml-1.5">${escapeHtml(e.date)}${e.note ? ' • ' + escapeHtml(e.note) : ''}</span>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <span class="font-mono font-black text-rose-600">-$${(Number(e.amount) || 0).toLocaleString()}</span>
@@ -3621,14 +4041,14 @@
                 <div data-skip-global-sound="1" onclick="playNintendoHookSound('coin'); openOrderDetailModal('${o.id}');" class="bg-cream-card border ${isGrandDay ? 'border-amber-400/80' : 'border-cream-border'} rounded-2xl p-3.5 flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition">
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5 text-xs font-black text-cream-text flex-wrap">
-                      <span>${o.date} ${formatTime24H(o.time)} • ${o.passengerName}</span>
+                      <span>${escapeHtml(o.date)} ${formatTime24H(o.time)} • ${escapeHtml(o.passengerName)}</span>
                       ${isGrandDay ? `<span class="px-2 py-0.5 rounded-full bg-amber-400 text-[#0B192C] text-[10px] font-black">👑 傳奇大滿貫</span>` : ''}
                     </div>
-                    <div class="text-xs font-bold text-cream-muted truncate mt-0.5">${o.pickupLocation} → ${o.dropoffLocation}</div>
+                    <div class="text-xs font-bold text-cream-muted truncate mt-0.5">${escapeHtml(o.pickupLocation)} → ${escapeHtml(o.dropoffLocation)}</div>
                   </div>
                   <div class="text-right shrink-0">
                     <div class="text-sm font-mono font-black text-emerald-700">+$${amt.toLocaleString()}</div>
-                    <div class="text-[11px] font-bold text-cream-muted">${o.paymentMethod || '現金'}</div>
+                    <div class="text-[11px] font-bold text-cream-muted">${escapeHtml(o.paymentMethod || '現金')}</div>
                   </div>
                 </div>
               `;
@@ -3826,10 +4246,10 @@
       applyTurtleEggUI();
       applySoundLevelUI();
       applyReminderPrefsUI();
-      const savedKey = localStorage.getItem(AIRLABS_STORAGE_KEY) || '';
+      const savedKey = loadProtectedKey(AIRLABS_STORAGE_KEY);
       const keyInput = document.getElementById('airlabs-key-input');
       if (keyInput && savedKey) keyInput.value = savedKey;
-      const savedGeminiKey = localStorage.getItem(GEMINI_STORAGE_KEY) || '';
+      const savedGeminiKey = loadProtectedKey(GEMINI_STORAGE_KEY);
       const geminiInput = document.getElementById('gemini-key-input');
       if (geminiInput && savedGeminiKey) geminiInput.value = savedGeminiKey;
 
