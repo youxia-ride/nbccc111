@@ -3281,6 +3281,24 @@
     // ==========================================
     // 8. 軍規級 AI ＋ 本地規則雙引擎 LINE 訂車單智慧解析（10 組魔鬼格式全支援）
     // ==========================================
+    function resolveSmartOrderYear(rawText, monthNum, parsedYear) {
+      const now = new Date();
+      const currYear = now.getFullYear();
+      const currMonth = now.getMonth() + 1;
+      const explicitYearMatch = String(rawText || '').match(/\b(20\d{2})[\/\-\.年]/);
+      if (explicitYearMatch) {
+        return explicitYearMatch[1];
+      }
+      if (parsedYear && Number(parsedYear) >= currYear) {
+        return String(parsedYear);
+      }
+      // 沒有寫年份一律採用當年年份；若現在為年底(11~12月)且訂單為1~3月(12月31日以後)，則自動跨年為隔年
+      if (currMonth >= 11 && monthNum <= 3) {
+        return String(currYear + 1);
+      }
+      return String(currYear);
+    }
+
     function parseSingleOrderBlock(blockText) {
       const text = (blockText || '').trim();
       if (!text) return null;
@@ -3302,19 +3320,13 @@
       }
       const type = isPickup ? 'pickup' : 'dropoff';
 
-      // 2. 日期解析（智慧年份配對：無年份時比對今日，避免誤判成去年或過去）
-      const today = new Date();
+      // 2. 日期解析（沒有寫年份就採用當年年份；12月31日以後自動跨年為隔年）
       let dateStr = getLocalTodayDateStr();
       const dateMatch = text.match(/(?:(20\d{2})[\/\-\.年])?(\d{1,2})[\/\-\.月](\d{1,2})日?/);
       if (dateMatch) {
         const mNum = parseInt(dateMatch[2], 10);
         const dNum = parseInt(dateMatch[3], 10);
-        let y = dateMatch[1];
-        if (!y) {
-          const currYear = today.getFullYear();
-          const currMonth = today.getMonth() + 1;
-          y = (currMonth === 12 && mNum === 1) ? String(currYear + 1) : String(currYear);
-        }
+        const y = resolveSmartOrderYear(text, mNum, dateMatch[1]);
         const m = String(mNum).padStart(2, '0');
         const d = String(dNum).padStart(2, '0');
         dateStr = `${y}-${m}-${d}`;
@@ -3535,9 +3547,11 @@
         return { orders: parseOrdersByLocalRules(rawText), engine: 'local' };
       }
 
-      const prompt = `請將以下台灣機場接送或包車訂車單文字（可能包含多筆訂車單）完整解析為 JSON 陣列，每筆物件包含欄位：
+      const todayStr = getLocalTodayDateStr();
+      const currYear = new Date().getFullYear();
+      const prompt = `今天日期是 ${todayStr}（今年是 ${currYear} 年）。請將以下台灣機場接送或包車訂車單文字（可能包含多筆訂車單）完整解析為 JSON 陣列，每筆物件包含欄位：
 - type: "pickup"（接機）或 "dropoff"（送機）
-- date: "YYYY-MM-DD"
+- date: "YYYY-MM-DD"（重要：若原文沒有寫年份，一律填入今年 ${currYear} 年；只有當現在是 12 月且訂單月份為 1~3 月即 12月31日以後才跨年填 ${currYear + 1} 年，絕不可填過去年份）
 - time: "HH:MM"（24小時制）
 - flightNo: 航班代號（如 "CX565"、"CI117"，無則填 ""）
 - terminal: "第1航廈" 或 "第2航廈" 或 ""
@@ -3572,35 +3586,45 @@
           if (jsonMatch) {
             const parsedArr = JSON.parse(jsonMatch[0]);
             if (Array.isArray(parsedArr) && parsedArr.length > 0) {
-              const normalized = parsedArr.map(item => ({
-                id: `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-                type: item.type === 'pickup' ? 'pickup' : 'dropoff',
-                date: /^\d{4}-\d{2}-\d{2}$/.test(item.date || '') ? item.date : getLocalTodayDateStr(),
-                time: formatTime24H(item.time || '08:00'),
-                flightNo: String(item.flightNo || '').toUpperCase().trim(),
-                terminal: String(item.terminal || '').trim(),
-                pickupLocation: String(item.pickupLocation || '指定上車地點').trim(),
-                dropoffLocation: String(item.dropoffLocation || '指定目的地').trim(),
-                passengerName: String(item.passengerName || '貴賓').trim(),
-                passengerPhone: String(item.passengerPhone || '').trim(),
-                fare: Math.round(Number(item.fare) || 0),
-                adjustAmount: 0,
-                adjustNote: '',
-                paymentStatus: 'unpaid',
-                paymentMethod: '',
-                completed: false,
-                flightStage: 'scheduled',
-                flightLandedVerified: false,
-                flightDelayMin: 0,
-                actualArrivalTime: '',
-                driverDeparted: false,
-                driverArrivedPickup: false,
-                passengerBoarded: false,
-                boardedTimestamp: null,
-                manualProgressOffset: 0,
-                note: String(item.note || '').trim(),
-                rawText: rawText.trim()
-              }));
+              const normalized = parsedArr.map(item => {
+                let finalDate = getLocalTodayDateStr();
+                const dMatch = String(item.date || '').match(/^(20\d{2})-(\d{1,2})-(\d{1,2})$/);
+                if (dMatch) {
+                  const mNum = parseInt(dMatch[2], 10);
+                  const dNum = parseInt(dMatch[3], 10);
+                  const fixedYear = resolveSmartOrderYear(rawText, mNum, dMatch[1]);
+                  finalDate = `${fixedYear}-${String(mNum).padStart(2, '0')}-${String(dNum).padStart(2, '0')}`;
+                }
+                return {
+                  id: `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                  type: item.type === 'pickup' ? 'pickup' : 'dropoff',
+                  date: finalDate,
+                  time: formatTime24H(item.time || '08:00'),
+                  flightNo: String(item.flightNo || '').toUpperCase().trim(),
+                  terminal: String(item.terminal || '').trim(),
+                  pickupLocation: String(item.pickupLocation || '指定上車地點').trim(),
+                  dropoffLocation: String(item.dropoffLocation || '指定目的地').trim(),
+                  passengerName: String(item.passengerName || '貴賓').trim(),
+                  passengerPhone: String(item.passengerPhone || '').trim(),
+                  fare: Math.round(Number(item.fare) || 0),
+                  adjustAmount: 0,
+                  adjustNote: '',
+                  paymentStatus: 'unpaid',
+                  paymentMethod: '',
+                  completed: false,
+                  flightStage: 'scheduled',
+                  flightLandedVerified: false,
+                  flightDelayMin: 0,
+                  actualArrivalTime: '',
+                  driverDeparted: false,
+                  driverArrivedPickup: false,
+                  passengerBoarded: false,
+                  boardedTimestamp: null,
+                  manualProgressOffset: 0,
+                  note: String(item.note || '').trim(),
+                  rawText: rawText.trim()
+                };
+              });
               return { orders: normalized, engine: 'ai' };
             }
           }
