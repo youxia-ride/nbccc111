@@ -372,14 +372,14 @@
           <div id="completed-orders-list" class="space-y-2.5"></div>
         </div>
 
-        <!-- 底部快捷浮動列：開啟 LINE / 補給站抽屜 / 螢幕常亮防休眠 -->
+        <!-- 底部快捷浮動列：開啟 LINE / 補給站彈窗 / 螢幕常亮防休眠 -->
         <div class="px-3 pt-1 pb-2.5 flex items-center justify-between gap-1.5">
           <a href="https://line.me/R/" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2.5 rounded-full bg-[#06C755] text-white text-xs sm:text-sm font-black shadow-md flex items-center gap-1 shrink-0 active:scale-95 transition">
             <span>💬 開啟 LINE</span>
           </a>
-          <button id="supply-hub-toggle-btn" type="button" onclick="toggleSupplyHubDrawer()" class="px-3 py-2.5 rounded-full bg-[#122E50] text-amber-300 border border-amber-300/40 text-xs font-black shadow-md flex items-center gap-1 shrink-0 active:scale-95 transition">
+          <button id="supply-hub-toggle-btn" type="button" onclick="openSupplyHubModal()" class="px-3.5 py-2.5 rounded-full bg-[#122E50] text-amber-300 border border-amber-300/40 text-xs font-black shadow-md flex items-center gap-1 shrink-0 active:scale-95 transition">
             <span>🛣 補給站</span>
-            <span id="supply-hub-arrow">▾</span>
+            <span id="supply-hub-arrow">⚡</span>
           </button>
           <button id="wake-lock-btn" type="button" onclick="toggleScreenWakeLock()" class="px-3 py-2.5 rounded-full bg-white border border-cream-border text-xs font-black text-cream-text shadow-sm flex items-center gap-1 shrink-0 active:scale-95 transition">
             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -387,7 +387,7 @@
           </button>
         </div>
 
-        <!-- 可隨時點擊展開／收合的遊俠補給站抽屜（有任務或無任務皆可使用） -->
+        <!-- 無任務待機狀態下自動直接顯示的補給站快捷區 -->
         <div id="idle-supply-hub" class="hidden px-3 pb-4">
           <div class="bg-cream-card border border-cream-border rounded-3xl p-4 shadow-md space-y-3">
             <div class="flex items-center justify-between">
@@ -395,9 +395,7 @@
                 <span class="text-base">🛣</span>
                 <span class="text-sm font-black text-cream-text">遊俠地圖補給站 • 一鍵搜周邊</span>
               </div>
-              <button type="button" onclick="toggleSupplyHubDrawer(false)" class="px-2.5 py-0.5 rounded-full bg-cream-pill text-cream-text text-[11px] font-black active:scale-95 transition">
-                收合 ▴
-              </button>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-black">待機直達</span>
             </div>
             <div class="grid grid-cols-3 gap-2">
               <button type="button" onclick="openNearbySupplySearch('加油站')" class="py-3 px-2 rounded-2xl bg-cream-bg border border-cream-border flex flex-col items-center justify-center gap-1 active:scale-95 transition">
@@ -691,10 +689,10 @@
             <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-xs font-black text-sky-700 underline">免費取得 Gemini 金鑰 ↗</a>
           </div>
           <p class="text-xs font-bold text-cream-muted leading-relaxed">
-            填入免費 Gemini API Key（格式 <span class="font-mono text-sky-700">AIza...</span> 開頭）後啟用雲端語意解析；未填寫時直接秒速啟用本地軍規規則引擎，不發送多餘外部請求。
+            填入免費 Gemini API Key（格式 <span class="font-mono text-sky-700">AIza...</span> 或 <span class="font-mono text-sky-700">AQ...</span> 開頭）後啟用雲端語意解析；未填寫時直接秒速啟用本地軍規規則引擎，不發送多餘外部請求。
           </p>
           <div class="flex items-center gap-2">
-            <input id="gemini-key-input" type="password" autocomplete="off" placeholder="貼上 Gemini API Key（選填，AIza... 開頭）" class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-cream-border font-mono text-xs font-bold text-cream-text focus:outline-none focus:border-[#122E50]" />
+            <input id="gemini-key-input" type="password" autocomplete="off" placeholder="貼上 Gemini API Key（選填）" class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-cream-border font-mono text-xs font-bold text-cream-text focus:outline-none focus:border-[#122E50]" />
             <button type="button" onclick="saveGeminiKey()" class="px-4 py-2.5 rounded-xl bg-[#122E50] text-white text-xs font-black shrink-0 active:scale-95 transition">
               儲存 AI 金鑰
             </button>
@@ -924,6 +922,53 @@
       </div>
     </div>
 
+    <!-- ==================== 彈窗 5：背景虛化覆蓋式《遊俠地圖補給站》 ==================== -->
+    <div id="supply-hub-modal" onclick="if (event.target === this) closeSupplyHubModal();" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="w-full max-w-[430px] bg-cream-card/95 border-2 border-amber-400/70 rounded-3xl p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xl">🛣</span>
+            <div>
+              <h3 class="text-lg font-black text-cream-text">遊俠地圖補給站</h3>
+              <p class="text-xs font-bold text-cream-muted">自動鎖定目前 GPS 位置 • 一鍵直達最近點</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeSupplyHubModal()" class="w-9 h-9 rounded-full bg-cream-pill font-black text-sm text-cream-text active:scale-95 transition">✕</button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('加油站');" class="py-3.5 px-2 rounded-2xl bg-white border border-cream-border flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+            <span class="text-2xl">⛽</span>
+            <span class="text-xs font-black text-cream-text">附近加油站</span>
+          </button>
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('公廁 便利商店');" class="py-3.5 px-2 rounded-2xl bg-white border border-cream-border flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+            <span class="text-2xl">🚻</span>
+            <span class="text-xs font-black text-cream-text">廁所 / 超商</span>
+          </button>
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('自助洗車');" class="py-3.5 px-2 rounded-2xl bg-white border border-cream-border flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+            <span class="text-2xl">🧽</span>
+            <span class="text-xs font-black text-cream-text">自助洗車</span>
+          </button>
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('停車場');" class="py-3.5 px-2 rounded-2xl bg-white border border-cream-border flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+            <span class="text-2xl">🅿️</span>
+            <span class="text-xs font-black text-cream-text">等單停車場</span>
+          </button>
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('營業中 高評價小吃美食');" class="py-3.5 px-2 rounded-2xl bg-amber-50 border-2 border-amber-400 flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+            <span class="text-2xl">🍜</span>
+            <span class="text-xs font-black text-amber-900">營業中美食</span>
+          </button>
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('得來速 咖啡');" class="py-3.5 px-2 rounded-2xl bg-white border border-cream-border flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+            <span class="text-2xl">☕</span>
+            <span class="text-xs font-black text-cream-text">得來速咖啡</span>
+          </button>
+        </div>
+
+        <button type="button" onclick="closeSupplyHubModal()" class="w-full py-3 rounded-2xl bg-[#122E50] text-white text-sm font-black active:scale-95 transition">
+          關閉補給站
+        </button>
+      </div>
+    </div>
+
   </div>
 
   <script>
@@ -975,7 +1020,6 @@
     let catCarSecretTapTimer = null;
     let isWakeLockActive = false;
     let wakeLockSentinel = null;
-    let isSupplyHubOpen = false;
     let calendarYear = new Date().getFullYear();
     let calendarMonth = new Date().getMonth();
     let selectedCalendarDate = '';
@@ -1285,7 +1329,6 @@
         financeTabTapCount = 0;
       }, 4200);
 
-      // 每次點擊都在帳務按鈕上方冒出一顆旋轉金幣
       const popContainer = document.getElementById('nav-finance-coin-pop');
       if (popContainer) {
         const coinEl = document.createElement('div');
@@ -1312,7 +1355,6 @@
 
       clearTimeout(overlay._hideTimer);
 
-      // 產生 20 枚從問號磚塊向四面八方噴發的旋轉金幣
       let coinsHtml = '';
       for (let i = 0; i < 20; i++) {
         const angleSpread = (i - 9.5) * 18 + (Math.random() * 14 - 7);
@@ -1451,7 +1493,7 @@
 
       centerStage.innerHTML = `
         <div class="anim-celebrate-badge bg-gradient-to-b from-[#122E50] to-[#081629] border-2 ${mode === 'both' ? 'border-yellow-300 shadow-[0_22px_60px_rgba(250,204,21,0.55)]' : 'border-amber-400 shadow-[0_20px_50px_rgba(0,0,0,0.6)]'} rounded-3xl px-6 py-5 max-w-[355px]">
-          ${mode === 'both' ? `<div class="inline-block px-3 py-0.5 rounded-full bg-amber-400 text-[#0B192C] text-[11px] font-black tracking-wider mb-1">👑 RANGER DOUBLE GRAND SLAM</div>` : ''}
+          ${mode === 'both' ? `<div class="inline-block px-3 py-0.5 rounded-full bg-amber-400 text-[#0B192C] text-[11px] font-black tracking-wider mb-1">👑 YOUXIA DOUBLE GRAND SLAM</div>` : ''}
           <div class="flex justify-center">${visualBadge}</div>
           <div class="text-xl font-black text-amber-300 mt-1.5 tracking-tight">${customTitle}</div>
           <div class="text-xs font-bold text-white/95 mt-1 leading-relaxed">${customSub}</div>
@@ -1640,7 +1682,6 @@
           return '';
         }
       }
-      // 自動升級舊版明文金鑰為編碼儲存
       saveProtectedKey(storageKey, raw);
       return raw;
     }
@@ -2197,7 +2238,6 @@
       }
     }
 
-    // 執勤聚焦模式：按下「出發」或「乘客已上車」後自動收合頂部問候語，讓核心資訊卡全畫面聚焦
     function updateDrivingFocusHeader(isDrivingActive) {
       const headerEl = document.getElementById('orders-main-header');
       const greetLeft = document.getElementById('greeting-left-block');
@@ -2257,21 +2297,25 @@
       window.open(url, '_blank', 'noopener,noreferrer');
     }
 
-    function toggleSupplyHubDrawer(forceState) {
-      isSupplyHubOpen = typeof forceState === 'boolean' ? forceState : !isSupplyHubOpen;
+    function openSupplyHubModal() {
+      const modal = document.getElementById('supply-hub-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeSupplyHubModal() {
+      const modal = document.getElementById('supply-hub-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function setIdleSupplyHubVisible(isVisible) {
       const hubEl = document.getElementById('idle-supply-hub');
-      const arrowEl = document.getElementById('supply-hub-arrow');
       if (hubEl) {
-        hubEl.classList.toggle('hidden', !isSupplyHubOpen);
-      }
-      if (arrowEl) {
-        arrowEl.textContent = isSupplyHubOpen ? '▴' : '▾';
+        hubEl.classList.toggle('hidden', !isVisible);
       }
     }
 
     function autoAdvanceFlightTimeline(order) {
       if (!order || order.completed || order.type !== 'pickup') return;
-      // 非當日（明日或未來）的預約航班，強制鎖定為「待機中」，不啟動當日降落動畫
       if (!isOrderToday(order)) {
         if (!order.flightLandedVerified && order.flightStage !== 'scheduled') {
           order.flightStage = 'scheduled';
@@ -2279,7 +2323,6 @@
         }
         return;
       }
-      // 若已由全球航空雷達或駕駛手動確認真實降落，則不再覆寫
       if (order.flightLandedVerified) return;
       const schedTs = getOrderTimestamp(order) + (Number(order.flightDelayMin) || 0) * 60000;
       const now = Date.now();
@@ -2290,138 +2333,6 @@
       } else if (diffMin > 0 && diffMin <= 28 && order.flightStage === 'scheduled') {
         order.flightStage = 'landing';
         saveOrders();
-      }
-    }
-
-    function getReminderPrefs() {
-      try {
-        const raw = localStorage.getItem(REMINDER_PREFS_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          return {
-            preDepart: parsed.preDepart !== false,
-            landed: parsed.landed !== false
-          };
-        }
-      } catch (e) {}
-      return { preDepart: true, landed: true };
-    }
-
-    function applyReminderPrefsUI() {
-      const prefs = getReminderPrefs();
-      const btnPre = document.getElementById('toggle-pre-depart-alarm');
-      const btnLand = document.getElementById('toggle-landed-alarm');
-      const dot = document.getElementById('alarm-dot');
-      if (btnPre) {
-        btnPre.textContent = prefs.preDepart ? '已開啟' : '已關閉';
-        btnPre.className = prefs.preDepart
-          ? 'px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black shrink-0'
-          : 'px-3.5 py-1.5 rounded-xl bg-cream-pill text-cream-muted text-xs font-black shrink-0';
-      }
-      if (btnLand) {
-        btnLand.textContent = prefs.landed ? '已開啟' : '已關閉';
-        btnLand.className = prefs.landed
-          ? 'px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black shrink-0'
-          : 'px-3.5 py-1.5 rounded-xl bg-cream-pill text-cream-muted text-xs font-black shrink-0';
-      }
-      if (dot) {
-        dot.classList.toggle('hidden', !prefs.preDepart && !prefs.landed);
-      }
-    }
-
-    function toggleReminderSetting(key) {
-      const prefs = getReminderPrefs();
-      prefs[key] = !prefs[key];
-      localStorage.setItem(REMINDER_PREFS_STORAGE_KEY, JSON.stringify(prefs));
-      applyReminderPrefsUI();
-      showBanner('🔔 提醒設定已更新', prefs[key] ? '已開啟自動語音護航提醒' : '已關閉該項提醒', false);
-    }
-
-    function triggerFlightLandedAlertIfNeeded(order) {
-      const prefs = getReminderPrefs();
-      if (!prefs.landed || !order) return;
-      const alertKey = `landed_${order.id}`;
-      if (triggeredAlertKeys.has(alertKey)) return;
-      triggeredAlertKeys.add(alertKey);
-      playNintendoHookSound('unlock');
-      const flightLabel = order.flightNo || '接機班機';
-      const termLabel = order.terminal || '桃園機場';
-      speakReminder(`智俊請注意，${flightLabel} 班機已降落${termLabel}，請準備前往接機！`);
-    }
-
-    function checkUpcomingDepartureAlarms() {
-      const prefs = getReminderPrefs();
-      if (!prefs.preDepart) return;
-      const now = Date.now();
-      orders.filter(o => !o.completed && !o.driverDeparted).forEach(o => {
-        const schedTs = getOrderTimestamp(o) + (Number(o.flightDelayMin) || 0) * 60000;
-        const diffMin = (schedTs - now) / 60000;
-        if (diffMin > 0 && diffMin <= 45) {
-          const alertKey = `pre45_${o.id}`;
-          if (!triggeredAlertKeys.has(alertKey)) {
-            triggeredAlertKeys.add(alertKey);
-            playNintendoHookSound('depart');
-            speakReminder(`智俊提醒您，距離 ${formatTime24H(o.time)} ${o.type === 'pickup' ? '接機' : '送機'}任務還有 ${Math.round(diffMin)} 分鐘，請準備出發！`);
-          }
-        }
-      });
-    }
-
-    function exportNextOrderSystemAlarmICS() {
-      const upcoming = orders
-        .filter(o => !o.completed)
-        .sort((a, b) => getOrderTimestamp(a) - getOrderTimestamp(b));
-      if (upcoming.length === 0) {
-        playNintendoHookSound('invalid');
-        showBanner('📅 目前無進行中任務', '請先匯入訂車單後再匯出系統鬧鐘', false);
-        return;
-      }
-      const next = upcoming[0];
-      const startTs = getOrderTimestamp(next);
-      const startDt = new Date(startTs);
-      const endDt = new Date(startTs + 60 * 60000);
-      const toICSDate = (d) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-      const summary = `【遊俠接送】${next.type === 'pickup' ? '接機' : '送機'} ${next.flightNo || ''} ${next.passengerName || ''}`.trim();
-      const desc = `時間：${next.date} ${formatTime24H(next.time)}\\n上車：${next.pickupLocation}\\n下車：${next.dropoffLocation}\\n車資：NT$${(Number(next.fare) || 0) + (Number(next.adjustAmount) || 0)}`;
-      const icsContent = [
-        'BEGIN:VCALENDAR',
-        'VERSION:2.0',
-        'PRODID:-//RangerTransfer//Cockpit//ZH',
-        'BEGIN:VEVENT',
-        `UID:${next.id}@rangertransfer`,
-        `DTSTAMP:${toICSDate(new Date())}`,
-        `DTSTART:${toICSDate(startDt)}`,
-        `DTEND:${toICSDate(endDt)}`,
-        `SUMMARY:${summary}`,
-        `DESCRIPTION:${desc}`,
-        'BEGIN:VALARM',
-        'TRIGGER:-PT60M',
-        'ACTION:DISPLAY',
-        `DESCRIPTION:行前1小時提醒：${summary}`,
-        'END:VALARM',
-        'BEGIN:VALARM',
-        'TRIGGER:-PT30M',
-        'ACTION:DISPLAY',
-        `DESCRIPTION:行前30分鐘出發提醒：${summary}`,
-        'END:VALARM',
-        'END:VEVENT',
-        'END:VCALENDAR'
-      ].join('\r\n');
-
-      try {
-        const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `遊俠接送_${next.date}_${formatTime24H(next.time).replace(':', '')}.ics`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        closeReminderModal();
-        showBanner('📅 系統行事曆鬧鐘已匯出', '已設定出發前 60 分鐘與 30 分鐘雙重響鈴提醒', false);
-      } catch (e) {
-        showBanner('⚠️ 匯出失敗', '請確認瀏覽器允許下載行事曆檔案', false);
       }
     }
 
@@ -2459,10 +2370,15 @@
         if (info && info.status) {
           const arrTimeRaw = info.arr_actual || info.arr_estimated || info.arr_time || '';
           const targetDate = (target.date || '').trim();
-          const isDifferentFutureDate = arrTimeRaw && targetDate && !arrTimeRaw.startsWith(targetDate) && info.status === 'scheduled';
-          const schedTs = getOrderTimestamp(target) + (Number(target.flightDelayMin) || 0) * 60000;
+          const baseSchedTs = getOrderTimestamp(target);
+          const hoursUntilSched = (baseSchedTs - Date.now()) / 3600000;
 
-          if (!isDifferentFutureDate) {
+          // 防呆 1：回傳的落地時間若帶有日期，必須完全等於任務日期（過濾昨日同班號殘留紀錄）
+          const hasMismatchedDate = arrTimeRaw && /^\d{4}-\d{2}-\d{2}/.test(arrTimeRaw) && targetDate && !arrTimeRaw.startsWith(targetDate);
+          // 防呆 2：距離表定落地時間還有超過 5.5 小時（短程亞洲線尚未起飛），絕不採信昨日的 landed 狀態
+          const isTooEarlyForTodayFlight = hoursUntilSched > 5.5 && info.status === 'landed';
+
+          if (!hasMismatchedDate && !isTooEarlyForTodayFlight) {
             if (info.delayed && Number(info.delayed) > 0) {
               target.flightDelayMin = Number(info.delayed);
             }
@@ -2470,7 +2386,6 @@
               const tPart = arrTimeRaw.split(' ')[1]?.slice(0, 5);
               if (tPart) target.actualArrivalTime = tPart;
             }
-            // 僅當航空雷達明確回傳 landed 才標記為「真實已降落」
             if (info.status === 'landed') {
               target.flightStage = 'landed';
               target.flightLandedVerified = true;
@@ -2480,14 +2395,21 @@
               triggerFlightLandedAlertIfNeeded(target);
             } else if (info.status === 'en-route' || info.status === 'active') {
               target.flightLandedVerified = false;
+              const schedTs = baseSchedTs + (Number(target.flightDelayMin) || 0) * 60000;
               const remMin = (schedTs - Date.now()) / 60000;
               target.flightStage = remMin <= 0 ? 'eta_reached' : (remMin <= 28 ? 'landing' : 'flying');
             }
+          } else {
+            // 偵測到昨日同班號殘留紀錄，維持今日班機為待機中
+            target.flightStage = 'scheduled';
+            target.flightLandedVerified = false;
+            target.actualArrivalTime = '';
+            target.flightDelayMin = 0;
           }
           saveOrders();
         }
         lastRadarSyncTimeStr = formatTime24H(`${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')}`);
-        if (isManual) showBanner('🟢 全球雷達同步完成', `${cleanFlight} 最新真實動態已更新`, false);
+        if (isManual) showBanner('🟢 全球雷達同步完成', `${cleanFlight} 最新真實動態已校準（已過濾非當日舊班次）`, false);
       } catch (e) {
         if (isManual) showBanner('⚠️ 雷達連線逾時或失敗', '已保留預估狀態，不會誤判為已降落', false);
       } finally {
@@ -2591,6 +2513,22 @@
       showBanner('🪙 遊俠金幣結算寶箱開啟！', '請直接點選收款方式完成本趟結案', true);
     }
 
+    function reopenCompletedOrder(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      order.completed = false;
+      order.paymentStatus = 'unpaid';
+      order.paymentMethod = '';
+      pinnedOrderId = order.id;
+      saveOrders();
+      closeOrderDetailModal();
+      setOrderFilter('all');
+      if (currentTab === 'finance') renderFinanceTab();
+      if (currentTab === 'schedule') renderScheduleTab();
+      playNintendoHookSound('unlock');
+      showBanner('↩ 已退回進行中任務', '該筆訂車單已重新回到駕駛主圖卡', false);
+    }
+
     function quickSettleOrder(orderId, method = '現金') {
       const order = orders.find(o => o.id === orderId);
       if (!order) return;
@@ -2684,7 +2622,6 @@
       window.open(url, '_blank', 'noopener,noreferrer');
     }
 
-    // 依訂車單上下車順序啟動 Google 地圖多點路徑導航 (origin -> waypoints -> destination)
     function openMultiStopOrderedNav(orderId) {
       const order = orders.find(o => o.id === orderId);
       if (!order) return;
@@ -2864,7 +2801,7 @@
       const candidates = getActiveCandidatesForCurrentFilter();
       if (candidates.length === 0) {
         updateDrivingFocusHeader(false);
-        toggleSupplyHubDrawer(true);
+        setIdleSupplyHubVisible(true);
         wrapper.className = 'rgb-card-normal transition-all duration-500';
         const bestScore = Number(localStorage.getItem(MINI_GAME_HIGH_SCORE_KEY)) || 0;
 
@@ -2893,10 +2830,8 @@
       }
       const currentIndex = candidates.findIndex(o => o.id === order.id);
 
-      // 有進行中任務時自動收合補給站抽屜（仍可隨時點擊中間按鈕手動展開）
-      if (isSupplyHubOpen) {
-        toggleSupplyHubDrawer(false);
-      }
+      // 有進行中任務時隱藏下方長駐補給卡，改由中間「🛣 補給站」點擊彈出毛玻璃覆蓋視窗
+      setIdleSupplyHubVisible(false);
 
       // 出發或乘客已上車時自動收合頂部問候標頭，讓核心圖卡全畫面聚焦
       updateDrivingFocusHeader(Boolean(order.driverDeparted || order.passengerBoarded));
@@ -3124,6 +3059,26 @@
         `;
       }
 
+      const vaultNames = String(order.passengerName || '貴賓').split(/\s*\/\s*/).filter(Boolean);
+      const vaultPhones = String(order.passengerPhone || '').split(/\s*\/\s*/).filter(Boolean);
+      const vaultCallButtonsHtml = vaultPhones.length > 1
+        ? vaultPhones.map((ph, idx) => {
+            const cName = vaultNames[idx] || vaultNames[0] || '貴賓';
+            const cleanDial = escapeHtml(ph.replace(/[^0-9+]/g, ''));
+            return `
+              <a href="tel:${cleanDial}" class="btn-dark-pill py-2.5 px-2.5 rounded-xl bg-[#122E50] text-white text-xs font-black flex items-center justify-center gap-1 shadow-sm active:scale-95 transition truncate">
+                <span>📞 ${numBadges[idx] || (idx + 1)} ${escapeHtml(cName)}</span>
+              </a>
+            `;
+          }).join('')
+        : (vaultPhones.length === 1 ? `
+            <a href="tel:${escapeHtml(vaultPhones[0].replace(/[^0-9+]/g, ''))}" class="btn-dark-pill py-2.5 px-3 rounded-xl bg-[#122E50] text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+              <span>📞 撥打 ${escapeHtml(vaultPhones[0])}</span>
+            </a>
+          ` : `
+            <button type="button" onclick="openOrderDetailModal('${order.id}')" class="btn-dark-pill py-2.5 px-3 rounded-xl bg-[#122E50] text-white text-xs font-black">📋 查看單號明細</button>
+          `);
+
       const guestContactVaultHtml = showGuestContactVault ? `
         <div class="yellow-card-ink bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] rounded-2xl p-3.5 shadow-lg space-y-2.5">
           <div class="flex items-center justify-between gap-2">
@@ -3137,15 +3092,9 @@
               </button>
             ` : ''}
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            ${order.passengerPhone ? `
-              <a href="tel:${escapeHtml(order.passengerPhone.replace(/[^0-9+]/g, ''))}" class="btn-dark-pill py-2.5 px-3 rounded-xl bg-[#122E50] text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
-                <span>📞 撥打 ${escapeHtml(order.passengerPhone)}</span>
-              </a>
-            ` : `
-              <button type="button" onclick="openOrderDetailModal('${order.id}')" class="btn-dark-pill py-2.5 px-3 rounded-xl bg-[#122E50] text-white text-xs font-black">📋 查看單號明細</button>
-            `}
-            <button type="button" onclick="copyArrivalGreeting('${order.id}')" class="btn-white-pill py-2.5 px-3 rounded-xl bg-white text-[#0B192C] text-xs font-black shadow-sm active:scale-95 transition">
+          <div class="grid ${vaultPhones.length > 1 ? 'grid-cols-2' : 'grid-cols-2'} gap-2">
+            ${vaultCallButtonsHtml}
+            <button type="button" onclick="copyArrivalGreeting('${order.id}')" class="btn-white-pill ${vaultPhones.length > 1 ? 'col-span-2' : ''} py-2.5 px-3 rounded-xl bg-white text-[#0B192C] text-xs font-black shadow-sm active:scale-95 transition">
               💬 複製已抵達報號
             </button>
           </div>
@@ -3292,7 +3241,6 @@
       if (parsedYear && Number(parsedYear) >= currYear) {
         return String(parsedYear);
       }
-      // 沒有寫年份一律採用當年年份；若現在為年底(11~12月)且訂單為1~3月(12月31日以後)，則自動跨年為隔年
       if (currMonth >= 11 && monthNum <= 3) {
         return String(currYear + 1);
       }
@@ -3320,19 +3268,7 @@
       }
       const type = isPickup ? 'pickup' : 'dropoff';
 
-      // 2. 日期解析（沒有寫年份就採用當年年份；12月31日以後自動跨年為隔年）
-      let dateStr = getLocalTodayDateStr();
-      const dateMatch = text.match(/(?:(20\d{2})[\/\-\.年])?(\d{1,2})[\/\-\.月](\d{1,2})日?/);
-      if (dateMatch) {
-        const mNum = parseInt(dateMatch[2], 10);
-        const dNum = parseInt(dateMatch[3], 10);
-        const y = resolveSmartOrderYear(text, mNum, dateMatch[1]);
-        const m = String(mNum).padStart(2, '0');
-        const d = String(dNum).padStart(2, '0');
-        dateStr = `${y}-${m}-${d}`;
-      }
-
-      // 3. 時間解析
+      // 2. 時間解析（先行解析時間供跨夜凌晨無日期急單智慧推算）
       let timeStr = '08:00';
       const cleanedTimeText = text.replace(/[（(]原\s*\d{1,2}[:：]\d{2}[^）)]*[）)]/g, '');
       const pickupTimeLine = lines.find(l => /上車時間|接機時間|出發時間/.test(l));
@@ -3349,6 +3285,24 @@
         if (period === '凌晨' && hh === 12) hh = 0;
         const minPart = cnTimeMatch[3] === '半' ? '30' : (cnTimeMatch[3] ? cnTimeMatch[3].replace('分', '') : '00');
         timeStr = formatTime24H(`${hh}:${minPart}`);
+      }
+
+      // 3. 日期解析（沒有寫年份採用當年；12月31日以後自動跨年；完全沒寫日期且凌晨時間已過則自動推算明日）
+      let dateStr = getLocalTodayDateStr();
+      const dateMatch = text.match(/(?:(20\d{2})[\/\-\.年])?(\d{1,2})[\/\-\.月](\d{1,2})日?/);
+      if (dateMatch) {
+        const mNum = parseInt(dateMatch[2], 10);
+        const dNum = parseInt(dateMatch[3], 10);
+        const y = resolveSmartOrderYear(text, mNum, dateMatch[1]);
+        const m = String(mNum).padStart(2, '0');
+        const d = String(dNum).padStart(2, '0');
+        dateStr = `${y}-${m}-${d}`;
+      } else {
+        const candidateDt = new Date(`${dateStr}T${timeStr}:00`);
+        if (!isNaN(candidateDt.getTime()) && (Date.now() - candidateDt.getTime()) > 2 * 3600000) {
+          const tomorrow = new Date(Date.now() + 86400000);
+          dateStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+        }
       }
 
       // 4. 航班編號解析
@@ -3379,9 +3333,11 @@
         }
       }
 
-      // 7. 電話與貴賓姓名解析
+      // 7. 電話與貴賓姓名解析（支援多聯絡人電話並排串接）
       const allPhones = text.match(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/g) || [];
-      const passengerPhone = allPhones.length > 0 ? allPhones[0].replace(/\s+/g, '') : '';
+      const passengerPhone = allPhones.length > 0
+        ? Array.from(new Set(allPhones.map(p => p.replace(/\s+/g, '')))).join(' / ')
+        : '';
 
       let passengerName = '';
       const contactHeaderIdx = lines.findIndex(l => /^(?:\d+\.\s*)?(?:聯絡人姓名與電話|貴賓|乘客|聯絡人|姓名|客人)(?:\s*[:：]|\s+)/.test(l));
@@ -3542,7 +3498,6 @@
 
     async function parseOrdersSmart(rawText) {
       const userGeminiKey = loadProtectedKey(GEMINI_STORAGE_KEY);
-      // 沒有填寫 Gemini 金鑰時，直接跳過網路呼叫，毫秒級使用本地軍規解析引擎
       if (!userGeminiKey || userGeminiKey.length < 16) {
         return { orders: parseOrdersByLocalRules(rawText), engine: 'local' };
       }
@@ -3654,6 +3609,18 @@
       if (list) list.innerHTML = '';
     }
 
+    function isDuplicateCandidateOrder(candidate) {
+      if (!candidate) return false;
+      return orders.some(existing =>
+        existing.date === candidate.date &&
+        formatTime24H(existing.time) === formatTime24H(candidate.time) &&
+        (
+          (candidate.flightNo && existing.flightNo && candidate.flightNo === existing.flightNo) ||
+          (candidate.passengerName && existing.passengerName && candidate.passengerName === existing.passengerName)
+        )
+      );
+    }
+
     async function previewParsedOrders() {
       const raw = (document.getElementById('import-raw-text')?.value || '').trim();
       if (!raw) {
@@ -3675,16 +3642,20 @@
         }
         if (cnt) cnt.textContent = `共 ${result.orders.length} 筆`;
         if (list) {
-          list.innerHTML = result.orders.map(o => `
-            <div class="p-3 rounded-xl bg-cream-bg border border-cream-border space-y-1 text-xs">
-              <div class="flex items-center justify-between font-black">
-                <span class="${o.type === 'pickup' ? 'text-amber-700' : 'text-sky-700'}">${o.type === 'pickup' ? '🛬 接機' : '🛫 送機'} ${escapeHtml(o.flightNo)}</span>
-                <span class="font-mono text-emerald-700 text-sm">NT$ ${o.fare.toLocaleString()}</span>
+          list.innerHTML = result.orders.map(o => {
+            const isDup = isDuplicateCandidateOrder(o);
+            return `
+              <div class="p-3 rounded-xl ${isDup ? 'bg-amber-50 border-2 border-amber-400' : 'bg-cream-bg border border-cream-border'} space-y-1 text-xs">
+                ${isDup ? `<div class="text-[11px] font-black text-amber-800">⚠️ 偵測到疑似重複訂單（同日期時間與貴賓/航班已存在）</div>` : ''}
+                <div class="flex items-center justify-between font-black">
+                  <span class="${o.type === 'pickup' ? 'text-amber-700' : 'text-sky-700'}">${o.type === 'pickup' ? '🛬 接機' : '🛫 送機'} ${escapeHtml(o.flightNo)}</span>
+                  <span class="font-mono text-emerald-700 text-sm">NT$ ${o.fare.toLocaleString()}</span>
+                </div>
+                <div class="font-black text-cream-text">${escapeHtml(o.date)} ${formatTime24H(o.time)} • ${escapeHtml(o.passengerName)} ${escapeHtml(o.passengerPhone)}</div>
+                <div class="font-bold text-cream-muted">${escapeHtml(o.pickupLocation)} → ${escapeHtml(o.dropoffLocation)}</div>
               </div>
-              <div class="font-black text-cream-text">${escapeHtml(o.date)} ${formatTime24H(o.time)} • ${escapeHtml(o.passengerName)} ${escapeHtml(o.passengerPhone)}</div>
-              <div class="font-bold text-cream-muted">${escapeHtml(o.pickupLocation)} → ${escapeHtml(o.dropoffLocation)}</div>
-            </div>
-          `).join('');
+            `;
+          }).join('');
         }
         if (box) box.classList.remove('hidden');
         playNintendoHookSound('coin');
@@ -3914,7 +3885,7 @@
         playNintendoHookSound('unlock');
         showBanner('📅 已匯入 iPhone 行事曆！', `含出發地點定位與行前 ${leadMin} 分鐘＋15 分鐘雙重提醒`, true);
       } catch (e) {
-        showBanner('⚠️ 匯入失敗', '請確認瀏覽器允許開啟行事曆檔案', false);
+        showBanner('⚠️ 匯出失敗', '請確認瀏覽器允許開啟行事曆檔案', false);
       }
     }
 
@@ -3932,6 +3903,7 @@
       }
       if (toImport.length === 0) return;
 
+      const dupCount = toImport.filter(isDuplicateCandidateOrder).length;
       orders = [...toImport, ...orders];
       pinnedOrderId = toImport[0].id;
       saveOrders();
@@ -3941,7 +3913,11 @@
       closeImportModal();
       setOrderFilter('all');
       playNintendoHookSound('unlock');
-      showBanner('✅ 已確立接送任務！', `成功匯入 ${toImport.length} 筆任務並鎖定至駕駛圖卡`, false);
+      if (dupCount > 0) {
+        showBanner('⚠️ 已匯入（內含疑似重複單）', `成功匯入 ${toImport.length} 筆，其中 ${dupCount} 筆與現有訂單時間重疊，請留意核對`, true);
+      } else {
+        showBanner('✅ 已確立接送任務！', `成功匯入 ${toImport.length} 筆任務並鎖定至駕駛圖卡`, false);
+      }
     }
 
     // ==========================================
@@ -4112,6 +4088,11 @@
 
       footer.innerHTML = `
         <div class="space-y-2">
+          ${order.completed ? `
+            <button type="button" onclick="reopenCompletedOrder('${order.id}')" class="w-full py-2.5 rounded-2xl bg-amber-100 border border-amber-300 text-amber-900 text-xs font-black active:scale-95 transition">
+              ↩ 誤按結案？退回進行中任務
+            </button>
+          ` : ''}
           <button type="button" onclick="exportOrderToIphoneCalendarICS('${order.id}')" class="w-full py-2.5 rounded-2xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-black active:scale-95 transition">
             📅 將此筆任務匯入 iPhone 行事曆（含出發地點與雙重提醒）
           </button>
@@ -4150,9 +4131,12 @@
               </div>
               <div class="text-xs font-bold text-cream-muted truncate mt-1">${escapeHtml(o.pickupLocation)} → ${escapeHtml(o.dropoffLocation)}</div>
             </div>
-            <div class="text-right shrink-0">
+            <div class="text-right shrink-0 space-y-1">
               <div class="text-sm font-mono font-black text-emerald-700">NT$ ${amt.toLocaleString()}</div>
-              <div class="text-[11px] font-bold text-cream-muted">${escapeHtml(o.paymentMethod || '已收款')}</div>
+              <div class="flex items-center justify-end gap-1.5">
+                <span class="text-[11px] font-bold text-cream-muted">${escapeHtml(o.paymentMethod || '已收款')}</span>
+                <button type="button" onclick="event.stopPropagation(); reopenCompletedOrder('${o.id}')" class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-[10px] font-black active:scale-95 transition">↩ 退回</button>
+              </div>
             </div>
           </div>
         `;
