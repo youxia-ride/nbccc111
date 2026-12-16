@@ -766,6 +766,18 @@
           <button type="button" onclick="saveFuelSettingsUI()" class="w-full py-2.5 rounded-xl bg-[#122E50] text-white text-xs font-black active:scale-95 transition">儲存油耗與油價設定</button>
         </div>
 
+        <!-- 自我學習記憶庫管理 -->
+        <div class="bg-cream-card border border-cream-border rounded-3xl p-4 space-y-2.5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-base font-black text-cream-text">🧠 智慧解析自我學習記憶庫</div>
+              <div class="text-xs font-bold text-cream-muted mt-0.5">自動記錄手動修正的地名簡稱與類型規則</div>
+            </div>
+            <button type="button" onclick="clearLearnedRulesStore()" class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-800 text-xs font-black">清除學習庫</button>
+          </div>
+          <div id="learned-rules-preview" class="text-xs font-mono text-cream-muted bg-cream-bg p-2.5 rounded-2xl max-h-32 overflow-y-auto whitespace-pre-wrap"></div>
+        </div>
+
         <!-- 完整資料備份與還原系統 -->
         <div class="bg-cream-card border border-cream-border rounded-3xl p-4 space-y-3 shadow-sm">
           <div class="flex items-center justify-between">
@@ -2068,7 +2080,7 @@
           continue;
         }
 
-        const highwayKm = Math.max(0, segKm - 6);
+        const highwayKm = Math.max(0, segKm - 5);
         let segToll = 0;
         if (highwayKm <= 200) {
           segToll = highwayKm * 1.2;
@@ -2865,6 +2877,7 @@
         renderFinanceTab();
       } else if (tabName === 'profile') {
         updateProfileStatsUI();
+        applyLearnedRulesUI();
       }
     }
 
@@ -4372,18 +4385,100 @@
       };
     }
 
+    const LEARNED_RULES_KEY = 'youxia_learned_rules_v1';
+
+    function loadLearnedRules() {
+      try {
+        const raw = localStorage.getItem(LEARNED_RULES_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {};
+    }
+
+    function saveLearnedRule(keyword, mappedAddress, type) {
+      if (!keyword) return;
+      const rules = loadLearnedRules();
+      rules[keyword.trim()] = { address: mappedAddress.trim(), type };
+      localStorage.setItem(LEARNED_RULES_KEY, JSON.stringify(rules));
+      applyLearnedRulesUI();
+    }
+
+    function applyLearnedRulesToOrder(order) {
+      const rules = loadLearnedRules();
+      for (const [kw, rule] of Object.entries(rules)) {
+        if (order.pickupLocation && order.pickupLocation.includes(kw)) {
+          order.pickupLocation = order.pickupLocation.replace(kw, rule.address);
+        }
+        if (order.dropoffLocation && order.dropoffLocation.includes(kw)) {
+          order.dropoffLocation = order.dropoffLocation.replace(kw, rule.address);
+        }
+        if (rule.type && (order.pickupLocation.includes(kw) || order.dropoffLocation.includes(kw))) {
+          order.type = rule.type;
+        }
+      }
+      return order;
+    }
+
+    function getLearnedRulesCount() {
+      const rules = loadLearnedRules();
+      return Object.keys(rules).length;
+    }
+
+    function clearLearnedRulesStore() {
+      localStorage.removeItem(LEARNED_RULES_KEY);
+      applyLearnedRulesUI();
+      showBanner('🗑 學習記憶庫已清空', '所有自定義地名簡稱與修正規則已重置', true);
+    }
+
+    function applyLearnedRulesUI() {
+      const el = document.getElementById('learned-rules-preview');
+      if (!el) return;
+      const rules = loadLearnedRules();
+      const keys = Object.keys(rules);
+      if (keys.length === 0) {
+        el.textContent = '目前尚無學習紀錄（當您手動修改訂單時將自動記錄）';
+        return;
+      }
+      el.textContent = keys.map(k => `${k} ➔ ${rules[k].address} (${rules[k].type || '未指定'})`).join('\n');
+    }
+
     function parseOrdersByLocalRules(rawText) {
       const text = (rawText || '').trim();
       if (!text) return [];
+
       const blocks = text.split(/(?:^|\n)[-_—=]{4,}(?:\n|$)/).map(b => b.trim()).filter(b => b.length >= 10);
-      const targets = blocks.length > 0 ? blocks : [text];
-      return targets.map(blockText => {
+      let rawBlocks = blocks.length > 0 ? blocks : [text];
+
+      const expandedBlocks = [];
+      for (const b of rawBlocks) {
+        const subParts = b.split(/(?=(?:◎\s*(?:接機|送機|包車|上下班))|\b(?:去程|回程|去:|回:)\b|\b\d{1,2}[月/]\d{1,2}.*?\b\d{1,2}[:：]\d{2})/g).map(s => s.trim()).filter(s => s.length >= 10);
+        if (subParts.length > 1) {
+          expandedBlocks.push(...subParts);
+        } else {
+          expandedBlocks.push(b);
+        }
+      }
+
+      const ordersList = [];
+      for (const blockText of expandedBlocks) {
         const order = parseSingleOrderBlock(blockText);
         if (order) {
+          applyLearnedRulesToOrder(order);
           order.rawText = blockText;
+          ordersList.push(order);
+
+          if (/回程|回:|返程/.test(blockText) && /去程|去:|往/.test(blockText)) {
+            const returnOrder = JSON.parse(JSON.stringify(order));
+            returnOrder.id = `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            const tmpLoc = returnOrder.pickupLocation;
+            returnOrder.pickupLocation = returnOrder.dropoffLocation;
+            returnOrder.dropoffLocation = tmpLoc;
+            returnOrder.type = returnOrder.type === 'pickup' ? 'dropoff' : 'pickup';
+            ordersList.push(returnOrder);
+          }
         }
-        return order;
-      }).filter(Boolean);
+      }
+      return ordersList;
     }
 
     async function parseOrdersSmart(rawText) {
