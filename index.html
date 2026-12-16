@@ -3072,9 +3072,12 @@
     }
 
     function getTaskCategory(order) {
-      const text = `${order.flightNo || ''} ${order.terminal || ''} ${order.pickupLocation || ''} ${order.dropoffLocation || ''} ${order.rawText || ''}`;
-      const hasFlight = Boolean(order.flightNo && order.flightNo.trim().length >= 2);
-      const hasAirport = /(?:機場|航廈|TPE|TSA|RMQ|KHH|桃園機場|松山機場|小港機場|台中機場)/i.test(text);
+      if (!order) return 'general';
+      const flightStr = String(order.flightNo || '').trim();
+      const hasFlight = flightStr.length >= 2 && /[A-Za-z]+\d+|\d+[A-Za-z]+|[A-Za-z]{2,}\d*/.test(flightStr);
+      const text = `${flightStr} ${order.terminal || ''} ${order.pickupLocation || ''} ${order.dropoffLocation || ''} ${order.rawText || ''}`;
+      const hasAirport = /(?:桃園機場|桃園國際機場|松山機場|台中機場|小港機場|高雄機場|第\s*[12一二]\s*航廈|T[12]\b|一航|二航|機場航廈)/i.test(text);
+
       if (hasFlight || hasAirport) return 'airport';
 
       const hasStation = /(?:高鐵|火車站|車站|臺北車站|台北車站|板橋車站|桃園高鐵|新竹高鐵|台中高鐵|左營高鐵|南港車站)/i.test(text);
