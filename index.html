@@ -3071,6 +3071,50 @@
       }
     }
 
+    function getTaskCategory(order) {
+      const text = `${order.flightNo || ''} ${order.terminal || ''} ${order.pickupLocation || ''} ${order.dropoffLocation || ''} ${order.rawText || ''}`;
+      const hasFlight = Boolean(order.flightNo && order.flightNo.trim().length >= 2);
+      const hasAirport = /(?:機場|航廈|TPE|TSA|RMQ|KHH|桃園機場|松山機場|小港機場|台中機場)/i.test(text);
+      if (hasFlight || hasAirport) return 'airport';
+
+      const hasStation = /(?:高鐵|火車站|車站|臺北車站|台北車站|板橋車站|桃園高鐵|新竹高鐵|台中高鐵|左營高鐵|南港車站)/i.test(text);
+      if (hasStation) return 'station';
+
+      return 'general';
+    }
+
+    function setGeneralTaskStage(orderId, stage) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      if (stage === 'waiting') {
+        order.driverDeparted = false;
+        order.driverArrivedPickup = false;
+        order.passengerBoarded = false;
+        order.completed = false;
+      } else if (stage === 'departed') {
+        order.driverDeparted = true;
+        order.driverArrivedPickup = false;
+        order.passengerBoarded = false;
+        order.completed = false;
+      } else if (stage === 'boarded') {
+        order.driverDeparted = true;
+        order.driverArrivedPickup = true;
+        order.passengerBoarded = true;
+        if (!order.boardedTimestamp) order.boardedTimestamp = Date.now();
+        order.completed = false;
+      } else if (stage === 'completed') {
+        order.driverDeparted = true;
+        order.driverArrivedPickup = true;
+        order.passengerBoarded = true;
+        order.completed = true;
+      }
+      playNintendoHookSound('unlock');
+      saveOrders();
+      renderFlightTracker();
+      if (currentTab === 'schedule') renderScheduleTab();
+      if (currentTab === 'finance') renderFinanceTab();
+    }
+
     function setManualFlightStage(orderId, stage) {
       const order = orders.find(o => o.id === orderId);
       if (!order) return;
@@ -3617,6 +3661,8 @@
       autoAdvanceFlightTimeline(order);
 
       const isPickup = order.type === 'pickup';
+      const taskCat = getTaskCategory(order);
+      const isAirportTask = taskCat === 'airport';
       const pickupStops = splitMultiLocations(order.pickupLocation);
       const dropoffStops = splitMultiLocations(order.dropoffLocation);
       const currPickupIdx = Math.min(pickupStops.length - 1, Math.max(0, Number(order.currentPickupStopIdx) || 0));
@@ -3633,7 +3679,7 @@
       const terminalBadgeText = extractAirportTerminalBadgeText(order);
 
       const shouldShowTerminalBanner = Boolean(terminalBadgeText) && !order.passengerBoarded && (
-        isPickup && (order.driverDeparted || order.flightStage === 'landing' || order.flightStage === 'landed' || order.flightStage === 'eta_reached')
+        isAirportTask && isPickup && (order.driverDeparted || order.flightStage === 'landing' || order.flightStage === 'landed' || order.flightStage === 'eta_reached')
       );
 
       const showGuestContactVault = order.driverDeparted && order.driverArrivedPickup && !order.passengerBoarded;
@@ -3649,9 +3695,9 @@
 
       if (showArrivingFareVault) {
         wrapper.className = 'rgb-card-arriving-fare transition-all duration-500';
-      } else if (isPickup && order.flightStage === 'landed') {
+      } else if (isAirportTask && isPickup && order.flightStage === 'landed') {
         wrapper.className = 'rgb-card-landed transition-all duration-500';
-      } else if (isPickup && (order.flightStage === 'landing' || order.flightStage === 'eta_reached')) {
+      } else if (isAirportTask && isPickup && (order.flightStage === 'landing' || order.flightStage === 'eta_reached')) {
         wrapper.className = 'rgb-card-landing transition-all duration-500';
       } else {
         wrapper.className = 'rgb-card-normal transition-all duration-500';
@@ -3663,7 +3709,7 @@
       let statusBadgeHtml = '';
       if (order.passengerBoarded) {
         statusBadgeHtml = `<span class="px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-black whitespace-nowrap">🐾 貴賓護送中</span>`;
-      } else if (isPickup) {
+      } else if (isAirportTask && isPickup) {
         const stageMap = {
           scheduled: { label: '⏳ 待機中', cls: 'bg-white/10 border-white/20 text-white/90' },
           flying: { label: '🛫 飛行中', cls: 'bg-sky-500/20 border-sky-400/50 text-sky-300' },
@@ -3680,25 +3726,19 @@
       }
 
       const adjustedTime = getAdjustedTimeStr(order.time, order.flightDelayMin);
-      const timeBlockTitle = order.passengerBoarded
-        ? '預計抵達目的地 (ETA)'
-        : (isPickup ? (order.flightLandedVerified ? '雷達確認實際落地' : '預估落地時間') : '預約上車時間');
-      const mainBigTime = order.passengerBoarded && tripMetrics
-        ? tripMetrics.etaStr
-        : (isPickup && order.flightLandedVerified && order.actualArrivalTime ? order.actualArrivalTime : adjustedTime);
+      const timeBlockTitle = isAirportTask
+        ? (order.passengerBoarded ? '預計抵達目的地 (ETA)' : (isPickup ? (order.flightLandedVerified ? '雷達確認實際落地' : '預估落地時間') : '預約上車時間'))
+        : '預約上車時間';
+      const mainBigTime = isAirportTask
+        ? (order.passengerBoarded && tripMetrics ? tripMetrics.etaStr : (isPickup && order.flightLandedVerified && order.actualArrivalTime ? order.actualArrivalTime : adjustedTime))
+        : adjustedTime;
 
-      const rightTopLabel = order.passengerBoarded && tripMetrics
-        ? `剩餘約 ${tripMetrics.remainingKm} km`
-        : (isPickup ? '航班落地狀態' : '本趟預計車資');
-      const rightBigHighlight = order.passengerBoarded && tripMetrics
-        ? `約 ${tripMetrics.remainingMin} 分鐘`
-        : (isPickup
-            ? (order.flightStage === 'landed'
-                ? '雷達確認已落地'
-                : (order.flightStage === 'eta_reached'
-                    ? '預估時間已到(待確認)'
-                    : (order.flightStage === 'landing' ? '即將落地' : '準點追蹤中')))
-            : `NT$ ${totalFare.toLocaleString()}`);
+      const rightTopLabel = isAirportTask
+        ? (order.passengerBoarded && tripMetrics ? `剩餘約 ${tripMetrics.remainingKm} km` : (isPickup ? '航班落地狀態' : '本趟預計車資'))
+        : '專車狀態';
+      const rightBigHighlight = isAirportTask
+        ? (order.passengerBoarded && tripMetrics ? `約 ${tripMetrics.remainingMin} 分鐘` : (isPickup ? (order.flightStage === 'landed' ? '雷達確認已落地' : (order.flightStage === 'eta_reached' ? '預估時間已到(待確認)' : (order.flightStage === 'landing' ? '即將落地' : '準點追蹤中'))) : `NT$ ${totalFare.toLocaleString()}`))
+        : (order.passengerBoarded ? '護送中' : (order.driverDeparted ? '專車前往中' : '準點待命中'));
 
       const numBadges = ['①', '②', '③', '④'];
       const hasMultiStops = pickupStops.length > 1 || dropoffStops.length > 1;
@@ -3935,7 +3975,7 @@
       const hasMorePickupStops = !order.passengerBoarded && pickupStops.length > 1 && (currPickupIdx + 1 < pickupStops.length);
       const navBtnLabel = order.passengerBoarded
         ? (dropoffStops.length > 1 ? '🧭 一鍵串接路線' : '🧭 導航去目的地')
-        : (hasMorePickupStops ? `🧭 導航去第 ${currPickupIdx + 1} 上車點` : (isPickup ? '🧭 導航去機場' : '🧭 導航去接人'));
+        : (hasMorePickupStops ? `🧭 導航去第 ${currPickupIdx + 1} 上車點` : (isAirportTask ? (isPickup ? '🧭 導航去機場' : '🧭 導航去接人') : '🧭 導航去上車點'));
 
       card.innerHTML = `
         <div class="space-y-3">
@@ -3962,8 +4002,8 @@
           <div class="flex items-start justify-between gap-2">
             <div class="space-y-1.5 min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-3 py-1 rounded-full ${isPickup ? 'bg-amber-400 text-[#122E50]' : 'bg-sky-400 text-[#122E50]'} text-sm font-black">
-                  ${isPickup ? `✈ ${escapeHtml(order.flightNo || '接機任務')}` : `🚘 預約送機${order.flightNo ? ' • ' + escapeHtml(order.flightNo) : ''}`}
+                <span class="px-3 py-1 rounded-full ${tagBgColor} text-sm font-black">
+                  ${taskTagLabel}
                 </span>
                 <span class="text-base font-black text-white">${escapeHtml(displayDate)}${escapeHtml(weekStr)}</span>
               </div>
@@ -3981,9 +4021,11 @@
               <div>
                 <div class="text-xs font-bold text-white/75">${timeBlockTitle}</div>
                 <div class="text-[42px] leading-none font-mono font-black text-white tracking-tight mt-1">${escapeHtml(mainBigTime)}</div>
-                <div class="text-xs font-bold text-white/65 mt-1.5">
-                  表定 ${formatTime24H(order.time)} ${order.terminal ? '• ' + escapeHtml(order.terminal) : ''}
-                </div>
+                ${isAirportTask ? `
+                  <div class="text-xs font-bold text-white/65 mt-1.5">
+                    表定 ${formatTime24H(order.time)} ${order.terminal ? '• ' + escapeHtml(order.terminal) : ''}
+                  </div>
+                ` : ''}
               </div>
               <div class="text-right space-y-2">
                 <div>
@@ -4019,7 +4061,7 @@
           `}
 
           <div class="pt-1 border-t border-white/10 grid grid-cols-3 gap-2">
-            ${isPickup && order.flightNo ? `
+            ${isAirportTask && order.flightNo ? `
               <a href="https://www.flightradar24.com/${encodeURIComponent(order.flightNo.replace(/\s+/g, ''))}" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-xl bg-white/12 text-xs font-black text-white text-center active:scale-95 transition">
                 📡 FR24雷達
               </a>
