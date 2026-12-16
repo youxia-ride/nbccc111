@@ -3797,7 +3797,7 @@
           if (distToAirport <= 3.0) isNearOrAtAirport = true;
         }
       }
-      const shouldShowFlightRadar = isPickup && (!isNearOrAtAirport || forceShowRadarSection);
+      const shouldShowFlightRadar = isAirportTask && isPickup && (!isNearOrAtAirport || forceShowRadarSection);
 
       const planeLeftPct = order.flightStage === 'landed' ? 82 : ((order.flightStage === 'landing' || order.flightStage === 'eta_reached') ? 66 : (order.flightStage === 'flying' ? 36 : 6));
       const flightRadarSectionHtml = shouldShowFlightRadar ? `
