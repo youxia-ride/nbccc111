@@ -766,21 +766,6 @@
           <button type="button" onclick="saveFuelSettingsUI()" class="w-full py-2.5 rounded-xl bg-[#122E50] text-white text-xs font-black active:scale-95 transition">儲存油耗與油價設定</button>
         </div>
 
-        <!-- 小遊俠貓咪助手設定 -->
-        <div class="bg-cream-card border border-cream-border rounded-3xl p-4 space-y-3 shadow-sm">
-          <div class="flex items-center justify-between">
-            <div>
-              <div class="text-base font-black text-cream-text">🐱 小遊俠貓咪助手提醒</div>
-              <div class="text-xs font-bold text-cream-muted">駕駛艙溫馨貓咪陪伴、出發與結算互動提醒</div>
-            </div>
-            <select id="xiaoyouxia-mode-select" onchange="saveXiaoyouxiaMode()" class="px-3 py-2 rounded-xl bg-white border border-cream-border text-xs font-black text-cream-text">
-              <option value="on">開啟（正常陪伴）</option>
-              <option value="quiet">安靜（護送中收斂）</option>
-              <option value="off">關閉助手</option>
-            </select>
-          </div>
-        </div>
-
         <!-- 自我學習記憶庫管理 -->
         <div class="bg-cream-card border border-cream-border rounded-3xl p-4 space-y-2.5 shadow-sm">
           <div class="flex items-center justify-between">
@@ -966,9 +951,32 @@
         </div>
         <div id="mg-fs-items-layer" class="absolute inset-0 pointer-events-none z-20"></div>
         <div id="mg-fs-car" class="absolute bottom-4 -translate-x-1/2 transition-all duration-150 pointer-events-none z-20" style="left: 50%;">
-          <div class="scale-95 origin-bottom flex flex-col items-center">
-            <img src="assets/xiaoyouxia-ready.gif" alt="小遊俠" class="w-16 h-16 object-contain anim-car-bounce rounded-2xl shadow-md" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-            <div class="w-16 h-16 rounded-2xl bg-amber-400/20 hidden items-center justify-center text-3xl anim-car-bounce">🚀</div>
+          <div class="scale-95 origin-bottom">
+            <svg class="w-[94px] h-[66px] overflow-visible anim-car-bounce" viewBox="0 0 128 88" fill="none">
+              <circle cx="10" cy="66" r="4.2" fill="#F8FAFC" opacity="0.75" class="anim-exhaust-pulse" />
+              <line x1="34" y1="48" x2="34" y2="25" stroke="#F8FAFC" stroke-width="2.8" stroke-linecap="round" />
+              <path d="M34 25 L53 30.5 L34 36 Z" fill="#38BDF8" stroke="#0F172A" stroke-width="1.8" />
+              <path d="M62 26 L65 5 L78 19 Z" fill="#FB923C" stroke="#0F172A" stroke-width="2.2" stroke-linejoin="round" />
+              <path d="M65.5 22 L67.5 10 L75 18 Z" fill="#FDA4AF" />
+              <path d="M103 26 L100 5 L87 19 Z" fill="#FB923C" stroke="#0F172A" stroke-width="2.2" stroke-linejoin="round" />
+              <path d="M99.5 22 L97.5 10 L90 18 Z" fill="#FDA4AF" />
+              <circle cx="82.5" cy="32" r="17" fill="#FB923C" stroke="#0F172A" stroke-width="2.3" />
+              <path d="M70 16 L95 16 L92 8 L73 8 Z" fill="#1E3A8A" stroke="#0F172A" stroke-width="2" />
+              <rect x="68" y="15" width="29" height="3.5" rx="1.6" fill="#FACC15" stroke="#0F172A" stroke-width="1.5" />
+              <circle cx="82.5" cy="11.5" r="2.1" fill="#FDE047" />
+              <polygon points="81,32.5 84,32.5 82.5,34.5" fill="#FB7185" />
+              <circle cx="77" cy="29.5" r="2.6" fill="#0F172A" />
+              <circle cx="89" cy="29.5" r="2.6" fill="#0F172A" />
+              <circle cx="77.9" cy="28.5" r="0.95" fill="#FFFFFF" />
+              <circle cx="89.9" cy="28.5" r="0.95" fill="#FFFFFF" />
+              <path d="M79.5 35.5 Q82.5 38.2 85.5 35.5" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round" fill="none" />
+              <path d="M17 56 C17 48.5, 24 46.5, 34 46.5 L102 46.5 C112.5 46.5, 119 52, 119 60.5 L119 66.5 C119 69.5, 115.5 71.5, 111.5 71.5 L23.5 71.5 C19.5 71.5, 17 69.5, 17 65.5 Z" fill="#FACC15" stroke="#0F172A" stroke-width="2.4" />
+              <ellipse cx="115.5" cy="56" rx="3.4" ry="4.8" fill="#FEF9C3" />
+              <circle cx="38" cy="72" r="11" fill="#1E293B" stroke="#0F172A" stroke-width="2.2" />
+              <circle cx="38" cy="72" r="5" fill="#FBBF24" />
+              <circle cx="96" cy="72" r="11" fill="#1E293B" stroke="#0F172A" stroke-width="2.2" />
+              <circle cx="96" cy="72" r="5" fill="#FBBF24" />
+            </svg>
           </div>
         </div>
         <div id="mg-fs-gameover" class="hidden absolute inset-0 z-30 bg-[#081629]/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center space-y-3.5">
@@ -2870,7 +2878,6 @@
       } else if (tabName === 'profile') {
         updateProfileStatsUI();
         applyLearnedRulesUI();
-        applyXiaoyouxiaUI();
       }
     }
 
@@ -3075,95 +3082,6 @@
         isRadarSyncing = false;
         renderFlightTracker();
       }
-    }
-
-    const XIAOYOUXIA_ENABLED_KEY = 'ranger_xiaoyouxia_enabled_v1';
-
-    function loadXiaoyouxiaMode() {
-      return localStorage.getItem(XIAOYOUXIA_ENABLED_KEY) || 'on';
-    }
-
-    function saveXiaoyouxiaMode() {
-      const sel = document.getElementById('xiaoyouxia-mode-select');
-      if (sel) {
-        localStorage.setItem(XIAOYOUXIA_ENABLED_KEY, sel.value);
-        showBanner('🐱 小遊俠助手設定已儲存', `目前貓咪助手模式：${sel.value === 'on' ? '開啟' : (sel.value === 'quiet' ? '安靜' : '關閉')}`, true);
-      }
-    }
-
-    function applyXiaoyouxiaUI() {
-      const sel = document.getElementById('xiaoyouxia-mode-select');
-      if (sel) sel.value = loadXiaoyouxiaMode();
-    }
-
-    function renderXiaoyouxiaWidget(stateType, customText = '') {
-      const mode = loadXiaoyouxiaMode();
-      if (mode === 'off') return '';
-      if (mode === 'quiet' && stateType === 'car') return '';
-
-      const giftMap = {
-        coffee: { file: 'xiaoyouxia-coffee.gif', fallback: '☕', defaultText: '主子在待命！沒有派單時先喝杯咖啡休息一下喵～' },
-        ready: { file: 'xiaoyouxia-ready.gif', fallback: '🚀', defaultText: '引擎熱好了喵！準備出發去接貴賓囉！' },
-        car: { file: 'xiaoyouxia-car.gif', fallback: '🐾', defaultText: '貴賓上車坐穩囉！穩穩開車平安第一喵～' },
-        sigh: { file: 'xiaoyouxia-sigh.gif', fallback: '⏳', defaultText: '航班還沒落地或塞車中... 主子陪您一起耐心等候喵。' },
-        coin: { file: 'xiaoyouxia-coin.gif', fallback: '🪙', defaultText: '賺到遊俠金幣與淨利啦！主子替您開小魚乾慶祝喵！' }
-      };
-
-      const info = giftMap[stateType] || giftMap.coffee;
-      const text = customText || info.defaultText;
-
-      return `
-        <div class="bg-[#0B1E36]/95 border border-amber-400/40 rounded-2xl p-3 flex items-center gap-3 shadow-md my-2">
-          <div class="w-12 h-12 rounded-xl bg-amber-400/20 flex items-center justify-center shrink-0 overflow-hidden relative border border-amber-400/50">
-            <img src="assets/${info.file}" alt="小遊俠" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-            <div class="absolute inset-0 hidden items-center justify-center text-xl">${info.fallback}</div>
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="text-[11px] font-black text-amber-300">🐱 小遊俠貓咪助手</div>
-            <div class="text-xs font-bold text-white/95 mt-0.5 leading-snug">${escapeHtml(text)}</div>
-          </div>
-        </div>
-      `;
-    }
-
-    let xiaoyouxiaIdleState = {
-      currentGif: 'xiaoyouxia-sleep.gif',
-      text: '主子在待命！沒有派單時先睡個覺補眠喵～',
-      timer: null,
-      lastIndex: -1
-    };
-
-    function pokeXiaoyouxiaIdleCat() {
-      const reactions = [
-        { file: 'xiaoyouxia-poke-swipe.gif', text: '是誰戳本喵！罰你請一杯拿鐵喵！' },
-        { file: 'xiaoyouxia-poke-belly.gif', text: '摸肚子要收過路費...一條小魚乾喵～' },
-        { file: 'xiaoyouxia-poke-adjust.gif', text: '嗯...？要出車了嗎？本喵喬一下帽子喵...' }
-      ];
-
-      let idx = Math.floor(Math.random() * reactions.length);
-      if (idx === xiaoyouxiaIdleState.lastIndex) {
-        idx = (idx + 1) % reactions.length;
-      }
-      xiaoyouxiaIdleState.lastIndex = idx;
-      const chosen = reactions[idx];
-
-      xiaoyouxiaIdleState.currentGif = chosen.file;
-      xiaoyouxiaIdleState.text = chosen.text;
-
-      const imgEl = document.getElementById('idle-xiaoyouxia-img');
-      const txtEl = document.getElementById('idle-xiaoyouxia-text');
-      if (imgEl) imgEl.src = `assets/${chosen.file}`;
-      if (txtEl) txtEl.textContent = chosen.text;
-
-      if (xiaoyouxiaIdleState.timer) {
-        clearTimeout(xiaoyouxiaIdleState.timer);
-      }
-      xiaoyouxiaIdleState.timer = setTimeout(() => {
-        xiaoyouxiaIdleState.currentGif = 'xiaoyouxia-sleep.gif';
-        xiaoyouxiaIdleState.text = '主子在待命！沒有派單時先睡個覺補眠喵～';
-        if (imgEl) imgEl.src = `assets/xiaoyouxia-sleep.gif`;
-        if (txtEl) txtEl.textContent = xiaoyouxiaIdleState.text;
-      }, 6000);
     }
 
     function getTaskCategory(order) {
@@ -3731,14 +3649,9 @@
           const bestScore = Number(localStorage.getItem(MINI_GAME_HIGH_SCORE_KEY)) || 0;
 
           card.innerHTML = `
-            <div class="py-4 text-center space-y-3">
-              ${loadXiaoyouxiaMode() !== 'off' ? `
-                <div class="flex flex-col items-center cursor-pointer select-none" onclick="pokeXiaoyouxiaIdleCat()">
-                  <img id="idle-xiaoyouxia-img" src="assets/${xiaoyouxiaIdleState.currentGif}" alt="小遊俠" class="w-[75%] max-w-[340px] max-h-[280px] object-contain mx-auto rounded-2xl shadow-md transition-transform active:scale-95" onerror="this.src='assets/xiaoyouxia-coffee.gif';" />
-                  <div id="idle-xiaoyouxia-text" class="text-xs font-black text-amber-300 mt-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15">${escapeHtml(xiaoyouxiaIdleState.text)}</div>
-                </div>
-              ` : `<div class="flex justify-center">${buildSteamingCoffeeSvg()}</div>`}
-              <div class="text-lg font-black text-white mt-1">目前無進行中的接送任務</div>
+            <div class="py-6 text-center space-y-3">
+              <div class="flex justify-center">${buildSteamingCoffeeSvg()}</div>
+              <div class="text-lg font-black text-white">目前無進行中的接送任務</div>
               <p class="text-xs font-bold text-white/75">等班機或休息空檔，可全螢幕單手暢玩《遊俠接金幣》</p>
               <div class="pt-1 flex items-center justify-center gap-2.5 flex-wrap">
                 <button type="button" data-skip-global-sound="1" onclick="startRangerMiniGame()" class="px-4 py-2.5 rounded-full bg-emerald-500 text-[#072218] text-xs font-black shadow-md active:scale-95 transition">
@@ -3959,15 +3872,10 @@
           </div>
         `;
       } else if (order.passengerBoarded && tripMetrics) {
-        const carIconHtml = loadXiaoyouxiaMode() !== 'off' ? `
-          <img src="assets/xiaoyouxia-car.gif" alt="小遊俠" class="w-12 h-12 object-cover rounded-xl shrink-0" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-          <div class="w-12 h-12 rounded-xl bg-amber-400/20 hidden items-center justify-center text-2xl shrink-0">🐾</div>
-        ` : buildCuteCatDogCarSvg(true);
-
         vehicleCardHtml = `
           <div onclick="handleSecretCatCarTap()" class="bg-[#0B1E36]/90 border border-emerald-400/35 rounded-2xl p-3.5 space-y-2.5 cursor-pointer">
             <div class="flex items-center justify-between gap-2.5">
-              ${carIconHtml}
+              ${buildCuteCatDogCarSvg(true)}
               <div class="flex-1 min-w-0">
                 <div class="text-sm font-black text-emerald-300">🐾 貴賓已上車 • 專車護送中</div>
                 <div class="text-xs font-bold text-white/80 mt-0.5 truncate">目的地：${escapeHtml(destAddr)}</div>
@@ -3984,20 +3892,10 @@
           </div>
         `;
       } else {
-        const readyOrCoffeeIcon = loadXiaoyouxiaMode() !== 'off' ? (
-          order.driverDeparted ? `
-            <img src="assets/xiaoyouxia-ready.gif" alt="小遊俠" class="w-12 h-12 object-cover rounded-xl shrink-0" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-            <div class="w-12 h-12 rounded-xl bg-amber-400/20 hidden items-center justify-center text-2xl shrink-0">🚀</div>
-          ` : `
-            <img src="assets/xiaoyouxia-coffee.gif" alt="小遊俠" class="w-12 h-12 object-cover rounded-xl shrink-0" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-            <div class="w-12 h-12 rounded-xl bg-amber-400/20 hidden items-center justify-center text-2xl shrink-0">☕</div>
-          `
-        ) : (order.driverDeparted ? buildCuteCatDogCarSvg(false) : buildSteamingCoffeeSvg());
-
         vehicleCardHtml = `
           <div onclick="handleSecretCatCarTap()" class="bg-[#0B1E36]/90 border border-white/12 rounded-2xl p-3.5 space-y-2.5 cursor-pointer">
             <div class="flex items-center justify-between gap-2.5">
-              ${readyOrCoffeeIcon}
+              ${order.driverDeparted ? buildCuteCatDogCarSvg(false) : buildSteamingCoffeeSvg()}
               <div class="flex-1 min-w-0">
                 ${order.driverDeparted ? `
                   <div class="text-sm font-black text-amber-300">🚀 專車已出發趕往${isPickup ? escapeHtml(order.terminal || '桃園機場') : (pickupStops.length > 1 ? `上車點 ${numBadges[currPickupIdx]}` : '貴賓上車點')}</div>
@@ -4066,7 +3964,6 @@
 
       const arrivingFareVaultHtml = showArrivingFareVault ? `
         <div class="yellow-card-ink bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] rounded-2xl p-4 shadow-xl space-y-3">
-          ${renderXiaoyouxiaWidget('coin', '即將抵達目的地！準備收工領金幣喵～')}
           <div class="flex items-center justify-between">
             <div>
               <div class="text-xs font-black">🪙 即將抵達目的地 • 本趟應收遊俠金幣</div>
