@@ -1024,6 +1024,54 @@
       </div>
     </div>
 
+    <!-- API 金鑰設定 Modal -->
+    <div id="api-keys-modal" onclick="if (event.target === this) closeApiKeySettingsModal();" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-[420px] bg-cream-card rounded-3xl p-5 shadow-2xl border border-cream-border space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-black text-cream-text">🔑 系統進階 API 金鑰設定</h3>
+          <button type="button" onclick="closeApiKeySettingsModal()" class="w-8 h-8 rounded-full bg-cream-pill flex items-center justify-center text-sm font-black">✕</button>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-black text-cream-muted mb-1">AirLabs API Key (全球航班雷達)</label>
+            <div class="flex items-center gap-2">
+              <input id="modal-airlabs-key" type="password" class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-cream-border font-mono text-xs font-bold text-cream-text" placeholder="AirLabs API Key" />
+              <button type="button" onclick="togglePasswordVisibility('modal-airlabs-key', this)" class="px-3 py-2.5 rounded-xl bg-cream-pill text-xs font-black text-cream-text">顯示</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-black text-cream-muted mb-1">Google AI 辨識金鑰（Gemini API Key）</label>
+            <div class="flex items-center gap-2">
+              <input id="modal-gemini-key" type="password" class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-cream-border font-mono text-xs font-bold text-cream-text" placeholder="Gemini API Key" />
+              <button type="button" onclick="togglePasswordVisibility('modal-gemini-key', this)" class="px-3 py-2.5 rounded-xl bg-cream-pill text-xs font-black text-cream-text">顯示</button>
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeApiKeySettingsModal()" class="flex-1 py-3 rounded-2xl bg-cream-pill text-xs font-black text-cream-text">取消</button>
+          <button type="button" onclick="saveApiKeySettings()" class="flex-1 py-3 rounded-2xl bg-[#122E50] text-white text-xs font-black">儲存金鑰</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 回家地址設定 Modal -->
+    <div id="home-address-modal" onclick="if (event.target === this) closeHomeAddressModal();" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-[380px] bg-cream-card rounded-3xl p-5 shadow-2xl border border-cream-border space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-black text-cream-text">🏠 設定回家導航地址</h3>
+          <button type="button" onclick="closeHomeAddressModal()" class="w-8 h-8 rounded-full bg-cream-pill flex items-center justify-center text-sm font-black">✕</button>
+        </div>
+        <div>
+          <label class="block text-xs font-black text-cream-muted mb-1">家的地址或地標</label>
+          <input id="modal-home-address" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-border text-sm font-black text-cream-text" placeholder="例如：桃園市楊梅區大成路..." />
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeHomeAddressModal()" class="flex-1 py-3 rounded-2xl bg-cream-pill text-xs font-black text-cream-text">取消</button>
+          <button type="button" onclick="saveHomeAddress()" class="flex-1 py-3 rounded-2xl bg-[#122E50] text-white text-xs font-black">儲存回家地址</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 多點下車順序調整 Modal (3個以上站點) -->
     <div id="reorder-dropoff-modal" onclick="if (event.target === this) closeReorderDropoffModal();" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="w-full max-w-[400px] bg-cream-card rounded-3xl p-5 shadow-2xl border border-cream-border space-y-4">
@@ -3133,11 +3181,67 @@
       lastIndex: -1
     };
 
+    function playXiaoyouxiaMeowSound(type) {
+      const mode = loadXiaoyouxiaMode();
+      if (mode === 'off' || mode === 'quiet') return;
+
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        const ctx = new AudioContext();
+        if (ctx.state === 'suspended') {
+          ctx.resume();
+        }
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        const now = ctx.currentTime;
+
+        if (type === 'swipe') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(450, now);
+          osc.frequency.exponentialRampToValueAtTime(750, now + 0.12);
+          osc.frequency.exponentialRampToValueAtTime(500, now + 0.3);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else if (type === 'belly') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.setValueAtTime(880, now + 0.08);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        } else if (type === 'adjust') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(329.63, now);
+          osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.15);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.2);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        }
+      } catch (e) {}
+    }
+
     function pokeXiaoyouxiaIdleCat() {
       const reactions = [
-        { file: 'xiaoyouxia-poke-swipe.gif', text: '是誰戳本喵！罰你請一杯拿鐵喵！' },
-        { file: 'xiaoyouxia-poke-belly.gif', text: '摸肚子要收過路費...一條小魚乾喵～' },
-        { file: 'xiaoyouxia-poke-adjust.gif', text: '嗯...？要出車了嗎？本喵喬一下帽子喵...' }
+        { file: 'xiaoyouxia-poke-swipe.gif', text: '是誰戳本喵！罰你請一杯拿鐵喵！', type: 'swipe' },
+        { file: 'xiaoyouxia-poke-belly.gif', text: '摸肚子要收過路費...一條小魚乾喵～', type: 'belly' },
+        { file: 'xiaoyouxia-poke-adjust.gif', text: '嗯...？要出車了嗎？本喵喬一下帽子喵...', type: 'adjust' }
       ];
 
       let idx = Math.floor(Math.random() * reactions.length);
@@ -3149,6 +3253,8 @@
 
       xiaoyouxiaIdleState.currentGif = chosen.file;
       xiaoyouxiaIdleState.text = chosen.text;
+
+      playXiaoyouxiaMeowSound(chosen.type);
 
       const imgEl = document.getElementById('idle-xiaoyouxia-img');
       const txtEl = document.getElementById('idle-xiaoyouxia-text');
@@ -5775,6 +5881,150 @@
       btn.addEventListener('touchend', cancelHold);
     }
 
+    const TDX_API_KEY_STORAGE_KEY = 'ranger_tdx_api_key_v1';
+    const HOME_ADDRESS_KEY = 'ranger_home_address_v1';
+
+    function setupHiddenApiKeyGesture() {
+      const avatarBox = document.getElementById('profile-avatar-box');
+      if (!avatarBox) return;
+      avatarBox.style.cssText += "-webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer;";
+      let timer = null;
+
+      const startHold = () => {
+        timer = setTimeout(() => {
+          openApiKeySettingsModal();
+        }, 5000);
+      };
+      const cancelHold = () => {
+        if (timer) { clearTimeout(timer); timer = null; }
+      };
+
+      avatarBox.addEventListener('touchstart', startHold, { passive: true });
+      avatarBox.addEventListener('touchend', cancelHold, { passive: true });
+      avatarBox.addEventListener('touchmove', cancelHold, { passive: true });
+      avatarBox.addEventListener('mousedown', startHold);
+      avatarBox.addEventListener('mouseup', cancelHold);
+      avatarBox.addEventListener('mouseleave', cancelHold);
+    }
+
+    function openApiKeySettingsModal() {
+      const airlabsInput = document.getElementById('modal-airlabs-key');
+      const geminiInput = document.getElementById('modal-gemini-key');
+      if (airlabsInput) airlabsInput.value = loadProtectedKey(AIRLABS_STORAGE_KEY) || '';
+      if (geminiInput) geminiInput.value = loadProtectedKey(GEMINI_STORAGE_KEY) || '';
+      const modal = document.getElementById('api-keys-modal');
+      if (modal) modal.classList.remove('hidden');
+      playNintendoHookSound('unlock');
+    }
+
+    function closeApiKeySettingsModal() {
+      const modal = document.getElementById('api-keys-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function togglePasswordVisibility(inputId, btnEl) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      if (input.type === 'password') {
+        input.type = 'text';
+        btnEl.textContent = '隱藏';
+      } else {
+        input.type = 'password';
+        btnEl.textContent = '顯示';
+      }
+    }
+
+    function saveApiKeySettings() {
+      const airlabsInput = document.getElementById('modal-airlabs-key');
+      const geminiInput = document.getElementById('modal-gemini-key');
+      const airlabsVal = (airlabsInput?.value || '').trim();
+      const geminiVal = (geminiInput?.value || '').trim();
+
+      saveProtectedKey(AIRLABS_STORAGE_KEY, airlabsVal);
+      saveProtectedKey(GEMINI_STORAGE_KEY, geminiVal);
+
+      const keyInput = document.getElementById('airlabs-key-input');
+      if (keyInput) keyInput.value = airlabsVal;
+
+      const geminiInputMain = document.getElementById('gemini-key-input');
+      if (geminiInputMain) geminiInputMain.value = geminiVal;
+
+      closeApiKeySettingsModal();
+      playNintendoHookSound('coin');
+      showBanner('🔑 API 金鑰已安全儲存', 'AirLabs 與 Google AI (Gemini) 金鑰已更新', true);
+    }
+
+    function setupHiddenHomeNavigationGesture() {
+      const titleEl = document.getElementById('greeting-title');
+      if (!titleEl) return;
+      titleEl.style.cssText += "-webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer;";
+      let timer = null;
+      let lastTap = 0;
+
+      const startHold = () => {
+        timer = setTimeout(() => {
+          openHomeAddressModal();
+        }, 3000);
+      };
+      const cancelHold = () => {
+        if (timer) { clearTimeout(timer); timer = null; }
+      };
+
+      titleEl.addEventListener('touchstart', startHold, { passive: true });
+      titleEl.addEventListener('touchend', cancelHold, { passive: true });
+      titleEl.addEventListener('touchmove', cancelHold, { passive: true });
+      titleEl.addEventListener('mousedown', startHold);
+      titleEl.addEventListener('mouseup', cancelHold);
+      titleEl.addEventListener('mouseleave', cancelHold);
+
+      titleEl.addEventListener('click', () => {
+        const now = Date.now();
+        if (now - lastTap < 450) {
+          triggerHomeNavigation();
+          lastTap = 0;
+        } else {
+          lastTap = now;
+        }
+      });
+    }
+
+    function openHomeAddressModal() {
+      const input = document.getElementById('modal-home-address');
+      if (input) input.value = localStorage.getItem(HOME_ADDRESS_KEY) || '';
+      const modal = document.getElementById('home-address-modal');
+      if (modal) modal.classList.remove('hidden');
+      playNintendoHookSound('unlock');
+    }
+
+    function closeHomeAddressModal() {
+      const modal = document.getElementById('home-address-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function saveHomeAddress() {
+      const input = document.getElementById('modal-home-address');
+      const addr = (input?.value || '').trim();
+      if (addr) {
+        localStorage.setItem(HOME_ADDRESS_KEY, addr);
+        showBanner('🏠 回家地址已設定', `導航目的地：${addr}`, true);
+        playNintendoHookSound('coin');
+      }
+      closeHomeAddressModal();
+    }
+
+    function triggerHomeNavigation() {
+      const addr = localStorage.getItem(HOME_ADDRESS_KEY);
+      if (!addr) {
+        playNintendoHookSound('invalid');
+        showBanner('⚠️ 尚未設定回家地址', '請先長按首頁名字 3 秒來設定您的回家地址', true);
+        return;
+      }
+      playNintendoHookSound('coin');
+      const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addr)}&travelmode=driving`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+      showBanner('🚗 正在開啟回家導航', `目的地：${addr}`, false);
+    }
+
     // ==========================================
     // 10. 應用程式啟動入口 (window.onload)
     // ==========================================
@@ -5786,6 +6036,8 @@
       applyTurtleEggUI();
       applySoundLevelUI();
       applyReminderPrefsUI();
+      setupHiddenApiKeyGesture();
+      setupHiddenHomeNavigationGesture();
       const savedKey = loadProtectedKey(AIRLABS_STORAGE_KEY);
       const keyInput = document.getElementById('airlabs-key-input');
       if (keyInput && savedKey) keyInput.value = savedKey;
