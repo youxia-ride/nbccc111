@@ -3174,6 +3174,28 @@
       `;
     }
 
+    let xiaoyouxiaDrivingTimer = null;
+
+    function clearXiaoyouxiaDrivingTimer() {
+      if (xiaoyouxiaDrivingTimer) {
+        clearTimeout(xiaoyouxiaDrivingTimer);
+        xiaoyouxiaDrivingTimer = null;
+      }
+    }
+
+    function startXiaoyouxiaDrivingRelay(orderId, initialGif) {
+      clearXiaoyouxiaDrivingTimer();
+      const imgEl = document.getElementById('vehicle-xiaoyouxia-img');
+      if (imgEl) imgEl.src = `assets/${initialGif}`;
+
+      xiaoyouxiaDrivingTimer = setTimeout(() => {
+        const targetImg = document.getElementById('vehicle-xiaoyouxia-img');
+        if (targetImg) {
+          targetImg.src = `assets/xiaoyouxia-driving.gif`;
+        }
+      }, 20000);
+    }
+
     let xiaoyouxiaIdleState = {
       currentGif: 'xiaoyouxia-sleep.gif',
       text: '主子在待命！沒有派單時先睡個覺補眠喵～',
@@ -3342,6 +3364,7 @@
       playNintendoHookSound('depart');
       if (!isWakeLockActive) toggleScreenWakeLock();
       startDriverGpsWatcher();
+      startXiaoyouxiaDrivingRelay(orderId, 'xiaoyouxia-ready.gif');
 
       const pickupStops = splitMultiLocations(order.pickupLocation);
       const dropoffStops = splitMultiLocations(order.dropoffLocation);
@@ -3374,6 +3397,7 @@
       if (!order) return;
       order.driverDeparted = false;
       order.driverArrivedPickup = false;
+      clearXiaoyouxiaDrivingTimer();
       saveOrders();
       renderFlightTracker();
     }
@@ -3401,6 +3425,7 @@
       order.boardedTimestamp = Date.now();
       order.manualProgressOffset = 0;
       playNintendoHookSound('boarded');
+      startXiaoyouxiaDrivingRelay(orderId, 'xiaoyouxia-car.gif');
       saveOrders();
       renderFlightTracker();
       const terminalBadge = order.type === 'dropoff' ? extractAirportTerminalBadgeText(order) : '';
@@ -3454,6 +3479,7 @@
     function quickSettleOrder(orderId, method = '現金') {
       const order = orders.find(o => o.id === orderId);
       if (!order) return;
+      clearXiaoyouxiaDrivingTimer();
       const now = new Date();
       const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       const beforeTodayGross = orders
