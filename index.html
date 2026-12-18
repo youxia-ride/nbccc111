@@ -4390,8 +4390,8 @@
       if (!text) return null;
 
       text = text
-        .replace(/(上車時間|接機時間|出發時間|上車地點|上車地址|上車|出發地點|出發地址|目的地|下車地點|下車地址)\s*[:：]\s*\r?\n\s*/g, '$1：')
-        .replace(/(上車時間|接機時間|出發時間|上車地點|上車地址|上車|出發地點|出發地址|目的地|下車地點|下車地址)\s*[:：]\s+/g, '$1：');
+        .replace(/(?:上車時間|接機時間|出發時間|上車地點|上車地址|上車|出發地點|出發地址|目的地|下車地點|下車地址)\s*[:：]\s*\r?\n\s*([^\r\n]+)/g, '$1：$2')
+        .replace(/(?:上車時間|接機時間|出發時間|上車地點|上車地址|上車|出發地點|出發地址|目的地|下車地點|下車地址)\s*[:：]\s+/g, '$1：');
 
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
@@ -4724,7 +4724,7 @@
 
       const expandedBlocks = [];
       for (const b of rawBlocks) {
-        const subParts = b.split(/(?=(?:◎\s*(?:接機|送機|包車|上下班))|\b(?:去程|回程|去:|回:)\b|\b\d{1,2}[月/]\d{1,2}.*?\b\d{1,2}[:：]\d{2})/g).map(s => s.trim()).filter(s => s.length >= 10);
+        const subParts = b.split(/(?=(?:【第\s*\d+\s*趟)|(?:◎\s*(?:接機|送機|包車|上下班))|\b(?:去程|回程|去:|回:)\b|\b\d{1,2}[月/]\d{1,2}.*?\b\d{1,2}[:：]\d{2})/g).map(s => s.trim()).filter(s => s.length >= 10);
         if (subParts.length > 1) {
           expandedBlocks.push(...subParts);
         } else {
