@@ -90,6 +90,17 @@
       background: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(16, 185, 129, 0.35));
       box-shadow: 0 14px 32px rgba(18, 46, 80, 0.18);
     }
+    #vehicle-xiaoyouxia-img {
+      width: 96px !important;
+      height: 96px !important;
+      min-width: 96px !important;
+      min-height: 96px !important;
+      max-width: 96px !important;
+      max-height: 96px !important;
+      object-fit: cover !important;
+      border-radius: 1rem !important;
+      flex-shrink: 0 !important;
+    }
     .rgb-card-landing {
       border-radius: 28px;
       padding: 3px;
@@ -2047,6 +2058,14 @@
       const fullText = `${pickupStops.join(' ')} ${dropoffStops.join(' ')} ${noteText}`;
       if (/(?:台61|西濱|台61線|台66|台68|快速道路)/.test(fullText) && !/(?:國道|國1|國2|國3|國4|國5|高速公路|機場)/.test(fullText)) {
         return 0;
+      }
+
+      if (pickupStops.length === 1 && dropoffStops.length === 1) {
+        const d1 = pickupStops[0].match(/([\u4e00-\u9fa5]{2,4}[區鄉鎮市])/);
+        const d2 = dropoffStops[0].match(/([\u4e00-\u9fa5]{2,4}[區鄉鎮市])/);
+        if (d1 && d2 && d1[1] === d2[1] && !/(?:國道|國1|國2|國3|國4|國5|高速公路|機場|交流道)/.test(fullText)) {
+          return 0;
+        }
       }
 
       const points = [startCoord || { lat: 24.9075, lng: 121.1458 }];
@@ -4390,8 +4409,8 @@
       if (!text) return null;
 
       text = text
-        .replace(/(?:上車時間|接機時間|出發時間|上車地點|上車地址|上車|出發地點|出發地址|目的地|下車地點|下車地址)\s*[:：]\s*\r?\n\s*([^\r\n]+)/g, '$1：$2')
-        .replace(/(?:上車時間|接機時間|出發時間|上車地點|上車地址|上車|出發地點|出發地址|目的地|下車地點|下車地址)\s*[:：]\s+/g, '$1：');
+        .replace(/(?:^|\n)([^\n]*?(?:(?:早上|早晨|下午|晚上)?(?:上車時間|接機時間|出發時間|上車地點|上車地址|上車|出發地點|出發地址|目的地|下車地點|下車地址)))\s*[:：]\s*\r?\n\s*([^\r\n]+)/g, '$1：$2')
+        .replace(/(?:(?:早上|早晨|下午|晚上)?(?:上車時間|接機時間|出發時間|上車地點|上車地址|上車|出發地點|出發地址|目的地|下車地點|下車地址))\s*[:：]\s+/g, '$1：');
 
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
@@ -4529,7 +4548,7 @@
       let pickupLocation = '';
       let dropoffLocation = '';
 
-      const isFieldHeaderLine = (ln) => /^(?:\d+\.\s*)?(?:日期|上車時間|出發時間|上車地點|上車地址|上車|出發地點|出發地址|出發|起點|接人|接送地點|目的地|下車地點|下車地址|下車|終點|回程地點|送達地點|送達地址|送達|前往|人數|是否需|行李|聯絡人|租車人|航班|客人|貴賓|乘客|車資|金額|報價)(?:[\(（][^\)）]*[\)）])?(?:\s*[:：]|\s+)/.test(ln);
+      const isFieldHeaderLine = (ln) => /^(?:\d+\.\s*)?(?:(?:早上|早晨|下午|晚上)?(?:日期|上車時間|接機時間|出發時間|上車地點|上車地址|上車|出發地點|出發地址|出發|起點|接人|接送地點|目的地|下車地點|下車地址|下車|終點|回程地點|送達地點|送達地址|送達|前往|人數|是否需|行李|聯絡人|租車人|航班|客人|貴賓|乘客|車資|金額|報價))(?:[\(（][^\)）]*[\)）])?(?:\s*[:：]|\s+)/.test(ln);
 
       const splitInlineNumberedStops = (valStr) => {
         if (!valStr) return '';
@@ -4551,8 +4570,8 @@
 
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
-        if (!pickupLocation && /^(?:\d+\.\s*)?(?:上車地點|上車地址|上車|出發地點|出發地址|出發|起點|接人)(?:[\(（][^\)）]*[\)）])?(?:\s*[:：]|\s+)/.test(line)) {
-          const rawInline = line.replace(/^(?:\d+\.\s*)?(?:上車地點|上車地址|上車|出發地點|出發地址|出發|起點|接人)(?:[\(（][^\)）]*[\)）])?(?:\s*[:：]\s*|\s+)/, '').trim();
+        if (!pickupLocation && /^(?:\d+\.\s*)?(?:(?:早上|早晨|下午|晚上)?(?:上車地點|上車地址|上車|出發地點|出發地址|出發|起點|接人))(?:[\(（][^\)）]*[\)）])?(?:\s*[:：]|\s+)/.test(line)) {
+          const rawInline = line.replace(/^(?:\d+\.\s*)?(?:(?:早上|早晨|下午|晚上)?(?:上車地點|上車地址|上車|出發地點|出發地址|出發|起點|接人))(?:[\(（][^\)）]*[\)）])?(?:\s*[:：]\s*|\s+)/, '').trim();
           const inlineVal = splitInlineNumberedStops(rawInline);
           if (inlineVal) {
             pickupLocation = inlineVal;
@@ -4719,35 +4738,63 @@
       const text = (rawText || '').trim();
       if (!text) return [];
 
-      const blocks = text.split(/(?:^|\n)[-_—=]{4,}(?:\n|$)/).map(b => b.trim()).filter(b => b.length >= 10);
-      let rawBlocks = blocks.length > 0 ? blocks : [text];
+      const primaryBlocks = text.split(/(?:^|\n)[-_—=]{4,}(?:\n|$)/).map(b => b.trim()).filter(Boolean);
+      let rawBlocks = primaryBlocks.length > 0 ? primaryBlocks : [text];
 
       const expandedBlocks = [];
       for (const b of rawBlocks) {
-        const subParts = b.split(/(?=(?:【第\s*\d+\s*趟)|(?:◎\s*(?:接機|送機|包車|上下班))|\b(?:去程|回程|去:|回:)\b|\b\d{1,2}[月/]\d{1,2}.*?\b\d{1,2}[:：]\d{2})/g).map(s => s.trim()).filter(s => s.length >= 10);
-        if (subParts.length > 1) {
+        const subParts = b.split(/(?=(?:【第\s*\d+\s*趟)|(?:◎\s*(?:接機|送機|包車|上下班)))/g)
+          .map(s => s.trim())
+          .filter(s => s.length >= 10 && (/09\d{2}/.test(s) || /\d{1,2}[:：]\d{2}|\b[012]\d[0-5]\d\b/.test(s) || /上車|下車|車資|日期|貴賓|電話/.test(s)));
+        if (subParts.length > 0) {
           expandedBlocks.push(...subParts);
-        } else {
+        } else if (b.length >= 10 && (/09\d{2}/.test(b) || /\d{1,2}[:：]\d{2}|\b[012]\d[0-5]\d\b/.test(b) || /上車|下車|車資|日期|貴賓|電話/.test(b))) {
           expandedBlocks.push(b);
         }
       }
 
       const ordersList = [];
       for (const blockText of expandedBlocks) {
-        const order = parseSingleOrderBlock(blockText);
-        if (order) {
-          applyLearnedRulesToOrder(order);
-          order.rawText = blockText;
-          ordersList.push(order);
+        const timeMatches = [...blockText.matchAll(/\b(?:([012]?\d)[:：]([0-5]\d)|([012]\d)([0-5]\d))\b/g)].map(m => {
+          const h = m[1] || m[3];
+          const min = m[2] || m[4];
+          return formatTime24H(`${h}:${min}`);
+        }).filter((t, idx, arr) => arr.findIndex(x => x === t) === idx);
 
-          if (/回程|回:|返程/.test(blockText) && /去程|去:|往/.test(blockText)) {
-            const returnOrder = JSON.parse(JSON.stringify(order));
-            returnOrder.id = `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-            const tmpLoc = returnOrder.pickupLocation;
-            returnOrder.pickupLocation = returnOrder.dropoffLocation;
-            returnOrder.dropoffLocation = tmpLoc;
-            returnOrder.type = returnOrder.type === 'pickup' ? 'dropoff' : 'pickup';
-            ordersList.push(returnOrder);
+        const isCommute = /上下班|通勤|去程|返程|回程/.test(blockText);
+
+        if (isCommute && timeMatches.length > 1) {
+          for (let tIdx = 0; tIdx < timeMatches.length; tIdx++) {
+            const order = parseSingleOrderBlock(blockText);
+            if (order) {
+              order.time = timeMatches[tIdx];
+              if (tIdx > 0) {
+                const tmpLoc = order.pickupLocation;
+                order.pickupLocation = order.dropoffLocation;
+                order.dropoffLocation = tmpLoc;
+                order.type = order.type === 'pickup' ? 'dropoff' : 'pickup';
+              }
+              applyLearnedRulesToOrder(order);
+              order.rawText = blockText;
+              ordersList.push(order);
+            }
+          }
+        } else {
+          const order = parseSingleOrderBlock(blockText);
+          if (order) {
+            applyLearnedRulesToOrder(order);
+            order.rawText = blockText;
+            ordersList.push(order);
+
+            if (/回程|回:|返程/.test(blockText) && /去程|去:|往/.test(blockText)) {
+              const returnOrder = JSON.parse(JSON.stringify(order));
+              returnOrder.id = `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+              const tmpLoc = returnOrder.pickupLocation;
+              returnOrder.pickupLocation = returnOrder.dropoffLocation;
+              returnOrder.dropoffLocation = tmpLoc;
+              returnOrder.type = returnOrder.type === 'pickup' ? 'dropoff' : 'pickup';
+              ordersList.push(returnOrder);
+            }
           }
         }
       }
@@ -5383,7 +5430,10 @@
                   <input id="detail-fuel-input" type="number" value="${order.fuelCost || 0}" class="w-full px-3 py-2 rounded-xl bg-cream-bg border border-cream-border font-mono text-base font-black text-cream-text" />
                 </div>
                 <div>
-                  <label class="block text-xs font-bold text-cream-muted">過路費 (NT$)</label>
+                  <div class="flex items-center justify-between mb-1">
+                    <label class="text-xs font-bold text-cream-muted">過路費 (NT$)</label>
+                    <button type="button" onclick="document.getElementById('detail-tolls-input').value = '0'; autoSaveExpensesFromModal('${order.id}');" class="text-[10px] font-bold text-sky-700 hover:underline">歸零</button>
+                  </div>
                   <input id="detail-tolls-input" type="number" value="${order.tolls || 0}" class="w-full px-3 py-2 rounded-xl bg-cream-bg border border-cream-border font-mono text-base font-black text-cream-text" />
                 </div>
               </div>
