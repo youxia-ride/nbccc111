@@ -3501,10 +3501,8 @@
       const totalAmt = (Number(order.fare) || 0) + (Number(order.adjustAmount) || 0);
       if (order.fleetRate === undefined || order.fleetRate === null || isNaN(order.fleetRate)) {
         order.fleetRate = loadFleetRate();
-        order.fleetFee = Math.round(totalAmt * order.fleetRate / 100);
-      } else if (!order.fleetFee && totalAmt > 0 && order.fleetRate > 0) {
-        order.fleetFee = Math.round(totalAmt * order.fleetRate / 100);
       }
+      order.fleetFee = Math.round(totalAmt * Number(order.fleetRate) / 100);
       const afterTodayGross = orders
         .filter(o => o.completed && o.date === todayStr)
         .reduce((s, o) => s + (Number(o.fare) || 0) + (Number(o.adjustAmount) || 0), 0);
@@ -5156,7 +5154,8 @@
       order.adjustAmount = Math.round(Number(amtInput?.value) || 0);
       order.adjustNote = (noteInput?.value || '').trim();
       const totalAmt = (Number(order.fare) || 0) + order.adjustAmount;
-      const rate = order.fleetRate !== undefined && !isNaN(order.fleetRate) ? order.fleetRate : loadFleetRate();
+      const rate = (order.fleetRate !== undefined && order.fleetRate !== null && !isNaN(order.fleetRate)) ? Number(order.fleetRate) : loadFleetRate();
+      order.fleetRate = rate;
       order.fleetFee = Math.round(totalAmt * rate / 100);
       saveOrders();
       openOrderDetailModal(orderId);
@@ -5236,10 +5235,8 @@
       const totalAmt = (Number(order.fare) || 0) + (Number(order.adjustAmount) || 0);
       if (order.fleetRate === undefined || order.fleetRate === null || isNaN(order.fleetRate)) {
         order.fleetRate = loadFleetRate();
-        order.fleetFee = Math.round(totalAmt * order.fleetRate / 100);
-      } else if (!order.fleetFee && totalAmt > 0 && order.fleetRate > 0) {
-        order.fleetFee = Math.round(totalAmt * order.fleetRate / 100);
       }
+      order.fleetFee = Math.round(totalAmt * Number(order.fleetRate) / 100);
       const pickupStops = splitMultiLocations(order.pickupLocation);
       const dropoffStops = splitMultiLocations(order.dropoffLocation);
       const numBadges = ['①', '②', '③', '④'];
