@@ -3358,10 +3358,7 @@
       const eff = fuelSettings.avgEfficiency || 11;
       const fuelCost = Math.round(mileage * (pricePerL / eff));
 
-      let tolls = 0;
-      if (mileage > 20 || dropoffStops.some(d => /機場|桃園|松山|新竹|台中|高雄/.test(d)) || pickupStops.some(p => /機場|桃園|松山/.test(p))) {
-        tolls = mileage > 45 ? 80 : 40;
-      }
+      const tolls = estimateTollFee(startCoord, pickupStops, dropoffStops, order.note || '');
 
       order.mileage = mileage;
       order.fuelCost = fuelCost;
@@ -3502,6 +3499,12 @@
       order.paymentStatus = 'paid';
       order.paymentMethod = method;
       const totalAmt = (Number(order.fare) || 0) + (Number(order.adjustAmount) || 0);
+      if (order.fleetRate === undefined || order.fleetRate === null || isNaN(order.fleetRate)) {
+        order.fleetRate = loadFleetRate();
+        order.fleetFee = Math.round(totalAmt * order.fleetRate / 100);
+      } else if (!order.fleetFee && totalAmt > 0 && order.fleetRate > 0) {
+        order.fleetFee = Math.round(totalAmt * order.fleetRate / 100);
+      }
       const afterTodayGross = orders
         .filter(o => o.completed && o.date === todayStr)
         .reduce((s, o) => s + (Number(o.fare) || 0) + (Number(o.adjustAmount) || 0), 0);
@@ -5152,11 +5155,14 @@
       const noteInput = document.getElementById('detail-adjust-note');
       order.adjustAmount = Math.round(Number(amtInput?.value) || 0);
       order.adjustNote = (noteInput?.value || '').trim();
+      const totalAmt = (Number(order.fare) || 0) + order.adjustAmount;
+      const rate = order.fleetRate !== undefined && !isNaN(order.fleetRate) ? order.fleetRate : loadFleetRate();
+      order.fleetFee = Math.round(totalAmt * rate / 100);
       saveOrders();
       openOrderDetailModal(orderId);
       if (currentFilter !== 'completed') renderFlightTracker();
       if (currentTab === 'finance') renderFinanceTab();
-      showBanner('💰 車資金額已更新', `本趟實收總額：NT$ ${((Number(order.fare) || 0) + order.adjustAmount).toLocaleString()}`, false);
+      showBanner('💰 車資金額已更新', `本趟實收總額：NT$ ${totalAmt.toLocaleString()}`, false);
     }
 
     function handleDetailFleetRateChange(orderId) {
@@ -5167,8 +5173,10 @@
       const totalFare = (Number(order.fare) || 0) + (Number(order.adjustAmount) || 0);
       const rateVal = parseFloat(rInput?.value);
       const rate = Number.isFinite(rateVal) ? Math.max(0, Math.min(50, rateVal)) : 0;
+      order.fleetRate = rate;
+      order.fleetFee = Math.round(totalFare * rate / 100);
       if (ffInput) {
-        ffInput.value = Math.round(totalFare * rate / 100);
+        ffInput.value = order.fleetFee;
       }
     }
 
@@ -5226,6 +5234,12 @@
       if (!order || !modal || !body || !footer) return;
 
       const totalAmt = (Number(order.fare) || 0) + (Number(order.adjustAmount) || 0);
+      if (order.fleetRate === undefined || order.fleetRate === null || isNaN(order.fleetRate)) {
+        order.fleetRate = loadFleetRate();
+        order.fleetFee = Math.round(totalAmt * order.fleetRate / 100);
+      } else if (!order.fleetFee && totalAmt > 0 && order.fleetRate > 0) {
+        order.fleetFee = Math.round(totalAmt * order.fleetRate / 100);
+      }
       const pickupStops = splitMultiLocations(order.pickupLocation);
       const dropoffStops = splitMultiLocations(order.dropoffLocation);
       const numBadges = ['①', '②', '③', '④'];
