@@ -3200,6 +3200,84 @@
       lastIndex: -1
     };
 
+    const YOUXIA_STANDBY_QUOTES = [
+      "幹嘛啦，沒看到我在喝咖啡？",
+      "別再戳了，本喵也是要打卡的。",
+      "再不發車，咖啡都要涼了啦。",
+      "油箱加滿沒？本喵要睡覺了喵。",
+      "導航開好沒？別想把本喵當貓力車！",
+      "嘖，今天又是個塞車的地獄喵...",
+      "本喵的罐罐呢？沒罐罐不開車！",
+      "好啦好啦，上車繫好安全帶喵。"
+    ];
+
+    function playCatTapSound() {
+      const mode = loadXiaoyouxiaMode();
+      if (mode === 'off' || mode === 'quiet') return;
+
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        const ctx = new AudioContext();
+        if (ctx.state === 'suspended') {
+          ctx.resume();
+        }
+
+        const now = ctx.currentTime;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.12, now);
+        gain.connect(ctx.destination);
+
+        const osc = ctx.createOscillator();
+        osc.connect(gain);
+
+        const typeChoice = Math.random() < 0.5 ? 'meow' : 'boing';
+
+        if (typeChoice === 'meow') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.linearRampToValueAtTime(440, now + 0.1);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.28);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(300, now);
+          osc.frequency.exponentialRampToValueAtTime(650, now + 0.1);
+          osc.frequency.exponentialRampToValueAtTime(400, now + 0.22);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        }
+      } catch (e) {}
+    }
+
+    let standbyQuoteIdx = -1;
+
+    function pokeStandbyCat() {
+      playCatTapSound();
+      if (navigator.vibrate) {
+        try { navigator.vibrate(25); } catch(e) {}
+      }
+
+      let idx = Math.floor(Math.random() * YOUXIA_STANDBY_QUOTES.length);
+      if (idx === standbyQuoteIdx) {
+        idx = (idx + 1) % YOUXIA_STANDBY_QUOTES.length;
+      }
+      standbyQuoteIdx = idx;
+      const quote = YOUXIA_STANDBY_QUOTES[idx];
+
+      const subtitleEl = document.getElementById('standby-subtitle');
+      if (subtitleEl) {
+        subtitleEl.textContent = quote;
+        subtitleEl.classList.add('text-amber-300');
+        setTimeout(() => {
+          subtitleEl.classList.remove('text-amber-300');
+        }, 1500);
+      }
+    }
+
     function playXiaoyouxiaMeowSound(type) {
       const mode = loadXiaoyouxiaMode();
       if (mode === 'off' || mode === 'quiet') return;
@@ -4155,32 +4233,33 @@
         const activeReadyGif = (xiaoyouxiaDrivingReached && xiaoyouxiaDrivingOrderId === order.id) ? 'xiaoyouxia-driving.gif' : 'xiaoyouxia-ready.gif';
         const readyOrCoffeeIcon = loadXiaoyouxiaMode() !== 'off' ? (
           order.driverDeparted ? `
-            <img id="vehicle-xiaoyouxia-img" src="assets/${activeReadyGif}" alt="小遊俠" class="w-22 h-22 sm:w-24 sm:h-24 object-cover rounded-2xl shrink-0 shadow-sm" onerror="this.onerror=null; this.style.display='block'; this.src='assets/xiaoyouxia-ready.gif';" />
-            <div class="w-22 h-22 sm:w-24 sm:h-24 rounded-2xl bg-amber-400/20 hidden items-center justify-center text-3xl shrink-0">🚀</div>
+            <img id="vehicle-xiaoyouxia-img" src="assets/${activeReadyGif}" alt="小遊俠" class="w-24 h-24 object-cover rounded-2xl shrink-0 shadow-sm" onerror="this.onerror=null; this.style.display='block'; this.src='assets/xiaoyouxia-ready.gif';" />
+            <div class="w-24 h-24 rounded-2xl bg-amber-400/20 hidden items-center justify-center text-3xl shrink-0">🚀</div>
           ` : `
-            <img src="assets/xiaoyouxia-coffee.gif" alt="小遊俠" class="w-22 h-22 sm:w-24 sm:h-24 object-cover rounded-2xl shrink-0 shadow-sm" onerror="this.onerror=null; this.style.display='block'; this.src='assets/xiaoyouxia-coffee.gif';" />
-            <div class="w-22 h-22 sm:w-24 sm:h-24 rounded-2xl bg-amber-400/20 hidden items-center justify-center text-3xl shrink-0">☕</div>
+            <img src="assets/xiaoyouxia-coffee.gif" alt="小遊俠" onclick="event.stopPropagation(); pokeStandbyCat()" class="w-24 h-24 object-cover rounded-2xl shrink-0 shadow-sm cursor-pointer active:scale-95 transition-transform" onerror="this.onerror=null; this.style.display='block'; this.src='assets/xiaoyouxia-coffee.gif';" />
+            <div class="w-24 h-24 rounded-2xl bg-amber-400/20 hidden items-center justify-center text-3xl shrink-0">☕</div>
           `
         ) : (order.driverDeparted ? buildCuteCatDogCarSvg(false) : buildSteamingCoffeeSvg());
 
         vehicleCardHtml = `
-          <div onclick="handleSecretCatCarTap()" class="bg-[#0B1E36]/90 border border-white/12 rounded-2xl p-3.5 space-y-2.5 cursor-pointer">
-            <div class="flex items-center justify-between gap-2.5">
+          <div onclick="handleSecretCatCarTap()" class="bg-[#0B1E36]/90 border border-white/12 rounded-2xl p-4 space-y-3 cursor-pointer">
+            <div class="flex items-center gap-3">
               ${readyOrCoffeeIcon}
               <div class="flex-1 min-w-0">
                 ${order.driverDeparted ? `
-                  <div class="text-sm font-black text-amber-300">🚀 專車已出發趕往${isPickup ? escapeHtml(order.terminal || '桃園機場') : (pickupStops.length > 1 ? `上車點 ${numBadges[currPickupIdx]}` : '貴賓上車點')}</div>
-                  <div class="text-xs font-bold text-white/75 mt-0.5 truncate">${escapeHtml(originAddr)}</div>
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="text-sm font-black text-amber-300">🚀 專車已出發趕往${isPickup ? escapeHtml(order.terminal || '桃園機場') : (pickupStops.length > 1 ? `上車點 ${numBadges[currPickupIdx]}` : '貴賓上車點')}</div>
+                    <button type="button" onclick="event.stopPropagation(); resetDriverDeparture('${order.id}')" class="px-3 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 text-xs font-black text-white/85 whitespace-nowrap shrink-0 active:scale-95 transition">↩ 取消</button>
+                  </div>
+                  <div class="text-xs font-bold text-white/75 truncate mt-1">${escapeHtml(originAddr)}</div>
                 ` : `
-                  <div class="text-base font-black text-white">☕ 專車待命中</div>
-                  <div class="text-xs font-bold text-white/75 mt-0.5 truncate">準備就緒，點擊出發</div>
+                  <div class="flex flex-col items-start justify-center gap-1.5 w-full">
+                    <div class="text-base font-black text-white whitespace-nowrap">☕ 專車待命中</div>
+                    <div id="standby-subtitle" class="text-xs font-bold text-white/75 transition-colors">準備就緒，點擊出發</div>
+                    <button type="button" onclick="event.stopPropagation(); triggerDriverDeparture('${order.id}')" class="mt-1 w-full max-w-[140px] py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 text-[#0B192C] text-xs font-black shadow-md inline-flex items-center justify-center active:scale-95 transition">🚀 出發</button>
+                  </div>
                 `}
               </div>
-              ${order.driverDeparted ? `
-                <button type="button" onclick="event.stopPropagation(); resetDriverDeparture('${order.id}')" class="px-2.5 py-1.5 rounded-xl bg-white/12 text-xs font-black text-white/85 whitespace-nowrap shrink-0 active:scale-95 transition">↩ 取消</button>
-              ` : `
-                <button type="button" onclick="event.stopPropagation(); triggerDriverDeparture('${order.id}')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 text-[#0B192C] text-xs font-black shadow-md shrink-0 active:scale-95 transition">🚀 出發</button>
-              `}
             </div>
             ${order.driverDeparted && !order.driverArrivedPickup ? `
               <button type="button" onclick="event.stopPropagation(); markDriverArrivedPickup('${order.id}', false)" class="w-full py-2.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-black active:scale-95 transition">
