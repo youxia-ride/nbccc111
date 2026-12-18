@@ -377,16 +377,15 @@
         </div>
 
         <!-- 底部快捷浮動列：LINE / 補給站彈窗 / 螢幕常亮防休眠 -->
-        <div class="px-3 pt-1 pb-2.5 flex items-center justify-center gap-3">
-          <a href="https://line.me/R/" target="_blank" rel="noopener noreferrer" class="px-5 h-11 rounded-full bg-[#06C755] text-white text-xs sm:text-sm font-black shadow-md inline-flex items-center justify-center whitespace-nowrap shrink-0 active:scale-95 transition">
+        <div class="px-3 pt-1 pb-2.5 flex items-center justify-center gap-5 w-full">
+          <a href="https://line.me/R/" target="_blank" rel="noopener noreferrer" title="LINE" aria-label="LINE" class="w-14 h-14 rounded-full bg-[#06C755] text-white text-xs font-black shadow-md inline-flex items-center justify-center shrink-0 active:scale-95 transition">
             LINE
           </a>
-          <button id="supply-hub-toggle-btn" type="button" onclick="openSupplyHubModal()" class="px-4 h-11 min-w-0 rounded-full bg-[#122E50] text-amber-300 border border-amber-300/40 text-xs font-black shadow-md inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 active:scale-95 transition">
-            <span>🛣 補給站</span>
-            <span id="supply-hub-arrow">⚡</span>
+          <button id="supply-hub-toggle-btn" type="button" onclick="openSupplyHubModal()" title="補給站" aria-label="補給站" class="w-14 h-14 rounded-full bg-[#122E50] text-amber-300 border border-amber-300/40 text-xl font-black shadow-md inline-flex items-center justify-center shrink-0 active:scale-95 transition">
+            ⚡
           </button>
-          <button id="wake-lock-btn" type="button" onclick="toggleScreenWakeLock()" title="螢幕常亮" aria-label="螢幕常亮" class="w-11 h-11 rounded-full bg-white border border-cream-border text-cream-text shadow-sm inline-flex items-center justify-center shrink-0 active:scale-95 transition">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+          <button id="wake-lock-btn" type="button" onclick="toggleScreenWakeLock()" title="螢幕常亮" aria-label="螢幕常亮" class="w-14 h-14 rounded-full bg-white border border-cream-border text-cream-text shadow-sm inline-flex items-center justify-center shrink-0 active:scale-95 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
           </button>
         </div>
 
