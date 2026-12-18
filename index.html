@@ -376,18 +376,17 @@
           <div id="completed-orders-list" class="space-y-2.5"></div>
         </div>
 
-        <!-- 底部快捷浮動列：開啟 LINE / 補給站彈窗 / 螢幕常亮防休眠 -->
-        <div class="px-3 pt-1 pb-2.5 flex items-center justify-between gap-1.5">
-          <a href="https://line.me/R/" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-full bg-[#06C755] text-white text-xs sm:text-sm font-black shadow-md flex items-center justify-center shrink-0 active:scale-95 transition">
+        <!-- 底部快捷浮動列：LINE / 補給站彈窗 / 螢幕常亮防休眠 -->
+        <div class="px-3 pt-1 pb-2.5 flex items-center justify-center gap-3">
+          <a href="https://line.me/R/" target="_blank" rel="noopener noreferrer" class="px-5 h-11 rounded-full bg-[#06C755] text-white text-xs sm:text-sm font-black shadow-md inline-flex items-center justify-center whitespace-nowrap shrink-0 active:scale-95 transition">
             LINE
           </a>
-          <button id="supply-hub-toggle-btn" type="button" onclick="openSupplyHubModal()" class="px-3.5 py-2.5 rounded-full bg-[#122E50] text-amber-300 border border-amber-300/40 text-xs font-black shadow-md flex items-center gap-1 shrink-0 active:scale-95 transition">
+          <button id="supply-hub-toggle-btn" type="button" onclick="openSupplyHubModal()" class="px-4 h-11 min-w-0 rounded-full bg-[#122E50] text-amber-300 border border-amber-300/40 text-xs font-black shadow-md inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 active:scale-95 transition">
             <span>🛣 補給站</span>
             <span id="supply-hub-arrow">⚡</span>
           </button>
-          <button id="wake-lock-btn" type="button" onclick="toggleScreenWakeLock()" class="px-3 py-2.5 rounded-full bg-white border border-cream-border text-xs font-black text-cream-text shadow-sm flex items-center gap-1 shrink-0 active:scale-95 transition">
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span id="wake-lock-label">螢幕常亮：待機</span>
+          <button id="wake-lock-btn" type="button" onclick="toggleScreenWakeLock()" title="螢幕常亮" aria-label="螢幕常亮" class="w-11 h-11 rounded-full bg-white border border-cream-border text-cream-text shadow-sm inline-flex items-center justify-center shrink-0 active:scale-95 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
           </button>
         </div>
 
@@ -2737,8 +2736,17 @@
       } catch (e) {}
     }
 
+    function applyWakeLockUI() {
+      const btn = document.getElementById('wake-lock-btn');
+      if (!btn) return;
+      if (isWakeLockActive) {
+        btn.className = 'w-11 h-11 rounded-full bg-emerald-500 text-[#072218] border-2 border-amber-300 shadow-md inline-flex items-center justify-center shrink-0 active:scale-95 transition';
+      } else {
+        btn.className = 'w-11 h-11 rounded-full bg-white border border-cream-border text-cream-text shadow-sm inline-flex items-center justify-center shrink-0 active:scale-95 transition';
+      }
+    }
+
     async function toggleScreenWakeLock() {
-      const label = document.getElementById('wake-lock-label');
       const keepAwakePlugin = window?.Capacitor?.Plugins?.KeepAwake || null;
 
       if (keepAwakePlugin) {
@@ -2746,38 +2754,35 @@
           if (!isWakeLockActive) {
             await keepAwakePlugin.keepAwake();
             isWakeLockActive = true;
-            if (label) label.textContent = '螢幕常亮：原生鎖定';
             showBanner('🔆 原生螢幕常亮已開啟', '行車期間平板螢幕將保持恆亮不休眠', false);
           } else {
             await keepAwakePlugin.allowSleep();
             isWakeLockActive = false;
-            if (label) label.textContent = '螢幕常亮：待機';
             showBanner('🌙 已恢復自動休眠', '螢幕將依照系統設定自動關閉', false);
           }
+          applyWakeLockUI();
           return;
         } catch (e) {}
       }
 
       if (!('wakeLock' in navigator)) {
         isWakeLockActive = !isWakeLockActive;
-        if (label) label.textContent = isWakeLockActive ? '螢幕常亮：已開啟' : '螢幕常亮：待機';
+        applyWakeLockUI();
         return;
       }
       try {
         if (!isWakeLockActive) {
           wakeLockSentinel = await navigator.wakeLock.request('screen');
           isWakeLockActive = true;
-          if (label) label.textContent = '螢幕常亮：已鎖定';
         } else {
           if (wakeLockSentinel) await wakeLockSentinel.release();
           wakeLockSentinel = null;
           isWakeLockActive = false;
-          if (label) label.textContent = '螢幕常亮：待機';
         }
       } catch (e) {
         isWakeLockActive = !isWakeLockActive;
-        if (label) label.textContent = isWakeLockActive ? '螢幕常亮：已開啟' : '螢幕常亮：待機';
       }
+      applyWakeLockUI();
     }
 
     function handleSecretCatCarTap() {
@@ -6011,6 +6016,7 @@
       applyTurtleEggUI();
       applySoundLevelUI();
       applyReminderPrefsUI();
+      applyWakeLockUI();
       setupHiddenApiKeyGesture();
       setupHiddenHomeNavigationGesture();
       const savedKey = loadProtectedKey(AIRLABS_STORAGE_KEY);
