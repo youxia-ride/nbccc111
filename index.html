@@ -4386,8 +4386,12 @@
     }
 
     function parseSingleOrderBlock(blockText) {
-      const text = (blockText || '').trim();
+      let text = (blockText || '').trim();
       if (!text) return null;
+
+      text = text
+        .replace(/(上車時間|接機時間|出發時間|上車地點|上車地址|上車|出發地點|出發地址|目的地|下車地點|下車地址)\s*[:：]\s*\r?\n\s*/g, '$1：')
+        .replace(/(上車時間|接機時間|出發時間|上車地點|上車地址|上車|出發地點|出發地址|目的地|下車地點|下車地址)\s*[:：]\s+/g, '$1：');
 
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
@@ -4412,8 +4416,11 @@
 
       const cnTimeMatch = timeSource.match(/(凌晨|早上|上午|中午|下午|晚上)?\s*(\d{1,2})\s*[點時]\s*(半|\d{1,2}分?)?/);
       const stdTimeMatch = timeSource.match(/(\d{1,2})\s*[:：]\s*(\d{2})/);
+      const fourDigitMatch = timeSource.match(/\b([012]?\d)([0-5]\d)\b/);
       if (stdTimeMatch) {
         timeStr = formatTime24H(`${stdTimeMatch[1]}:${stdTimeMatch[2]}`);
+      } else if (fourDigitMatch && Number(fourDigitMatch[1]) <= 23 && Number(fourDigitMatch[2]) <= 59 && !/(?:20\d{2}|09\d{2})/.test(fourDigitMatch[0])) {
+        timeStr = formatTime24H(`${fourDigitMatch[1]}:${fourDigitMatch[2]}`);
       } else if (cnTimeMatch) {
         let hh = parseInt(cnTimeMatch[2], 10) || 0;
         const period = cnTimeMatch[1] || '';
@@ -4452,7 +4459,7 @@
 
       let fare = 0;
       const labeledFareMatch = text.match(/(?:單程|車資|金額|費用|報價|實收|總計|算|NT\$|\$)\s*[:：]?\s*(\d{3,5})/i)
-        || text.match(/(\d{3,5})\s*(?:元|接機|送機|現金|匯款|刷卡)/);
+        || text.match(/(\d{3,5})\s*(?:元|接機|送機|現金|匯款|刷卡|簽單)/);
       if (labeledFareMatch) {
         fare = parseInt(labeledFareMatch[1], 10) || 0;
       } else {
@@ -4460,6 +4467,19 @@
           const tailNum = lines[i].match(/^(\d{3,5})(?:\D.*)?$/);
           if (tailNum) {
             fare = parseInt(tailNum[1], 10) || 0;
+            break;
+          }
+        }
+      }
+      if (fare === 0) {
+        const numMatches = text.matchAll(/(?:[^\d]|^)(\d{3,5})(?:[^\d]|$)/g);
+        for (const m of numMatches) {
+          const num = parseInt(m[1], 10);
+          const fullMatchIdx = m.index;
+          const subContext = text.slice(Math.max(0, fullMatchIdx - 8), Math.min(text.length, fullMatchIdx + 16));
+          if (/09\d{2}|巷|弄|號|樓|民國|20\d{2}|身分證/.test(subContext)) continue;
+          if (num >= 300 && num <= 50000) {
+            fare = num;
             break;
           }
         }
@@ -4590,6 +4610,14 @@
       const routeCosts = estimateOrderRouteCosts(pickupLocation, dropoffLocation, null, text);
       const defaultFleetRate = loadFleetRate();
       const initialFleetFee = Math.round(fare * defaultFleetRate / 100);
+
+      const hasMeaningfulData = (fare > 0) ||
+        Boolean(passengerPhone) ||
+        (pickupLocation && pickupLocation !== '指定上車地點') ||
+        (dropoffLocation && dropoffLocation !== '指定目的地') ||
+        Boolean(flightNo) ||
+        (passengerName && passengerName !== '貴賓' && passengerName !== '');
+      if (!hasMeaningfulData) return null;
 
       return {
         id: `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
