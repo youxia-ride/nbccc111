@@ -820,9 +820,6 @@
         </div>
         <div class="flex items-center justify-between gap-2">
           <p class="text-xs font-bold text-cream-muted">貼上派單全文後，先點「🔍 預覽解析」核對再確立任務。</p>
-          <button type="button" onclick="closeImportModal(); switchTab('profile'); runAutomatedStressTest();" class="px-2.5 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-[11px] font-black shrink-0 active:scale-95 transition">
-            🧪 10組自動實測
-          </button>
         </div>
         <textarea id="import-raw-text" rows="6" oninput="clearImportPreview()" placeholder="請長按此處貼上派單群組或客戶傳來的訂車單全文..." class="w-full p-3.5 rounded-2xl bg-white border border-cream-border text-sm font-medium text-cream-text focus:outline-none focus:border-[#122E50]"></textarea>
 
@@ -855,53 +852,35 @@
 
     <!-- ==================== 彈窗 3：提醒與語音鬧鐘設定 ==================== -->
     <div id="reminder-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="w-full max-w-[430px] bg-cream-card rounded-3xl p-5 shadow-2xl border border-cream-border space-y-4">
+      <div class="w-full max-w-[380px] bg-cream-card rounded-3xl p-5 shadow-2xl border border-cream-border space-y-4">
         <div class="flex items-center justify-between">
-          <h3 class="text-lg font-black text-cream-text">🛡️ 行前防漏接／紅眼護航提醒中心</h3>
+          <h3 class="text-base font-black text-cream-text">行前提醒</h3>
           <button type="button" onclick="closeReminderModal()" class="w-9 h-9 rounded-full bg-cream-pill font-black text-sm">✕</button>
         </div>
 
         <div class="space-y-3 bg-white border border-cream-border rounded-2xl p-3.5">
           <div class="flex items-center justify-between gap-2">
-            <div>
-              <div id="pre-depart-title-label" class="text-sm font-black text-cream-text">⏰ 出發前 45 分鐘防睡過頭播報</div>
-              <div class="text-[11px] font-bold text-cream-muted">已支援 Android 背景原生系統鬧鐘排程</div>
-            </div>
-            <button id="toggle-pre-depart-alarm" type="button" onclick="toggleReminderSetting('preDepart')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black shrink-0">已開啟</button>
+            <div id="pre-depart-title-label" class="text-xs font-black text-cream-text">出發前提醒</div>
+            <button id="toggle-pre-depart-alarm" type="button" onclick="toggleReminderSetting('preDepart')" class="px-3 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black shrink-0">已開啟</button>
           </div>
-          <div class="pt-2 border-t border-dashed border-cream-border space-y-2">
+          <div class="pt-2 border-t border-dashed border-cream-border">
             <div class="flex items-center justify-between gap-1.5">
-              <button type="button" id="lead-preset-15" onclick="setCustomPreDepartMinutes(15)" class="flex-1 py-1.5 rounded-xl bg-cream-pill text-xs font-black text-cream-text transition">15分</button>
-              <button type="button" id="lead-preset-30" onclick="setCustomPreDepartMinutes(30)" class="flex-1 py-1.5 rounded-xl bg-cream-pill text-xs font-black text-cream-text transition">30分</button>
-              <button type="button" id="lead-preset-45" onclick="setCustomPreDepartMinutes(45)" class="flex-1 py-1.5 rounded-xl bg-[#122E50] text-white text-xs font-black shadow-sm transition">45分</button>
-              <button type="button" id="lead-preset-60" onclick="setCustomPreDepartMinutes(60)" class="flex-1 py-1.5 rounded-xl bg-cream-pill text-xs font-black text-cream-text transition">60分</button>
-              <button type="button" id="lead-preset-90" onclick="setCustomPreDepartMinutes(90)" class="flex-1 py-1.5 rounded-xl bg-cream-pill text-xs font-black text-cream-text transition">90分</button>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-black text-cream-muted shrink-0">自訂提前：</span>
-              <input id="custom-lead-min-input" type="number" inputmode="numeric" min="5" max="240" value="45" class="w-20 px-2.5 py-1.5 rounded-xl bg-cream-bg border border-cream-border font-mono text-sm font-black text-center text-cream-text" />
-              <span class="text-xs font-black text-cream-muted">分鐘</span>
-              <button type="button" onclick="saveCustomPreDepartInput()" class="ml-auto px-3 py-1.5 rounded-xl bg-[#122E50] text-white text-xs font-black active:scale-95 transition">套用分鐘</button>
+              <button type="button" id="lead-preset-15" onclick="setCustomPreDepartMinutes(15)" class="flex-1 py-1 rounded-xl bg-cream-pill text-xs font-black text-cream-text transition">15分</button>
+              <button type="button" id="lead-preset-30" onclick="setCustomPreDepartMinutes(30)" class="flex-1 py-1 rounded-xl bg-cream-pill text-xs font-black text-cream-text transition">30分</button>
+              <button type="button" id="lead-preset-45" onclick="setCustomPreDepartMinutes(45)" class="flex-1 py-1 rounded-xl bg-[#122E50] text-white text-xs font-black shadow-sm transition">45分</button>
+              <button type="button" id="lead-preset-60" onclick="setCustomPreDepartMinutes(60)" class="flex-1 py-1 rounded-xl bg-cream-pill text-xs font-black text-cream-text transition">60分</button>
+              <button type="button" id="lead-preset-90" onclick="setCustomPreDepartMinutes(90)" class="flex-1 py-1 rounded-xl bg-cream-pill text-xs font-black text-cream-text transition">90分</button>
             </div>
           </div>
-          <div class="pt-2.5 border-t border-cream-border flex items-center justify-between gap-2">
-            <div>
-              <div class="text-sm font-black text-cream-text">🛬 班機「已降落」自動語音通知</div>
-              <div class="text-[11px] font-bold text-cream-muted">雷達偵測飛機落地瞬間立即提醒準備迎賓</div>
-            </div>
-            <button id="toggle-landed-alarm" type="button" onclick="toggleReminderSetting('landed')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black shrink-0">已開啟</button>
+          <div class="pt-2 border-t border-cream-border flex items-center justify-between gap-2">
+            <div class="text-xs font-black text-cream-text">班機落地通知</div>
+            <button id="toggle-landed-alarm" type="button" onclick="toggleReminderSetting('landed')" class="px-3 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black shrink-0">已開啟</button>
           </div>
         </div>
 
-        <div class="space-y-2">
-          <button type="button" onclick="scheduleNativeTestNotification()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white text-sm font-black shadow-md active:scale-95 transition">
-            📲 測試 Android 原生系統背景通知 (3秒後彈出)
-          </button>
-          <button type="button" onclick="exportOrderToIphoneCalendarICS()" class="w-full py-3 rounded-2xl bg-[#122E50] text-white text-sm font-black shadow-md active:scale-95 transition">
-            📅 一鍵匯入 iPhone 行事曆（觸發時效性提醒）
-          </button>
-          <button type="button" onclick="speakReminder('司機夥伴您好，遊俠接送語音與防漏接護航正常運作中，祝您行車平安順心！')" class="w-full py-3 rounded-2xl bg-amber-400 text-[#0B192C] text-sm font-black shadow-sm active:scale-95 transition">
-            🔊 立即測試中文語音播報
+        <div class="text-center pt-1">
+          <button type="button" onclick="exportAllOrdersToICS()" class="text-xs font-bold text-sky-700 hover:underline">
+            📅 匯入全部訂單 (.ics)
           </button>
         </div>
       </div>
@@ -1047,14 +1026,11 @@
 
     <!-- ==================== 彈窗 5：背景虛化覆蓋式《遊俠地圖補給站》 ==================== -->
     <div id="supply-hub-modal" onclick="if (event.target === this) closeSupplyHubModal();" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
-      <div class="w-full max-w-[430px] bg-cream-card/95 border-2 border-amber-400/70 rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="w-full max-w-[380px] bg-cream-card/95 border border-cream-border rounded-3xl p-5 shadow-2xl space-y-4">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="text-xl">🛣</span>
-            <div>
-              <h3 class="text-lg font-black text-cream-text">遊俠地圖補給站</h3>
-              <p class="text-xs font-bold text-cream-muted">自動鎖定目前 GPS 位置 • 一鍵直達最近點</p>
-            </div>
+            <h3 class="text-base font-black text-cream-text">附近補給</h3>
           </div>
           <button type="button" onclick="closeSupplyHubModal()" class="w-9 h-9 rounded-full bg-cream-pill font-black text-sm text-cream-text active:scale-95 transition">✕</button>
         </div>
@@ -1076,19 +1052,15 @@
             <span class="text-2xl">🅿️</span>
             <span class="text-xs font-black text-cream-text">等單停車場</span>
           </button>
-          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('營業中 高評價小吃美食');" class="py-3.5 px-2 rounded-2xl bg-amber-50 border-2 border-amber-400 flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('營業中 高評價小吃美食');" class="py-3.5 px-2 rounded-2xl bg-white border border-cream-border flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
             <span class="text-2xl">🍜</span>
-            <span class="text-xs font-black text-amber-900">營業中美食</span>
+            <span class="text-xs font-black text-cream-text">營業中美食</span>
           </button>
           <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('得來速 咖啡');" class="py-3.5 px-2 rounded-2xl bg-white border border-cream-border flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
             <span class="text-2xl">☕</span>
             <span class="text-xs font-black text-cream-text">得來速咖啡</span>
           </button>
         </div>
-
-        <button type="button" onclick="closeSupplyHubModal()" class="w-full py-3 rounded-2xl bg-[#122E50] text-white text-sm font-black active:scale-95 transition">
-          關閉補給站
-        </button>
       </div>
     </div>
 
@@ -4236,16 +4208,21 @@
             <img id="vehicle-xiaoyouxia-img" src="assets/${activeReadyGif}" alt="小遊俠" class="w-24 h-24 object-cover rounded-2xl shrink-0 shadow-sm" onerror="this.onerror=null; this.style.display='block'; this.src='assets/xiaoyouxia-ready.gif';" />
             <div class="w-24 h-24 rounded-2xl bg-amber-400/20 hidden items-center justify-center text-3xl shrink-0">🚀</div>
           ` : `
-            <img src="assets/xiaoyouxia-coffee.gif" alt="小遊俠" onclick="event.stopPropagation(); pokeStandbyCat()" class="w-24 h-24 object-cover rounded-2xl shrink-0 shadow-sm cursor-pointer active:scale-95 transition-transform" onerror="this.onerror=null; this.style.display='block'; this.src='assets/xiaoyouxia-coffee.gif';" />
-            <div class="w-24 h-24 rounded-2xl bg-amber-400/20 hidden items-center justify-center text-3xl shrink-0">☕</div>
+            <img src="assets/xiaoyouxia-coffee.gif" alt="小遊俠" onclick="event.stopPropagation(); pokeStandbyCat()" class="w-[130px] h-[220px] sm:w-[150px] sm:h-[240px] object-cover rounded-2xl shrink-0 shadow-sm cursor-pointer active:scale-95 transition-transform youxia-standby-cat" onerror="this.onerror=null; this.style.display='block'; this.src='assets/xiaoyouxia-coffee.gif';" />
+            <div class="w-[130px] h-[220px] sm:w-[150px] sm:h-[240px] rounded-2xl bg-amber-400/20 hidden items-center justify-center text-3xl shrink-0">☕</div>
           `
         ) : (order.driverDeparted ? buildCuteCatDogCarSvg(false) : buildSteamingCoffeeSvg());
 
         vehicleCardHtml = `
           <div onclick="handleSecretCatCarTap()" class="bg-[#0B1E36]/90 border border-white/12 rounded-2xl p-4 space-y-3 cursor-pointer">
             <div class="flex items-center gap-3">
-              ${readyOrCoffeeIcon}
-              <div class="flex-1 min-w-0">
+              ${order.driverDeparted ? `${readyOrCoffeeIcon}` : `
+                <div class="flex flex-col items-center shrink-0">
+                  ${readyOrCoffeeIcon}
+                  <span class="text-[10px] font-bold text-white/50 mt-1">點貓咪換台詞</span>
+                </div>
+              `}
+              <div class="${order.driverDeparted ? 'flex-1 min-w-0' : 'flex-1 min-w-0 flex flex-col items-center justify-center gap-2.5 text-center'}">
                 ${order.driverDeparted ? `
                   <div class="flex items-center justify-between gap-2">
                     <div class="text-sm font-black text-amber-300">🚀 專車已出發趕往${isPickup ? escapeHtml(order.terminal || '桃園機場') : (pickupStops.length > 1 ? `上車點 ${numBadges[currPickupIdx]}` : '貴賓上車點')}</div>
@@ -4253,11 +4230,9 @@
                   </div>
                   <div class="text-xs font-bold text-white/75 truncate mt-1">${escapeHtml(originAddr)}</div>
                 ` : `
-                  <div class="flex flex-col items-start justify-center gap-1.5 w-full">
-                    <div class="text-base font-black text-white whitespace-nowrap">☕ 專車待命中</div>
-                    <div id="standby-subtitle" class="text-xs font-bold text-white/75 transition-colors">準備就緒，點擊出發</div>
-                    <button type="button" onclick="event.stopPropagation(); triggerDriverDeparture('${order.id}')" class="mt-1 w-full max-w-[140px] py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 text-[#0B192C] text-xs font-black shadow-md inline-flex items-center justify-center active:scale-95 transition">🚀 出發</button>
-                  </div>
+                  <div class="text-base font-black text-white whitespace-nowrap">☕ 專車待命中</div>
+                  <div id="standby-subtitle" class="text-xs font-bold text-white/75 truncate line-clamp-1 w-full px-2 transition-colors">準備就緒，點擊出發</div>
+                  <button type="button" onclick="event.stopPropagation(); triggerDriverDeparture('${order.id}')" class="w-full max-w-[160px] py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 text-[#0B192C] text-xs font-black shadow-md inline-flex items-center justify-center active:scale-95 transition">🚀 出發</button>
                 `}
               </div>
             </div>
@@ -5225,6 +5200,86 @@
         closeReminderModal();
         playNintendoHookSound('unlock');
         showBanner('📅 已匯入 iPhone 行事曆！', `含出發地點定位與行前 ${leadMin} 分鐘＋15 分鐘雙重提醒`, true);
+      } catch (e) {
+        showBanner('⚠️ 匯出失敗', '請確認瀏覽器允許開啟行事曆檔案', false);
+      }
+    }
+
+    function exportAllOrdersToICS() {
+      const upcoming = orders
+        .filter(o => !o.completed)
+        .sort((a, b) => getOrderTimestamp(a) - getOrderTimestamp(b));
+
+      const targets = upcoming.length > 0 ? upcoming : orders;
+      if (targets.length === 0) {
+        playNintendoHookSound('invalid');
+        showBanner('📅 目前無任何行程可匯出', '請先匯入訂車單後再匯入 iPhone 行事曆', false);
+        return;
+      }
+
+      const prefs = getReminderPrefs();
+      const leadMin = prefs.leadMinutes || 45;
+      const toICSDate = (d) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+
+      const icsLines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//YouxiaShuttle//CockpitBatch//ZH',
+        'CALSCALE:GREGORIAN',
+        'METHOD:PUBLISH'
+      ];
+
+      for (const target of targets) {
+        const startTs = getOrderTimestamp(target);
+        if (isNaN(startTs)) continue;
+        const startDt = new Date(startTs);
+        const endDt = new Date(startTs + 60 * 60000);
+        const firstPickup = splitMultiLocations(target.pickupLocation)[0] || target.pickupLocation;
+        const locationStr = target.type === 'pickup' ? `${target.terminal || '桃園機場'} ${firstPickup}`.trim() : firstPickup;
+        const summary = `【遊俠接送】${target.type === 'pickup' ? '接機' : '送機'} ${target.flightNo || ''} ${target.passengerName || ''}`.trim();
+        const desc = `時間：${target.date} ${formatTime24H(target.time)}\\n上車：${target.pickupLocation}\\n下車：${target.dropoffLocation}\\n聯絡：${target.passengerPhone || '無'}\\n車資：NT$${(Number(target.fare) || 0) + (Number(target.adjustAmount) || 0)}`;
+
+        icsLines.push(
+          'BEGIN:VEVENT',
+          `UID:${target.id}@youxiashuttle`,
+          `DTSTAMP:${toICSDate(new Date())}`,
+          `DTSTART:${toICSDate(startDt)}`,
+          `DTEND:${toICSDate(endDt)}`,
+          `SUMMARY:${summary}`,
+          `LOCATION:${locationStr}`,
+          `DESCRIPTION:${desc}`,
+          'STATUS:CONFIRMED',
+          'TRANSP:OPAQUE',
+          'BEGIN:VALARM',
+          `TRIGGER:-PT${leadMin}M`,
+          'ACTION:DISPLAY',
+          `DESCRIPTION:行前 ${leadMin} 分鐘出發提醒：${summary}`,
+          'END:VALARM',
+          'BEGIN:VALARM',
+          'TRIGGER:-PT15M',
+          'ACTION:DISPLAY',
+          `DESCRIPTION:行前 15 分鐘準備出發：${summary}`,
+          'END:VALARM',
+          'END:VEVENT'
+        );
+      }
+
+      icsLines.push('END:VCALENDAR');
+      const icsContent = icsLines.join('\r\n');
+
+      try {
+        const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `youxia-all-orders.ics`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        closeReminderModal();
+        playNintendoHookSound('unlock');
+        showBanner('📅 已打包匯出全部訂單 (.ics)！', `成功打包 ${targets.length} 筆行程，iPhone 可一鍵加入全部行程`, true);
       } catch (e) {
         showBanner('⚠️ 匯出失敗', '請確認瀏覽器允許開啟行事曆檔案', false);
       }
