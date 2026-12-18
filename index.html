@@ -3467,7 +3467,28 @@
       showBanner('↩ 已退回進行中任務', '該筆訂車單已重新回到駕駛主圖卡', false);
     }
 
+    function autoSaveExpensesFromModal(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      const mInput = document.getElementById('detail-mileage-input');
+      const fInput = document.getElementById('detail-fuel-input');
+      const tInput = document.getElementById('detail-tolls-input');
+      const cInput = document.getElementById('detail-commission-input');
+      const rInput = document.getElementById('detail-fleetrate-input');
+      const ffInput = document.getElementById('detail-fleetfee-input');
+      if (mInput || fInput || tInput) {
+        order.mileage = Math.max(0, Number(mInput?.value) || 0);
+        order.fuelCost = Math.max(0, Number(fInput?.value) || 0);
+        order.tolls = Math.max(0, Number(tInput?.value) || 0);
+        order.commissionFee = Math.max(0, Number(cInput?.value) || 0);
+        const rateVal = parseFloat(rInput?.value);
+        order.fleetRate = Number.isFinite(rateVal) ? Number(Math.max(0, Math.min(50, rateVal)).toFixed(1)) : 0;
+        order.fleetFee = Math.max(0, Number(ffInput?.value) || 0);
+      }
+    }
+
     function quickSettleOrder(orderId, method = '現金') {
+      autoSaveExpensesFromModal(orderId);
       const order = orders.find(o => o.id === orderId);
       if (!order) return;
       clearXiaoyouxiaDrivingTimer();
@@ -5312,7 +5333,7 @@
             </div>
 
             <div class="pt-3 border-t border-cream-border space-y-2.5">
-              <div class="text-sm font-black text-cream-text">⛽ 跑車里程、油費與過路費：</div>
+              <div class="text-sm font-black text-cream-text">⛽ 里程與成本：</div>
               <div class="grid grid-cols-3 gap-2.5">
                 <div>
                   <label class="block text-xs font-bold text-cream-muted">里程 (km)</label>
@@ -5330,7 +5351,7 @@
             </div>
 
             <div class="pt-3 border-t border-cream-border space-y-2.5">
-              <div class="text-sm font-black text-cream-text">💼 同業回金與車行抽費：</div>
+              <div class="text-sm font-black text-cream-text">💼 回金與抽成：</div>
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
                   <label class="block text-xs font-bold text-cream-muted">同業回金 (NT$)</label>
@@ -5344,17 +5365,16 @@
                   </div>
                 </div>
               </div>
-              <button type="button" onclick="saveOrderExpenses('${order.id}')" class="w-full py-2.5 rounded-xl bg-cream-pill text-sm font-black text-cream-text">儲存里程、油費、回金與抽費</button>
             </div>
 
             <div class="pt-3 border-t border-cream-border space-y-2.5">
-              <div class="text-sm font-black text-cream-text">🪙 選擇收款方式並結案入帳：</div>
+              <div class="text-sm font-black text-cream-text">🪙 結案方式：</div>
               <div class="grid grid-cols-3 gap-2">
-                <button type="button" onclick="quickSettleOrder('${order.id}', '現金'); closeOrderDetailModal();" class="py-3 rounded-xl bg-[#122E50] text-white text-sm font-black active:scale-95 transition">💵 現金結案</button>
-                <button type="button" onclick="quickSettleOrder('${order.id}', '刷卡'); closeOrderDetailModal();" class="py-3 rounded-xl bg-sky-700 text-white text-sm font-black active:scale-95 transition">💳 刷卡結案</button>
-                <button type="button" onclick="quickSettleOrder('${order.id}', '匯款'); closeOrderDetailModal();" class="py-3 rounded-xl bg-emerald-700 text-white text-sm font-black active:scale-95 transition">🏦 匯款結案</button>
-                <button type="button" onclick="quickSettleOrder('${order.id}', '第三方支付'); closeOrderDetailModal();" class="py-3 rounded-xl bg-indigo-700 text-white text-xs font-black active:scale-95 transition">📱 第三方支付</button>
-                <button type="button" onclick="quickSettleOrder('${order.id}', '簽單'); closeOrderDetailModal();" class="py-3 rounded-xl bg-amber-700 text-white text-xs font-black active:scale-95 transition">📝 公司簽單</button>
+                <button type="button" onclick="quickSettleOrder('${order.id}', '現金'); closeOrderDetailModal();" class="py-3 rounded-xl bg-[#122E50] text-white text-sm font-black active:scale-95 transition">現金</button>
+                <button type="button" onclick="quickSettleOrder('${order.id}', '刷卡'); closeOrderDetailModal();" class="py-3 rounded-xl bg-sky-700 text-white text-sm font-black active:scale-95 transition">刷卡</button>
+                <button type="button" onclick="quickSettleOrder('${order.id}', '匯款'); closeOrderDetailModal();" class="py-3 rounded-xl bg-emerald-700 text-white text-sm font-black active:scale-95 transition">匯款</button>
+                <button type="button" onclick="quickSettleOrder('${order.id}', '第三方支付'); closeOrderDetailModal();" class="py-3 rounded-xl bg-indigo-700 text-white text-xs font-black active:scale-95 transition">第三方</button>
+                <button type="button" onclick="quickSettleOrder('${order.id}', '簽單'); closeOrderDetailModal();" class="py-3 rounded-xl bg-amber-700 text-white text-xs font-black active:scale-95 transition">簽單</button>
               </div>
             </div>
           </div>
@@ -5370,17 +5390,16 @@
               ↩ 誤按結案？退回進行中任務
             </button>
           ` : ''}
-          <button type="button" onclick="importOrderToGoogleCalendar('${order.id}')" class="w-full py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-black active:scale-95 transition">
-            📅 一鍵寫入 Google 日曆（含航班、時間與上下車地點）
-          </button>
-          <button type="button" onclick="exportOrderToIphoneCalendarICS('${order.id}')" class="w-full py-3 rounded-2xl bg-sky-50 border border-sky-200 text-sky-900 text-sm font-black active:scale-95 transition">
-            📅 將此筆任務匯入 iPhone 行事曆（含出發地點與雙重提醒）
-          </button>
           <button type="button" onclick="closeOrderDetailModal()" class="w-full py-3.5 rounded-2xl bg-[#122E50] text-white text-base font-black active:scale-95 transition">
-            ✓ 關閉訂車單資訊
+            關閉
           </button>
-          <button type="button" onclick="deleteSingleOrder('${order.id}')" class="w-full py-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-black active:scale-95 transition">
-            🗑 刪除此筆訂車單
+          <div class="flex items-center justify-center gap-3 pt-1">
+            <button type="button" onclick="importOrderToGoogleCalendar('${order.id}')" class="text-xs font-bold text-sky-700 hover:underline">Google 日曆</button>
+            <span class="text-cream-muted">•</span>
+            <button type="button" onclick="exportOrderToIphoneCalendarICS('${order.id}')" class="text-xs font-bold text-sky-700 hover:underline">iPhone 行事曆</button>
+          </div>
+          <button type="button" onclick="deleteSingleOrder('${order.id}')" class="w-full py-2 rounded-2xl bg-transparent text-rose-500 text-xs font-bold active:opacity-75 transition">
+            刪除此筆訂車單
           </button>
         </div>
       `;
