@@ -3253,6 +3253,82 @@
       return s;
     }
 
+    function parseSeatInfo(text) {
+      let forward = 0;
+      let reverse = 0;
+      let booster = 0;
+
+      const raw = String(text || '');
+      const boosterMatch = raw.match(/(?:增高墊|增高座|車用增高墊)\s*[:：]?\s*([1-9])?/i)
+        || raw.match(/([1-9])\s*(?:張|個|組)?\s*(?:增高墊|增高座)/i);
+      if (boosterMatch) {
+        const num = boosterMatch[1] ? parseInt(boosterMatch[1], 10) : 1;
+        booster = /兩|二/.test(raw) && !boosterMatch[1] ? 2 : num;
+      } else if (/增高墊|增高座/.test(raw)) {
+        booster = /兩|二/.test(raw) ? 2 : 1;
+      }
+
+      const seatRegex = /(?:兒童座椅|安全座椅|汽座|安全椅)/;
+      if (seatRegex.test(raw)) {
+        let totalSeats = 1;
+        const numMatch = raw.match(/(?:兒童座椅|安全座椅|汽座|安全椅)\s*[\*times×xX數量的]?\s*([1-9])\b/i)
+          || raw.match(/([1-9])\s*(?:張|個|組)?\s*(?:兒童座椅|安全座椅|汽座|安全椅)/)
+          || raw.match(/(?:兩|二|三|四)\s*(?:張|個|組)?\s*(?:兒童座椅|安全座椅|汽座|安全椅)/);
+        if (numMatch) {
+          const rawNum = numMatch[1] || numMatch[0];
+          if (/兩|二/.test(rawNum)) totalSeats = 2;
+          else if (/三/.test(rawNum)) totalSeats = 3;
+          else if (/四/.test(rawNum)) totalSeats = 4;
+          else totalSeats = parseInt(rawNum, 10) || 1;
+        } else if (/兩張|兩具|兩個|兩座|2張|2具|2個/.test(raw)) {
+          totalSeats = 2;
+        }
+
+        const isMixedForwardReverse = /正\s*\+\s*反|正反|一正一反|正向.*反向|反向.*正向|正副/i.test(raw);
+        const isPureReverse = /反向|後向|倒向|提籃|rear-facing|rf/i.test(raw) && !isMixedForwardReverse;
+
+        if (isMixedForwardReverse && totalSeats >= 2) {
+          forward = Math.floor(totalSeats / 2);
+          reverse = totalSeats - forward;
+        } else if (isPureReverse) {
+          forward = 0;
+          reverse = totalSeats;
+        } else {
+          forward = totalSeats;
+          reverse = 0;
+        }
+      }
+
+      return { forward, reverse, booster };
+    }
+
+    function getOrderSeatCounts(order) {
+      const raw = order?.rawText || '';
+      const parsed = parseSeatInfo(raw);
+      if (parsed.forward > 0 || parsed.reverse > 0 || parsed.booster > 0) {
+        return parsed;
+      }
+      if (order?.childSeat > 0 || order?.boosterSeat > 0) {
+        let fwd = Number(order.childSeat) || 0;
+        let rev = 0;
+        if (order.childSeatRearFacing) {
+          rev = fwd;
+          fwd = 0;
+        }
+        if (/正\s*\+\s*反|正反|一正一反|正向.*反向|反向.*正向|正副/i.test(raw) && fwd >= 2) {
+          const half = Math.floor(fwd / 2);
+          rev = fwd - half;
+          fwd = half;
+        }
+        return {
+          forward: fwd,
+          reverse: rev,
+          booster: Number(order.boosterSeat) || 0
+        };
+      }
+      return parsed;
+    }
+
     function openRawTextModal(orderId) {
       const order = orders.find(o => o.id === orderId);
       const modal = document.getElementById('rawtext-modal');
@@ -4113,23 +4189,25 @@
 
       const numBadges = ['①', '②', '③', '④'];
       const hasMultiStops = pickupStops.length > 1 || dropoffStops.length > 1;
-      const multiStopsRouteHtml = hasMultiStops ? `
+      const multiStopsRouteHtml = `
         <div class="pt-3 border-t border-white/10 space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <div class="text-[11px] font-black text-amber-300/90">📍 本趟依序接送路線（共 ${pickupStops.length + dropoffStops.length} 站）：</div>
-            ${dropoffStops.length > 1 && Number(order.currentDropoffStopIdx || 0) === 0 ? `
-              <button type="button" onclick="swapDropoffOrder('${order.id}')" class="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-[11px] font-black text-amber-300 active:scale-95 transition">
-                ⇅ ${dropoffStops.length > 2 ? '調整下車順序' : '交換下車順序'}
-              </button>
-            ` : ''}
-          </div>
+          ${hasMultiStops ? `
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[11px] font-black text-amber-300/90">📍 本趟依序接送路線（共 ${pickupStops.length + dropoffStops.length} 站）：</div>
+              ${dropoffStops.length > 1 && Number(order.currentDropoffStopIdx || 0) === 0 ? `
+                <button type="button" onclick="swapDropoffOrder('${order.id}')" class="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-[11px] font-black text-amber-300 active:scale-95 transition">
+                  ⇅ ${dropoffStops.length > 2 ? '調整下車順序' : '交換下車順序'}
+                </button>
+              ` : ''}
+            </div>
+          ` : ''}
           ${pickupStops.map((st, idx) => {
             const isCurrentStop = !order.passengerBoarded && idx === currPickupIdx;
             const isDoneStop = order.passengerBoarded || idx < currPickupIdx;
             const safeJs = escapeHtml(st).replace(/'/g, "\\'");
             return `
               <div class="flex items-center justify-between gap-2 text-sm font-black ${isDoneStop ? 'text-white/45 line-through' : (isCurrentStop ? 'text-amber-300' : 'text-white')}">
-                <span onclick="openExternalMapNav('${safeJs}')" class="truncate cursor-pointer hover:underline hover:text-amber-200 transition" title="點擊單點導航">📍 ${numBadges[idx] || (idx + 1)} 上車：${escapeHtml(st)}</span>
+                <span onclick="openExternalMapNav('${safeJs}')" class="truncate cursor-pointer hover:underline hover:text-amber-200 transition" title="點擊單點導航">📍 ${pickupStops.length > 1 ? (numBadges[idx] || (idx + 1)) : '①'} 上車：${escapeHtml(formatAirportShortLabel(st).replace(/^台灣|^臺灣/, ''))}</span>
                 ${isCurrentStop ? `<span class="px-2 py-0.5 rounded-full bg-amber-400 text-[#0B192C] text-[10px] font-black shrink-0">目前前往</span>` : ''}
               </div>
             `;
@@ -4140,17 +4218,11 @@
             const safeJs = escapeHtml(st).replace(/'/g, "\\'");
             return `
               <div class="flex items-center justify-between gap-2 text-sm font-black ${isDoneDrop ? 'text-white/45 line-through' : (isCurrentDrop ? 'text-amber-300' : 'text-emerald-300')}">
-                <span onclick="openExternalMapNav('${safeJs}')" class="truncate cursor-pointer hover:underline hover:text-amber-200 transition" title="點擊單點導航">🏁 下車${dropoffStops.length > 1 ? numBadges[idx] : ''}：${escapeHtml(st)}</span>
+                <span onclick="openExternalMapNav('${safeJs}')" class="truncate cursor-pointer hover:underline hover:text-amber-200 transition" title="點擊單點導航">🏁 下車${dropoffStops.length > 1 ? numBadges[idx] : ''}：${escapeHtml(formatAirportShortLabel(st).replace(/^台灣|^臺灣/, ''))}</span>
                 ${isCurrentDrop ? `<span class="px-2 py-0.5 rounded-full bg-amber-400 text-[#0B192C] text-[10px] font-black shrink-0">目前前往</span>` : ''}
               </div>
             `;
           }).join('')}
-        </div>
-      ` : `
-        <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-2 text-base font-black">
-          <span onclick="openExternalMapNav('${escapeHtml(originAddr).replace(/'/g, "\\'")}')" class="text-white truncate cursor-pointer hover:underline hover:text-amber-200 transition" title="點擊單點導航">${escapeHtml(originAddr.replace(/^台灣|^臺灣/, ''))}</span>
-          <span class="text-amber-300 shrink-0">→</span>
-          <span onclick="openExternalMapNav('${escapeHtml(destAddr).replace(/'/g, "\\'")}')" class="text-amber-300 truncate cursor-pointer hover:underline hover:text-amber-200 transition" title="點擊單點導航">${escapeHtml(destAddr.replace(/^台灣|^臺灣/, ''))}</span>
         </div>
       `;
 
@@ -4341,18 +4413,22 @@
 
       const arrivingFareVaultHtml = showArrivingFareVault ? `
         <div class="yellow-card-ink bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] rounded-2xl p-4 shadow-xl space-y-3">
-          ${renderXiaoyouxiaWidget('coin', '即將抵達目的地！準備收工領金幣喵～', true)}
+          <div class="flex items-center gap-3 bg-black/10 border border-black/15 rounded-2xl p-3">
+            <img id="vehicle-xiaoyouxia-img" src="assets/xiaoyouxia-coin.gif" alt="小遊俠" class="w-24 h-24 object-cover rounded-2xl shrink-0 shadow-sm" onerror="this.onerror=null; this.style.display='block'; this.src='assets/xiaoyouxia-coin.gif';" />
+            <div class="flex-1 min-w-0">
+              <div class="text-xs font-black text-[#122E50]">即將抵達目的地！準備收工領金幣喵～</div>
+            </div>
+          </div>
           <div class="flex items-center justify-between">
             <div>
-              <div class="text-xs font-black">🪙 即將抵達目的地 • 本趟應收遊俠金幣</div>
+              <div class="text-xs font-black">應收金額</div>
               <div class="text-3xl font-mono font-black mt-0.5">NT$ ${totalFare.toLocaleString()}</div>
             </div>
-            <span class="badge-dark-pill px-2.5 py-1 rounded-full bg-[#122E50] text-amber-300 text-xs font-black">一鍵收款結案</span>
           </div>
           <div class="grid grid-cols-3 gap-2">
-            <button type="button" onclick="quickSettleOrder('${order.id}', '現金')" class="btn-dark-pill py-2.5 rounded-xl bg-[#122E50] text-white text-xs font-black shadow-sm active:scale-95 transition">💵 現金收款</button>
-            <button type="button" onclick="quickSettleOrder('${order.id}', '刷卡')" class="btn-dark-pill py-2.5 rounded-xl bg-[#122E50] text-white text-xs font-black shadow-sm active:scale-95 transition">💳 刷卡收款</button>
-            <button type="button" onclick="quickSettleOrder('${order.id}', '第三方支付')" class="btn-dark-pill py-2.5 rounded-xl bg-[#122E50] text-white text-xs font-black shadow-sm active:scale-95 transition">📱 第三方支付</button>
+            <button type="button" onclick="quickSettleOrder('${order.id}', '現金')" class="py-2 rounded-xl bg-[#122E50] text-white text-xs font-black shadow-sm whitespace-nowrap shrink-0 active:scale-95 transition">現金</button>
+            <button type="button" onclick="quickSettleOrder('${order.id}', '刷卡')" class="py-2 rounded-xl bg-[#122E50] text-white text-xs font-black shadow-sm whitespace-nowrap shrink-0 active:scale-95 transition">刷卡</button>
+            <button type="button" onclick="quickSettleOrder('${order.id}', '第三方支付')" class="py-2 rounded-xl bg-[#122E50] text-white text-xs font-black shadow-sm whitespace-nowrap shrink-0 active:scale-95 transition">第三方支付</button>
           </div>
         </div>
       ` : '';
@@ -4413,7 +4489,12 @@
                 </span>
               ` : ''}
             </div>
-            ${statusBadgeHtml}
+            <div class="flex flex-col items-end gap-1.5">
+              ${statusBadgeHtml}
+              <button type="button" onclick="openRawTextModal('${order.id}')" class="px-2.5 py-1 rounded-xl bg-white/12 hover:bg-white/20 text-[11px] font-black text-white/95 active:scale-95 transition inline-flex items-center gap-1">
+                <span>📄 原始訂單</span>
+              </button>
+            </div>
           </div>
 
           <div class="bg-[#0B1E36]/90 border border-white/10 rounded-2xl p-4 space-y-3">
@@ -4430,6 +4511,30 @@
               <div class="text-right">
                 <div class="text-xs font-bold text-white/75">${rightTopLabel}</div>
                 <div class="text-lg font-black text-amber-300 mt-0.5">${escapeHtml(rightBigHighlight)}</div>
+                ${(() => {
+                  const seats = getOrderSeatCounts(order);
+                  const childSeatCount = seats.childSeat;
+                  const boosterSeatCount = seats.boosterSeat;
+                  const isRearFacing = seats.childSeatRearFacing;
+                  const seatIconSvg = `<svg class="w-3.5 h-3.5 inline-block shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>`;
+                  const boosterIconSvg = `<svg class="w-3.5 h-3.5 inline-block shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+                  const seatBadgeHtml = childSeatCount > 0 ? `
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md ${isRearFacing ? 'bg-amber-500/30 border border-amber-300 text-amber-200' : 'bg-white/12 text-white'} text-[11px] font-black whitespace-nowrap">
+                      ${seatIconSvg} 安全座椅 ×${childSeatCount}${isRearFacing ? ' · 反向' : ''}
+                    </span>
+                  ` : '';
+                  const boosterBadgeHtml = boosterSeatCount > 0 ? `
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-white/12 text-white text-[11px] font-black whitespace-nowrap">
+                      ${boosterIconSvg} 增高墊 ×${boosterSeatCount}
+                    </span>
+                  ` : '';
+                  return (childSeatCount > 0 || boosterSeatCount > 0) ? `
+                    <div class="flex flex-col items-end gap-1 mt-1">
+                      ${seatBadgeHtml}
+                      ${boosterBadgeHtml}
+                    </div>
+                  ` : '';
+                })()}
               </div>
             </div>
 
@@ -4455,20 +4560,14 @@
             </button>
           `}
 
-          <div class="pt-1 border-t border-white/10 grid ${isAirportTask && order.flightNo ? 'grid-cols-2' : 'grid-cols-3'} gap-2">
-            ${isAirportTask && order.flightNo ? `
-              <a href="https://www.flightradar24.com/${encodeURIComponent(order.flightNo.replace(/\s+/g, ''))}" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-xl bg-white/12 text-xs font-black text-white text-center active:scale-95 transition">
-                📡 FR24雷達
-              </a>
-            ` : `
-              <button type="button" onclick="openOrderDetailModal('${order.id}')" class="py-2.5 rounded-xl bg-white/12 text-xs font-black text-white text-center active:scale-95 transition">
-                📋 單據明細
-              </button>
-              <button type="button" onclick="copyArrivalGreeting('${order.id}')" class="py-2.5 rounded-xl bg-white/12 text-xs font-black text-white text-center active:scale-95 transition">
-                💬 報號訊息
-              </button>
-            `}
-            <button type="button" onclick="openMultiStopOrderedNav('${order.id}')" class="py-2.5 rounded-xl bg-sky-400 text-[#0B1E36] text-xs font-black text-center shadow-sm active:scale-95 transition">
+          <div class="pt-1 border-t border-white/10 flex items-center justify-between gap-1.5">
+            <button type="button" onclick="openOrderDetailModal('${order.id}')" class="py-2.5 px-3 rounded-xl bg-white/12 text-xs font-black text-white whitespace-nowrap shrink-0 active:scale-95 transition">
+              📋 單據明細
+            </button>
+            <button type="button" onclick="copyArrivalGreeting('${order.id}')" class="py-2.5 px-3 rounded-xl bg-white/12 text-xs font-black text-white whitespace-nowrap shrink-0 active:scale-95 transition">
+              💬 報號訊息
+            </button>
+            <button type="button" onclick="openMultiStopOrderedNav('${order.id}')" class="py-2.5 px-3 rounded-xl bg-sky-400 text-[#0B1E36] text-xs font-black shadow-sm whitespace-nowrap shrink-0 active:scale-95 transition">
               ${navBtnLabel}
             </button>
           </div>
@@ -4745,6 +4844,42 @@
         (passengerName && passengerName !== '貴賓' && passengerName !== '');
       if (!hasMeaningfulData) return null;
 
+      let childSeat = 0;
+      let childSeatRearFacing = false;
+      let boosterSeat = 0;
+
+      const seatRegex = /(?:兒童座椅|安全座椅|汽座|安全椅)/;
+      if (seatRegex.test(text)) {
+        const numMatch = text.match(/(?:兒童座椅|安全座椅|汽座|安全椅)\s*[\*times×xX數量的]?\s*([1-9])\b/i)
+          || text.match(/([1-9])\s*(?:張|個|組)?\s*(?:兒童座椅|安全座椅|汽座|安全椅)/)
+          || text.match(/(?:兩|二|三|四)\s*(?:張|個|組)?\s*(?:兒童座椅|安全座椅|汽座|安全椅)/);
+        if (numMatch) {
+          const rawNum = numMatch[1] || numMatch[0];
+          if (/兩|二/.test(rawNum)) childSeat = 2;
+          else if (/三/.test(rawNum)) childSeat = 3;
+          else if (/四/.test(rawNum)) childSeat = 4;
+          else childSeat = parseInt(rawNum, 10) || 1;
+        } else {
+          childSeat = 1;
+        }
+        const explicitMul = text.match(/(?:兒童座椅|安全座椅|汽座|安全椅)[^。\n]*?([1-9])\b/) || text.match(/([1-9])\s*(?:張|個|組)?\s*(?:兒童座椅|安全座椅|汽座|安全椅)/);
+        if (explicitMul && parseInt(explicitMul[1], 10) > childSeat) {
+          childSeat = parseInt(explicitMul[1], 10);
+        }
+        if (/兩/.test(text) && childSeat < 2) childSeat = 2;
+
+        if (/反向|後向|倒向|提籃|rear-facing|rf|\+|正\s*\+\s*反/i.test(text)) {
+          childSeatRearFacing = true;
+        }
+      }
+
+      const boosterRegex = /(?:增高墊|增高)/;
+      if (boosterRegex.test(text)) {
+        const numM = text.match(/(?:增高墊|增高)\s*[:：]?\s*([1-9])/);
+        boosterSeat = numM ? parseInt(numM[1], 10) : 1;
+        if (/兩/.test(text) && boosterSeat < 2) boosterSeat = 2;
+      }
+
       return {
         id: `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         type,
@@ -4774,6 +4909,12 @@
         mileage: routeCosts.mileage,
         fuelCost: routeCosts.fuelCost,
         tolls: routeCosts.tolls,
+        commissionFee: 0,
+        fleetRate: defaultFleetRate,
+        fleetFee: initialFleetFee,
+        childSeat,
+        childSeatRearFacing,
+        boosterSeat,
         commissionFee: 0,
         fleetRate: defaultFleetRate,
         fleetFee: initialFleetFee,
@@ -5704,7 +5845,7 @@
                 ${isGrandDay ? `<span class="px-2 py-0.5 rounded-full bg-amber-400 text-[#0B192C] text-[10px] font-black">👑 傳奇大滿貫</span>` : ''}
                 <span>• ${escapeHtml(o.passengerName)}</span>
               </div>
-              <div class="text-xs font-bold text-cream-muted truncate mt-1">${escapeHtml(o.pickupLocation)} → ${escapeHtml(o.dropoffLocation)}</div>
+              <div class="text-xs font-bold text-cream-muted truncate mt-1">${escapeHtml(formatAirportShortLabel(o.pickupLocation))} → ${escapeHtml(formatAirportShortLabel(o.dropoffLocation))}</div>
             </div>
             <div class="text-right shrink-0 space-y-1">
               <div class="text-sm font-mono font-black text-emerald-700">NT$ ${amt.toLocaleString()}</div>
@@ -5780,7 +5921,7 @@
                   <span class="${o.type === 'pickup' ? 'text-amber-700' : 'text-sky-700'}">${o.type === 'pickup' ? '🛬 接機' : '🛫 送機'} ${escapeHtml(o.flightNo || '')} • ${escapeHtml(o.date)} ${formatTime24H(o.time)}</span>
                   <span class="font-mono text-emerald-700">NT$ ${((o.fare || 0) + (o.adjustAmount || 0)).toLocaleString()}</span>
                 </div>
-                <div class="text-sm font-black text-cream-text">${escapeHtml(o.pickupLocation)} → ${escapeHtml(o.dropoffLocation)}</div>
+                <div class="text-sm font-black text-cream-text">${escapeHtml(formatAirportShortLabel(o.pickupLocation))} → ${escapeHtml(formatAirportShortLabel(o.dropoffLocation))}</div>
               </div>
             `).join('');
       }
