@@ -850,6 +850,20 @@
       </div>
     </div>
 
+    <!-- ==================== 彈窗 6：原始訂單檢視 Modal ==================== -->
+    <div id="rawtext-modal" onclick="if (event.target === this) closeRawTextModal();" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-[440px] bg-[#0B1E36] text-white rounded-3xl p-5 shadow-2xl border border-white/15 space-y-3.5 max-h-[85vh] flex flex-col">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-black text-amber-300">📄 原始訂單內容</h3>
+          <button type="button" onclick="closeRawTextModal()" class="w-8 h-8 rounded-full bg-white/15 font-black text-sm text-white flex items-center justify-center">✕</button>
+        </div>
+        <div id="rawtext-content-box" class="flex-1 overflow-y-auto bg-black/30 p-3.5 rounded-2xl font-mono text-xs text-white/95 whitespace-pre-wrap leading-relaxed select-all"></div>
+        <button type="button" id="btn-copy-rawtext" onclick="copyRawTextContent()" class="w-full py-3 rounded-2xl bg-amber-400 text-[#0B192C] text-xs font-black shadow-md active:scale-95 transition">
+          📋 複製原文
+        </button>
+      </div>
+    </div>
+
     <!-- ==================== 彈窗 3：提醒與語音鬧鐘設定 ==================== -->
     <div id="reminder-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="w-full max-w-[380px] bg-cream-card rounded-3xl p-5 shadow-2xl border border-cream-border space-y-4">
@@ -3227,6 +3241,44 @@
 
     let standbyQuoteIdx = -1;
 
+    function formatAirportShortLabel(addr) {
+      if (!addr) return '';
+      let s = String(addr);
+      if (/桃園機場|桃園國際機場|桃機/.test(s)) {
+        if (/第\s*[2二]\s*航廈|T2\b|二航/i.test(s)) return '桃機T2';
+        if (/第\s*[1一]\s*航廈|T1\b|一航/i.test(s)) return '桃機T1';
+        return '桃機';
+      }
+      if (/松山機場|松機/.test(s)) return '松機';
+      return s;
+    }
+
+    function openRawTextModal(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      const modal = document.getElementById('rawtext-modal');
+      const box = document.getElementById('rawtext-content-box');
+      if (!order || !modal || !box) return;
+      box.textContent = order.rawText || '此筆訂單未保留原始文字';
+      modal.classList.remove('hidden');
+    }
+
+    function closeRawTextModal() {
+      const modal = document.getElementById('rawtext-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function copyRawTextContent() {
+      const box = document.getElementById('rawtext-content-box');
+      const btn = document.getElementById('btn-copy-rawtext');
+      if (!box) return;
+      copyText(box.textContent, '已複製原始訂單原文');
+      if (btn) {
+        const oldText = btn.textContent;
+        btn.textContent = '✅ 已複製';
+        setTimeout(() => { btn.textContent = oldText; }, 1500);
+      }
+    }
+
     function pokeStandbyCat() {
       playCatTapSound();
       if (navigator.vibrate) {
@@ -4558,10 +4610,11 @@
         }
       }
 
-      const allPhones = text.match(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/g) || [];
-      const passengerPhone = allPhones.length > 0
-        ? Array.from(new Set(allPhones.map(p => p.replace(/\s+/g, '')))).join(' / ')
-        : '';
+      let passengerPhone = '';
+      const phoneMatch = text.match(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/);
+      if (phoneMatch) {
+        passengerPhone = phoneMatch[0].replace(/\s+/g, '');
+      }
 
       let passengerName = '';
       const contactHeaderIdx = lines.findIndex(l => /^(?:\d+\.\s*)?(?:聯絡人姓名與電話|貴賓|乘客|聯絡人|姓名|客人)(?:\s*[:：]|\s+)/.test(l));
