@@ -3286,21 +3286,29 @@
     function parseSeatInfo(text) {
       let forward = 0;
       let reverse = 0;
+      let general = 0;
       let booster = 0;
 
       const raw = String(text || '');
-      const lines = raw.split(/\r?\n/);
+      const cleanedRaw = raw.replace(/[\(（][^\)）]*[\)）]/g, '');
+      const lines = cleanedRaw.split(/\r?\n/);
 
       for (const line of lines) {
         const colonIdx = line.search(/[:：]/);
+        let titlePart = line;
         let answerPart = line;
         if (colonIdx !== -1) {
+          titlePart = line.slice(0, colonIdx);
           answerPart = line.slice(colonIdx + 1);
         }
 
-        answerPart = answerPart.replace(/^(?:兒童座椅或增高墊|安全座椅或增高墊|兒童座椅|安全座椅|汽座|安全椅|增高墊)/i, '').trim();
+        answerPart = answerPart.trim();
 
-        if (/(?:無|否|不需要|0|不用|免)/.test(answerPart) && !/[1-9]/.test(answerPart)) {
+        if ((!answerPart || /(?:無|否|不需要|0|不用|免)/.test(answerPart)) && !/[1-9]/.test(answerPart)) {
+          continue;
+        }
+
+        if (/(?:是否需|項目|選擇|選項|請問)/.test(titlePart) && !/[1-9]/.test(answerPart) && !/(?:正\s*\+\s*反|正反|一正一反|反向|後向|正向)/.test(answerPart)) {
           continue;
         }
 
@@ -3328,6 +3336,8 @@
             lineSeats = 2;
           }
 
+          if (lineSeats > 10) lineSeats = 1;
+
           const isMixedForwardReverse = /正[ \t]*\+[ \t]*反|正反|一正一反|正向.*反向|反向.*正向|正副/i.test(line) || /正[ \t]*\+[ \t]*反|正反|一正一反/i.test(raw);
           const isPureReverse = /反向|後向|倒向|提籃|rear-facing|rf/i.test(line) && !isMixedForwardReverse;
 
@@ -3338,12 +3348,12 @@
           } else if (isPureReverse) {
             reverse = Math.max(reverse, lineSeats);
           } else {
-            forward = Math.max(forward, lineSeats);
+            general = Math.max(general, lineSeats);
           }
         }
       }
 
-      return { forward, reverse, booster };
+      return { forward, reverse, general, booster };
     }
 
     function getOrderSeatCounts(order) {
@@ -4544,10 +4554,12 @@
                   const seats = getOrderSeatCounts(order);
                   const fwd = seats.forward;
                   const rev = seats.reverse;
+                  const gen = seats.general || 0;
                   const boost = seats.booster;
                   const parts = [];
                   if (fwd > 0) parts.push(`正 ×${fwd}`);
                   if (rev > 0) parts.push(`反 ×${rev}`);
+                  if (gen > 0) parts.push(`汽座 ×${gen}`);
                   if (boost > 0) parts.push(`增高 ×${boost}`);
                   const seatText = parts.join('、');
                   return seatText ? `
@@ -4705,10 +4717,10 @@
         .replace(/(?:身分證|身份證|字號|前四碼|後四碼|統號)[^\s]*/gi, '')
         .replace(/[Hh][0-9]{4}/g, '');
 
-      const fareMatch = cleanTextForFare.match(/(?:車資|金額|費用|報價|實收|總計|算|NT\$|\$|是送機|是接機|送機|接機|現金|轉帳|刷卡|不收|已匯|匯款|雪板)\s*[:：]?\s*(\d{3,5})/i)
-        || cleanTextForFare.match(/(\d{3,5})\s*(?:是送機|是接機|送機|接機|元|現金|匯款|刷卡|簽單|不收|已匯|雪板)/i)
-        || cleanTextForFare.match(/\b(\d{3,5})(?:是送機|是接機|送機|接機|雪板)\b/)
-        || cleanTextForFare.match(/\b(?:送機|接機|不收|已匯|匯款|雪板)\s*(\d{3,5})\b/i);
+      const fareMatch = cleanTextForFare.match(/(?:單程|車資|金額|費用|報價|實收|總計|算|NT\$|\$|是送機|是接機|送機|接機|現金|轉帳|刷卡|不收|已匯|匯款|雪板|汽座)\s*[:：]?\s*(\d{3,5})/i)
+        || cleanTextForFare.match(/(\d{3,5})\s*(?:單程|汽座|是送機|是接機|送機|接機|元|現金|匯款|刷卡|簽單|不收|已匯|雪板)/i)
+        || cleanTextForFare.match(/\b(\d{3,5})(?:單程|汽座|是送機|是接機|送機|接機|雪板)\b/)
+        || cleanTextForFare.match(/\b(?:單程|汽座|送機|接機|不收|已匯|匯款|雪板)\s*(\d{3,5})\b/i);
 
       if (fareMatch) {
         fare = parseInt(fareMatch[1] || fareMatch[0].match(/\d{3,5}/)[0], 10) || 0;
@@ -4850,7 +4862,7 @@
       if (!hasMeaningfulData) return null;
 
       const seatInfo = parseSeatInfo(text);
-      const childSeat = seatInfo.forward + seatInfo.reverse;
+      const childSeat = seatInfo.forward + seatInfo.reverse + (seatInfo.general || 0);
       const childSeatRearFacing = seatInfo.reverse > 0;
       const boosterSeat = seatInfo.booster;
 
