@@ -2477,7 +2477,16 @@
     function splitMultiLocations(locStr) {
       const raw = String(locStr || '').trim();
       if (!raw) return ['未指定地點'];
-      return raw.split(/\s*[＋+]\s*|\n+/).map(s => s.trim()).filter(Boolean);
+      let cleaned = raw
+        .replace(/^[（(][0-9一二三四五六七八九十]+[）)]\s*/gm, '')
+        .replace(/^[0-9一二三四五六七八九十]+\.\s*/gm, '');
+      let parts = cleaned.split(/\s*[＋+]\s*|\n+/).map(s => s.trim()).filter(Boolean);
+      const finalStops = [];
+      for (const p of parts) {
+        const subParts = p.split(/(?<=[號樓室])\s+(?=[台臺]?[北中南東桃竹苗彰雲嘉宜花][\u4e00-\u9fa5]{1,3}[區鄉鎮市])/);
+        finalStops.push(...subParts.map(s => s.trim()).filter(Boolean));
+      }
+      return finalStops.length > 0 ? finalStops : [raw];
     }
 
     function resolvePlaceCoords(addrText) {
@@ -3253,53 +3262,84 @@
       return s;
     }
 
+    function getOrderMissingFields(order) {
+      if (!order) return [];
+      const missing = [];
+      const raw = String(order.rawText || '');
+      const hasTime = /(?:\d{1,2}[:：]\d{2}|\b[012]\d[0-5]\d\b|中午|下午|早上|凌晨|點|時)/.test(raw);
+      const hasDate = /(?:\d{1,2}[\/\-\.月]\d{1,2}|\b\d{1,2}月\d{1,2}日?|20\d{2})/.test(raw);
+      const hasRoute = (order.pickupLocation && order.pickupLocation !== '指定上車地點') && (order.dropoffLocation && order.dropoffLocation !== '指定目的地');
+      const hasFare = (Number(order.fare) || 0) > 0 || /\d{3,5}/.test(raw);
+      const hasName = order.passengerName && order.passengerName !== '貴賓' && order.passengerName !== '';
+      const hasPhone = order.passengerPhone && order.passengerPhone.length >= 8;
+
+      if (!hasTime || /時間待確認/.test(raw)) missing.push('缺時間');
+      if (!hasDate) missing.push('缺日期');
+      if (!hasRoute) missing.push('缺路線');
+      if (!hasFare) missing.push('缺車資');
+      if (!hasName) missing.push('缺名字');
+      if (!hasPhone) missing.push('缺電話');
+
+      return missing;
+    }
+
     function parseSeatInfo(text) {
       let forward = 0;
       let reverse = 0;
       let booster = 0;
 
       const raw = String(text || '');
-      const cleanTextForBooster = raw
-        .replace(/(?:是否需|項目|選擇|選項|請問)?[^\n]*?(?:兒童座椅或增高墊|安全座椅或增高墊)\s*[:：]/gi, '')
-        .replace(/^[0-9一二三四五六七八九十]+\..*?[:：]/gm, '');
+      const lines = raw.split(/\r?\n/);
 
-      const boosterMatch = cleanTextForBooster.match(/(?:增高墊|增高座|車用增高墊)\s*[:：]?\s*([1-9])?/i)
-        || cleanTextForBooster.match(/([1-9])\s*(?:張|個|組)?\s*(?:增高墊|增高座)/i);
-      if (boosterMatch) {
-        const num = boosterMatch[1] ? parseInt(boosterMatch[1], 10) : 1;
-        booster = /兩|二/.test(cleanTextForBooster) && !boosterMatch[1] ? 2 : num;
-      } else if (/增高墊|增高座/.test(cleanTextForBooster)) {
-        booster = /兩|二/.test(cleanTextForBooster) ? 2 : 1;
-      }
-
-      const seatRegex = /(?:兒童座椅|安全座椅|汽座|安全椅)/;
-      if (seatRegex.test(raw)) {
-        let totalSeats = 1;
-        const numMatch = raw.match(/(?:兒童座椅|安全座椅|汽座|安全椅)\s*[\*times×xX數量的]?\s*([1-9])\b/i)
-          || raw.match(/([1-9])\s*(?:張|個|組)?\s*(?:兒童座椅|安全座椅|汽座|安全椅)/)
-          || raw.match(/(?:兩|二|三|四)\s*(?:張|個|組)?\s*(?:兒童座椅|安全座椅|汽座|安全椅)/);
-        if (numMatch) {
-          const rawNum = numMatch[1] || numMatch[0];
-          if (/兩|二/.test(rawNum)) totalSeats = 2;
-          else if (/三/.test(rawNum)) totalSeats = 3;
-          else if (/四/.test(rawNum)) totalSeats = 4;
-          else totalSeats = parseInt(rawNum, 10) || 1;
-        } else if (/兩張|兩具|兩個|兩座|2張|2具|2個/.test(raw)) {
-          totalSeats = 2;
+      for (const line of lines) {
+        const colonIdx = line.search(/[:：]/);
+        let answerPart = line;
+        if (colonIdx !== -1) {
+          answerPart = line.slice(colonIdx + 1);
         }
 
-        const isMixedForwardReverse = /正\s*\+\s*反|正反|一正一反|正向.*反向|反向.*正向|正副/i.test(raw);
-        const isPureReverse = /反向|後向|倒向|提籃|rear-facing|rf/i.test(raw) && !isMixedForwardReverse;
+        answerPart = answerPart.replace(/^(?:兒童座椅或增高墊|安全座椅或增高墊|兒童座椅|安全座椅|汽座|安全椅|增高墊)/i, '').trim();
 
-        if (isMixedForwardReverse && totalSeats >= 2) {
-          forward = Math.floor(totalSeats / 2);
-          reverse = totalSeats - forward;
-        } else if (isPureReverse) {
-          forward = 0;
-          reverse = totalSeats;
-        } else {
-          forward = totalSeats;
-          reverse = 0;
+        if (/(?:無|否|不需要|0|不用|免)/.test(answerPart) && !/[1-9]/.test(answerPart)) {
+          continue;
+        }
+
+        const isBooster = /(?:增高墊|增高座)/.test(answerPart) || (/(?:增高墊|增高座)/.test(line) && colonIdx === -1 && !/(?:是否需|項目|選擇|選項|請問)/.test(line));
+        const isSeat = /(?:兒童座椅|安全座椅|汽座|安全椅)/.test(answerPart) && !isBooster;
+
+        if (isBooster) {
+          const numMatch = answerPart.match(/([1-9])/);
+          const num = numMatch ? parseInt(numMatch[1], 10) : 1;
+          booster = Math.max(booster, /兩|二/.test(answerPart) && !numMatch ? 2 : num);
+        }
+
+        if (isSeat) {
+          let lineSeats = 1;
+          const numMatch = answerPart.match(/[ \t]*[\*times×xX數量的]?\s*([1-9])\b/i)
+            || answerPart.match(/([1-9])[ \t]*(?:張|個|組)?/)
+            || answerPart.match(/(?:兩|二|三|四)[ \t]*(?:張|個|組)?/);
+          if (numMatch) {
+            const rawNum = numMatch[1] || numMatch[0];
+            if (/兩|二/.test(rawNum)) lineSeats = 2;
+            else if (/三/.test(rawNum)) lineSeats = 3;
+            else if (/四/.test(rawNum)) lineSeats = 4;
+            else lineSeats = parseInt(rawNum, 10) || 1;
+          } else if (/兩張|兩具|兩個|兩座|2張|2具|2個/.test(answerPart)) {
+            lineSeats = 2;
+          }
+
+          const isMixedForwardReverse = /正[ \t]*\+[ \t]*反|正反|一正一反|正向.*反向|反向.*正向|正副/i.test(line) || /正[ \t]*\+[ \t]*反|正反|一正一反/i.test(raw);
+          const isPureReverse = /反向|後向|倒向|提籃|rear-facing|rf/i.test(line) && !isMixedForwardReverse;
+
+          if (isMixedForwardReverse && lineSeats >= 2) {
+            const f = Math.floor(lineSeats / 2);
+            forward = Math.max(forward, f);
+            reverse = Math.max(reverse, lineSeats - f);
+          } else if (isPureReverse) {
+            reverse = Math.max(reverse, lineSeats);
+          } else {
+            forward = Math.max(forward, lineSeats);
+          }
         }
       }
 
@@ -3307,30 +3347,7 @@
     }
 
     function getOrderSeatCounts(order) {
-      const raw = order?.rawText || '';
-      const parsed = parseSeatInfo(raw);
-      if (parsed.forward > 0 || parsed.reverse > 0 || parsed.booster > 0) {
-        return parsed;
-      }
-      if (order?.childSeat > 0 || order?.boosterSeat > 0) {
-        let fwd = Number(order.childSeat) || 0;
-        let rev = 0;
-        if (order.childSeatRearFacing) {
-          rev = fwd;
-          fwd = 0;
-        }
-        if (/正\s*\+\s*反|正反|一正一反|正向.*反向|反向.*正向|正副/i.test(raw) && fwd >= 2) {
-          const half = Math.floor(fwd / 2);
-          rev = fwd - half;
-          fwd = half;
-        }
-        return {
-          forward: fwd,
-          reverse: rev,
-          booster: Number(order.boosterSeat) || 0
-        };
-      }
-      return parsed;
+      return parseSeatInfo(order?.rawText || '');
     }
 
     function openRawTextModal(orderId) {
@@ -4498,6 +4515,14 @@
               <button type="button" onclick="openRawTextModal('${order.id}')" class="px-2.5 py-1 rounded-xl bg-white/12 hover:bg-white/20 text-[11px] font-black text-white/95 active:scale-95 transition inline-flex items-center gap-1">
                 <span>📄 原始訂單</span>
               </button>
+              ${(() => {
+                const missingFields = getOrderMissingFields(order);
+                return missingFields.length > 0 ? `
+                  <div class="flex items-center gap-1.5 flex-wrap mt-1.5 justify-end">
+                    ${missingFields.map(m => `<span class="px-2 py-0.5 rounded-md bg-rose-500/25 border border-rose-400/50 text-rose-200 text-[10px] font-black">${m}</span>`).join('')}
+                  </div>
+                ` : '';
+              })()}
             </div>
           </div>
 
@@ -4676,31 +4701,17 @@
       else if (/第\s*[1一]\s*航廈|T1\b|一航/i.test(text)) terminal = '第1航廈';
 
       let fare = 0;
-      const labeledFareMatch = text.match(/(?:單程|車資|金額|費用|報價|實收|總計|算|NT\$|\$)\s*[:：]?\s*(\d{3,5})/i)
-        || text.match(/(\d{3,5})\s*(?:元|接機|送機|現金|匯款|刷卡|簽單)/);
-      if (labeledFareMatch) {
-        fare = parseInt(labeledFareMatch[1], 10) || 0;
-      } else {
-        for (let i = lines.length - 1; i >= 0; i--) {
-          const tailNum = lines[i].match(/^(\d{3,5})(?:\D.*)?$/);
-          if (tailNum) {
-            fare = parseInt(tailNum[1], 10) || 0;
-            break;
-          }
-        }
-      }
-      if (fare === 0) {
-        const numMatches = text.matchAll(/(?:[^\d]|^)(\d{3,5})(?:[^\d]|$)/g);
-        for (const m of numMatches) {
-          const num = parseInt(m[1], 10);
-          const fullMatchIdx = m.index;
-          const subContext = text.slice(Math.max(0, fullMatchIdx - 8), Math.min(text.length, fullMatchIdx + 16));
-          if (/09\d{2}|巷|弄|號|樓|民國|20\d{2}|身分證/.test(subContext)) continue;
-          if (num >= 300 && num <= 50000) {
-            fare = num;
-            break;
-          }
-        }
+      const cleanTextForFare = text
+        .replace(/(?:身分證|身份證|字號|前四碼|後四碼|統號)[^\s]*/gi, '')
+        .replace(/[Hh][0-9]{4}/g, '');
+
+      const fareMatch = cleanTextForFare.match(/(?:車資|金額|費用|報價|實收|總計|算|NT\$|\$|是送機|是接機|送機|接機|現金|轉帳|刷卡|不收|已匯|匯款|雪板)\s*[:：]?\s*(\d{3,5})/i)
+        || cleanTextForFare.match(/(\d{3,5})\s*(?:是送機|是接機|送機|接機|元|現金|匯款|刷卡|簽單|不收|已匯|雪板)/i)
+        || cleanTextForFare.match(/\b(\d{3,5})(?:是送機|是接機|送機|接機|雪板)\b/)
+        || cleanTextForFare.match(/\b(?:送機|接機|不收|已匯|匯款|雪板)\s*(\d{3,5})\b/i);
+
+      if (fareMatch) {
+        fare = parseInt(fareMatch[1] || fareMatch[0].match(/\d{3,5}/)[0], 10) || 0;
       }
 
       let passengerPhone = '';
@@ -4838,41 +4849,10 @@
         (passengerName && passengerName !== '貴賓' && passengerName !== '');
       if (!hasMeaningfulData) return null;
 
-      let childSeat = 0;
-      let childSeatRearFacing = false;
-      let boosterSeat = 0;
-
-      const seatRegex = /(?:兒童座椅|安全座椅|汽座|安全椅)/;
-      if (seatRegex.test(text)) {
-        const numMatch = text.match(/(?:兒童座椅|安全座椅|汽座|安全椅)\s*[\*times×xX數量的]?\s*([1-9])\b/i)
-          || text.match(/([1-9])\s*(?:張|個|組)?\s*(?:兒童座椅|安全座椅|汽座|安全椅)/)
-          || text.match(/(?:兩|二|三|四)\s*(?:張|個|組)?\s*(?:兒童座椅|安全座椅|汽座|安全椅)/);
-        if (numMatch) {
-          const rawNum = numMatch[1] || numMatch[0];
-          if (/兩|二/.test(rawNum)) childSeat = 2;
-          else if (/三/.test(rawNum)) childSeat = 3;
-          else if (/四/.test(rawNum)) childSeat = 4;
-          else childSeat = parseInt(rawNum, 10) || 1;
-        } else {
-          childSeat = 1;
-        }
-        const explicitMul = text.match(/(?:兒童座椅|安全座椅|汽座|安全椅)[^。\n]*?([1-9])\b/) || text.match(/([1-9])\s*(?:張|個|組)?\s*(?:兒童座椅|安全座椅|汽座|安全椅)/);
-        if (explicitMul && parseInt(explicitMul[1], 10) > childSeat) {
-          childSeat = parseInt(explicitMul[1], 10);
-        }
-        if (/兩/.test(text) && childSeat < 2) childSeat = 2;
-
-        if (/反向|後向|倒向|提籃|rear-facing|rf|\+|正\s*\+\s*反/i.test(text)) {
-          childSeatRearFacing = true;
-        }
-      }
-
-      const boosterRegex = /(?:增高墊|增高)/;
-      if (boosterRegex.test(text)) {
-        const numM = text.match(/(?:增高墊|增高)\s*[:：]?\s*([1-9])/);
-        boosterSeat = numM ? parseInt(numM[1], 10) : 1;
-        if (/兩/.test(text) && boosterSeat < 2) boosterSeat = 2;
-      }
+      const seatInfo = parseSeatInfo(text);
+      const childSeat = seatInfo.forward + seatInfo.reverse;
+      const childSeatRearFacing = seatInfo.reverse > 0;
+      const boosterSeat = seatInfo.booster;
 
       return {
         id: `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -5497,11 +5477,37 @@
       closeImportModal();
       setOrderFilter('all');
       playNintendoHookSound('unlock');
-      if (dupCount > 0) {
-        showBanner('⚠️ 已匯入（內含疑似重複單）', `成功匯入 ${toImport.length} 筆，其中 ${dupCount} 筆與現有訂單時間重疊，請留意核對`, true);
-      } else {
-        showBanner('✅ 已確立接送任務！', `成功匯入 ${toImport.length} 筆任務並已同步排程系統背景鬧鐘`, false);
-      }
+
+      let countMissingTime = 0;
+      let countMissingDate = 0;
+      let countMissingRoute = 0;
+      let countMissingFare = 0;
+      let countMissingName = 0;
+      let countMissingPhone = 0;
+
+      toImport.forEach(ord => {
+        const miss = getOrderMissingFields(ord);
+        if (miss.includes('缺時間')) countMissingTime++;
+        if (miss.includes('缺日期')) countMissingDate++;
+        if (miss.includes('缺路線')) countMissingRoute++;
+        if (miss.includes('缺車資')) countMissingFare++;
+        if (miss.includes('缺名字')) countMissingName++;
+        if (miss.includes('缺電話')) countMissingPhone++;
+      });
+
+      const details = [];
+      if (countMissingTime > 0) details.push(`缺時間 ${countMissingTime}`);
+      if (countMissingDate > 0) details.push(`缺日期 ${countMissingDate}`);
+      if (countMissingRoute > 0) details.push(`缺路線 ${countMissingRoute}`);
+      if (countMissingFare > 0) details.push(`缺車資 ${countMissingFare}`);
+      if (countMissingName > 0) details.push(`缺名字 ${countMissingName}`);
+      if (countMissingPhone > 0) details.push(`缺電話 ${countMissingPhone}`);
+
+      const summaryText = details.length > 0
+        ? `已匯入 ${toImport.length} 筆 · ${details.join('、')}`
+        : `已匯入 ${toImport.length} 筆`;
+
+      showBanner('✅ 匯入完成摘要', summaryText, false);
 
       for (const ord of toImport) {
         (async () => {
