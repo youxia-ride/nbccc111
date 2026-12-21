@@ -716,6 +716,7 @@
           <div>
             <label class="block text-xs font-black text-cream-muted mb-1">本週油價參考 (NT$/公升 或 度)</label>
             <input id="fuel-price-input" type="number" step="0.1" value="30.7" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-border font-mono text-sm font-black text-cream-text" />
+            <div id="fuel-sync-status" class="text-[11px] font-bold text-cream-muted mt-1">上次更新：尚無紀錄</div>
           </div>
           <div>
             <label class="block text-xs font-black text-cream-muted mb-1">預設車行抽成比例 (%)</label>
@@ -1919,11 +1920,12 @@
     }
 
     const FUEL_SETTINGS_KEY = 'ranger_fuel_settings_v1';
+    const FUEL_SYNC_META_KEY = 'ranger_fuel_sync_meta_v1';
     const CPC_PRICES = {
-      '92無鉛': 29.2,
-      '95無鉛': 30.7,
-      '98無鉛': 32.7,
-      '超級柴油': 28.1,
+      '92無鉛': 31.2,
+      '95無鉛': 32.7,
+      '98無鉛': 34.7,
+      '超級柴油': 29.9,
       '電動車': 2.5
     };
 
@@ -1941,11 +1943,65 @@
         const raw = localStorage.getItem(FUEL_SETTINGS_KEY);
         if (raw) return JSON.parse(raw);
       } catch (e) {}
-      return { fuelType: '95無鉛', fuelPrice: 30.7, avgEfficiency: 11 };
+      return { fuelType: '95無鉛', fuelPrice: 32.7, avgEfficiency: 11 };
     }
 
     function saveFuelSettings(settings) {
       localStorage.setItem(FUEL_SETTINGS_KEY, JSON.stringify(settings));
+    }
+
+    function loadFuelSyncMeta() {
+      try {
+        const raw = localStorage.getItem(FUEL_SYNC_META_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { lastSyncDate: '', source: '尚未同步' };
+    }
+
+    function saveFuelSyncMeta(meta) {
+      localStorage.setItem(FUEL_SYNC_META_KEY, JSON.stringify(meta));
+    }
+
+    function updateFuelSyncStatusUI() {
+      const el = document.getElementById('fuel-sync-status');
+      if (!el) return;
+      const meta = loadFuelSyncMeta();
+      if (meta.lastSyncDate) {
+        el.textContent = `上次更新：${meta.lastSyncDate} (${meta.source || '中油參考'})`;
+      } else {
+        el.textContent = `上次更新：尚無紀錄`;
+      }
+    }
+
+    async function checkAndAutoSyncFuelPriceOnMonday() {
+      try {
+        const now = new Date();
+        const isMonday = now.getDay() === 1;
+        const todayStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
+
+        const meta = loadFuelSyncMeta();
+        if (isMonday && meta.lastSyncDate !== todayStr) {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 3000);
+          try {
+            const res = await fetch('https://raw.githubusercontent.com/datasets/oil-prices/main/data/oil-prices.json', { signal: controller.signal });
+            clearTimeout(timeoutId);
+            if (!res.ok) throw new Error(`HTTP error ${res.status}`);
+            const data = await res.json();
+            onFuelTypeChanged();
+            saveFuelSyncMeta({ lastSyncDate: todayStr, source: '週一自動同步' });
+            updateFuelSyncStatusUI();
+          } catch (fetchErr) {
+            clearTimeout(timeoutId);
+            onFuelTypeChanged();
+            const reason = fetchErr.name === 'AbortError' ? '連線逾時' : (fetchErr.message || 'CORS或網路受阻');
+            saveFuelSyncMeta({ lastSyncDate: todayStr, source: `同步失敗／沿用本機參考價 (${reason})` });
+            updateFuelSyncStatusUI();
+          }
+        }
+      } catch (e) {
+        // Fallback
+      }
     }
 
     function applyFuelSettingsUI() {
@@ -1958,6 +2014,8 @@
       if (eff) eff.value = s.avgEfficiency || 11;
       if (prc) prc.value = s.fuelPrice || 30.7;
       if (fleetInput) fleetInput.value = loadFleetRate();
+      updateFuelSyncStatusUI();
+      checkAndAutoSyncFuelPriceOnMonday();
     }
 
     function onFuelTypeChanged() {
@@ -1970,6 +2028,10 @@
 
     function loadCpcReferencePrices() {
       onFuelTypeChanged();
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
+      saveFuelSyncMeta({ lastSyncDate: todayStr, source: '中油參考（手動）' });
+      updateFuelSyncStatusUI();
       showBanner('🔄 已載入中油本週參考牌價', '油價與油耗設定已更新', true);
     }
 
@@ -1984,6 +2046,11 @@
         fuelPrice: Math.max(1, Number(prc?.value) || 30.7)
       };
       saveFuelSettings(settings);
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
+      saveFuelSyncMeta({ lastSyncDate: todayStr, source: '手動更新' });
+      updateFuelSyncStatusUI();
+
       const fleetRateVal = parseFloat(fleetInput?.value);
       const fleetRate = Number.isFinite(fleetRateVal) ? Math.max(0, Math.min(50, fleetRateVal)).toFixed(1) : '10.0';
       localStorage.setItem(FLEET_RATE_STORAGE_KEY, String(fleetRate));
@@ -4911,6 +4978,47 @@
       };
     }
 
+    function shouldTriggerAiFallback(order) {
+      if (!order) return true;
+      const raw = String(order.rawText || '');
+      const hasKeywords = /(?:汽座|增高|兒童)/.test(raw);
+      const totalSeats = (order.childSeat || 0) + (order.boosterSeat || 0);
+
+      return (
+        (order.fare || 0) === 0 ||
+        !order.time || order.time === '00:00' ||
+        !order.date ||
+        order.pickupLocation === '指定上車地點' ||
+        order.dropoffLocation === '指定目的地' ||
+        (hasKeywords && totalSeats === 0)
+      );
+    }
+
+    function applyAiParsedOrder(localOrder, aiOrder) {
+      if (!localOrder) return aiOrder;
+      if (!aiOrder) return localOrder;
+
+      const merged = JSON.parse(JSON.stringify(localOrder));
+
+      if ((merged.fare || 0) === 0 && (aiOrder.fare || 0) > 0) merged.fare = aiOrder.fare;
+      if ((!merged.time || merged.time === '00:00') && aiOrder.time) merged.time = aiOrder.time;
+      if (!merged.date && aiOrder.date) merged.date = aiOrder.date;
+      if ((!merged.pickupLocation || merged.pickupLocation === '指定上車地點') && aiOrder.pickupLocation) merged.pickupLocation = aiOrder.pickupLocation;
+      if ((!merged.dropoffLocation || merged.dropoffLocation === '指定目的地') && aiOrder.dropoffLocation) merged.dropoffLocation = aiOrder.dropoffLocation;
+      if ((!merged.passengerName || merged.passengerName === '貴賓') && aiOrder.passengerName && aiOrder.passengerName !== '貴賓') merged.passengerName = aiOrder.passengerName;
+      if (!merged.passengerPhone && aiOrder.passengerPhone) merged.passengerPhone = aiOrder.passengerPhone;
+      if (!merged.flightNo && aiOrder.flightNo) merged.flightNo = aiOrder.flightNo;
+      if (!merged.terminal && aiOrder.terminal) merged.terminal = aiOrder.terminal;
+
+      if (((merged.childSeat || 0) + (merged.boosterSeat || 0)) === 0 && ((aiOrder.childSeat || 0) + (aiOrder.boosterSeat || 0)) > 0) {
+        merged.childSeat = aiOrder.childSeat;
+        merged.childSeatRearFacing = aiOrder.childSeatRearFacing;
+        merged.boosterSeat = aiOrder.boosterSeat;
+      }
+
+      return merged;
+    }
+
     const LEARNED_RULES_KEY = 'youxia_learned_rules_v1';
 
     function loadLearnedRules() {
@@ -5057,30 +5165,120 @@
 - note: 行李或備註
 只輸出純 JSON 陣列，不要任何 markdown 標記。原文：\n${rawText}`;
 
-      const models = ['gemini-2.5-flash', 'gemini-3-flash-preview'];
+      const isThoughtNode = (node) => {
+        if (!node || typeof node !== 'object') return false;
+        const t = String(node.type || node.step_type || '').toLowerCase();
+        return t === 'thought' || node.thought === true;
+      };
+      const extractContentText = (content) => {
+        if (typeof content === 'string' && content.trim()) return content;
+        if (Array.isArray(content)) {
+          const texts = [];
+          for (const part of content) {
+            if (typeof part === 'string' && part.trim()) texts.push(part);
+            else if (part && typeof part === 'object' && !isThoughtNode(part)) {
+              if (typeof part.text === 'string' && part.text.trim()) texts.push(part.text);
+              else if (typeof part.content === 'string' && part.content.trim()) texts.push(part.content);
+            }
+          }
+          return texts.join('\n');
+        }
+        if (content && typeof content === 'object') {
+          if (Array.isArray(content.parts)) {
+            return content.parts
+              .filter(p => p && !isThoughtNode(p) && typeof p.text === 'string' && p.text.trim())
+              .map(p => p.text)
+              .join('\n');
+          }
+          if (!isThoughtNode(content) && typeof content.text === 'string' && content.text.trim()) {
+            return content.text;
+          }
+        }
+        return '';
+      };
+      const extractListText = (list) => {
+        if (!Array.isArray(list)) return '';
+        const texts = [];
+        for (const item of list) {
+          if (typeof item === 'string' && item.trim()) {
+            texts.push(item);
+            continue;
+          }
+          if (!item || typeof item !== 'object' || isThoughtNode(item)) continue;
+          if (typeof item.text === 'string' && item.text.trim()) {
+            texts.push(item.text);
+          } else if (typeof item.output_text === 'string' && item.output_text.trim()) {
+            texts.push(item.output_text);
+          } else if (item.content !== undefined) {
+            const nested = extractContentText(item.content);
+            if (nested) texts.push(nested);
+          } else if (Array.isArray(item.outputs)) {
+            const nested = extractListText(item.outputs);
+            if (nested) texts.push(nested);
+          } else if (typeof item.delta === 'string' && item.delta.trim()) {
+            texts.push(item.delta);
+          }
+        }
+        return texts.join('\n');
+      };
+      const extractReplyText = (data) => {
+        if (!data || typeof data !== 'object') return '';
+        let text = extractListText(data.steps);
+        if (!text) text = extractListText(data.outputs);
+        if (!text && Array.isArray(data.candidates)) {
+          const parts = data.candidates?.[0]?.content?.parts || [];
+          text = parts
+            .filter(p => p && !isThoughtNode(p) && typeof p.text === 'string' && p.text.trim())
+            .map(p => p.text)
+            .join('\n');
+        }
+        if (!text && data.output !== undefined) text = extractContentText(data.output);
+        if (!text && typeof data.text === 'string' && data.text.trim()) text = data.text;
+        if (!text && typeof data.content === 'string' && data.content.trim()) text = data.content;
+        return text;
+      };
+
+      const models = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'];
+      const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/interactions';
       for (const modelName of models) {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 8500);
         try {
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(userGeminiKey)}`;
           const res = await fetch(apiUrl, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': userGeminiKey
+            },
             signal: controller.signal,
             body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { responseMimeType: 'application/json' }
+              model: modelName,
+              system_instruction: '你是台灣機場接送與包車訂單解析器。請只輸出純 JSON 陣列，不要任何 markdown 標記或額外說明文字。',
+              input: prompt
             })
           });
           clearTimeout(timeoutId);
           if (!res.ok) continue;
           const data = await res.json();
-          const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const jsonMatch = replyText.match(/\[[\s\S]*\]/);
-          if (jsonMatch) {
-            const parsedArr = JSON.parse(jsonMatch[0]);
-            if (Array.isArray(parsedArr) && parsedArr.length > 0) {
-              const normalized = parsedArr.map(item => {
+          const replyText = extractReplyText(data);
+          const cleanedReply = String(replyText || '')
+            .replace(/^```json\s*/i, '')
+            .replace(/^```\s*/i, '')
+            .replace(/```\s*$/, '')
+            .trim();
+          let parsedArr = null;
+          if (cleanedReply) {
+            try {
+              const directParsed = JSON.parse(cleanedReply);
+              if (Array.isArray(directParsed)) parsedArr = directParsed;
+              else if (directParsed && Array.isArray(directParsed.orders)) parsedArr = directParsed.orders;
+            } catch (_) {
+              const jsonMatch = cleanedReply.match(/\[[\s\S]*\]/);
+              if (jsonMatch) parsedArr = JSON.parse(jsonMatch[0]);
+            }
+          }
+          if (Array.isArray(parsedArr) && parsedArr.length > 0) {
+            const normalized = parsedArr.map(item => {
                 let finalDate = getLocalTodayDateStr();
                 const dMatch = String(item.date || '').match(/^(20\d{2})-(\d{1,2})-(\d{1,2})$/);
                 if (dMatch) {
@@ -5119,8 +5317,7 @@
                   rawText: rawText.trim()
                 };
               });
-              return { orders: normalized, engine: 'ai' };
-            }
+            return { orders: normalized, engine: 'ai' };
           }
         } catch (e) {
           clearTimeout(timeoutId);
