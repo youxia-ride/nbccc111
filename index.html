@@ -872,6 +872,28 @@
       </div>
     </div>
 
+    <!-- ==================== 彈窗 7：快捷拍照暫時預覽 Modal ==================== -->
+    <div id="camera-preview-modal" onclick="if (event.target === this) closeCameraPreviewModal();" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-[420px] bg-cream-card rounded-3xl p-4 shadow-2xl border border-cream-border space-y-3 max-h-[88vh] flex flex-col">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-base font-black text-cream-text">📷 照片預覽</h3>
+          <button type="button" onclick="closeCameraPreviewModal()" class="w-8 h-8 rounded-full bg-cream-pill font-black text-sm text-cream-text flex items-center justify-center active:scale-95 transition">✕</button>
+        </div>
+        <div class="flex-1 min-h-0 overflow-hidden rounded-2xl bg-black/90 flex items-center justify-center">
+          <img id="camera-preview-img" src="" alt="拍攝照片預覽" class="w-full max-h-[58vh] object-contain" />
+        </div>
+        <div class="text-[11px] font-bold text-cream-muted text-center">可點擊下方按鈕下載，或長按上方圖片儲存至手機</div>
+        <div class="grid grid-cols-2 gap-2">
+          <a id="camera-preview-download" href="#" download="youxia_photo.jpg" class="w-full py-3 rounded-2xl bg-emerald-600 text-white !text-white text-sm font-black shadow-sm text-center inline-flex items-center justify-center active:scale-95 transition">
+            ⬇ 存到手機／下載
+          </a>
+          <button type="button" onclick="closeCameraPreviewModal()" class="w-full py-3 rounded-2xl bg-[#122E50] text-white !text-white text-sm font-black shadow-sm active:scale-95 transition">
+            關閉
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== 彈窗 3：提醒與語音鬧鐘設定 ==================== -->
     <div id="reminder-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="w-full max-w-[380px] bg-cream-card rounded-3xl p-5 shadow-2xl border border-cream-border space-y-4">
@@ -2648,43 +2670,95 @@
     // ==========================================
     // 6. 任天堂質感向量插畫與隱藏彩蛋互動
     // ==========================================
-    function buildTurtlePoliceSvg() {
+    function buildPoliceCatSvg() {
       return `
-        <svg class="w-[84px] h-[74px] shrink-0 overflow-visible anim-turtle-police" viewBox="0 0 110 96" fill="none">
+        <svg class="w-[92px] h-[84px] sm:w-[98px] sm:h-[90px] shrink-0 overflow-visible anim-turtle-police" viewBox="0 0 124 112" fill="none" role="img" aria-label="女警貓咪超速警示">
           <defs>
-            <radialGradient id="tpShell3d" cx="38%" cy="30%" r="68%">
-              <stop offset="0%" stop-color="#4ADE80" />
-              <stop offset="55%" stop-color="#16A34A" />
-              <stop offset="100%" stop-color="#14532D" />
+            <radialGradient id="pcFur3d" cx="38%" cy="32%" r="68%">
+              <stop offset="0%" stop-color="#FFFBEB" />
+              <stop offset="62%" stop-color="#FDE68A" />
+              <stop offset="100%" stop-color="#F59E0B" />
             </radialGradient>
-            <radialGradient id="tpSkin3d" cx="35%" cy="30%" r="65%">
-              <stop offset="0%" stop-color="#FEF08A" />
-              <stop offset="55%" stop-color="#FACC15" />
-              <stop offset="100%" stop-color="#CA8A04" />
-            </radialGradient>
-            <linearGradient id="tpCap3d" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id="pcCap3d" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="#3B82F6" />
-              <stop offset="50%" stop-color="#1E3A8A" />
+              <stop offset="52%" stop-color="#1E3A8A" />
               <stop offset="100%" stop-color="#0F172A" />
             </linearGradient>
+            <linearGradient id="pcVest3d" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#D9F99D" />
+              <stop offset="55%" stop-color="#A3E635" />
+              <stop offset="100%" stop-color="#65A30D" />
+            </linearGradient>
+            <linearGradient id="pcSign3d" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FB7185" />
+              <stop offset="50%" stop-color="#E11D48" />
+              <stop offset="100%" stop-color="#9F1239" />
+            </linearGradient>
           </defs>
-          <circle cx="52" cy="18" r="13" class="anim-siren-light" opacity="0.32" />
-          <path d="M22 59 C22 33, 80 33, 80 59 Z" fill="url(#tpShell3d)" stroke="#0F172A" stroke-width="2.5" />
-          <path d="M21 58 Q51 64 81 58" stroke="#F8FAFC" stroke-width="4.5" stroke-linecap="round" />
-          <rect x="44" y="25" width="16" height="10" rx="5" class="anim-siren-light" stroke="#0F172A" stroke-width="2" />
-          <ellipse cx="32" cy="69" rx="9" ry="7" fill="url(#tpSkin3d)" stroke="#0F172A" stroke-width="2.2" />
-          <ellipse cx="68" cy="69" rx="9" ry="7" fill="url(#tpSkin3d)" stroke="#0F172A" stroke-width="2.2" />
-          <circle cx="84" cy="48" r="17" fill="url(#tpSkin3d)" stroke="#0F172A" stroke-width="2.5" />
-          <path d="M67 37 L101 37 L96 25 L72 25 Z" fill="url(#tpCap3d)" stroke="#0F172A" stroke-width="2.2" />
-          <rect x="65" y="36" width="38" height="4.5" rx="2.2" fill="#0F172A" />
-          <circle cx="84" cy="30.5" r="3.4" fill="#FDE047" />
-          <ellipse cx="89" cy="45" rx="2.8" ry="3.4" fill="#0F172A" />
-          <circle cx="89.8" cy="43.8" r="1.1" fill="#FFFFFF" />
-          <path d="M83 40.5 L94 42.5" stroke="#0F172A" stroke-width="2.6" stroke-linecap="round" />
-          <rect x="94" y="50" width="11" height="6.5" rx="3" fill="#F1F5F9" stroke="#0F172A" stroke-width="2" />
-          <path d="M107 47 L111 44 M107 53 L112 53 M107 58 L111 61" stroke="#FDE047" stroke-width="2.4" stroke-linecap="round" />
+
+          <!-- 警示紅藍微光 -->
+          <circle cx="46" cy="14" r="10" class="anim-siren-light" opacity="0.28" />
+
+          <!-- 女警貓咪身體（深藍警服 + 螢光反光背心） -->
+          <path d="M23 105 C23 81, 31 73, 46 73 C61 73, 69 81, 69 105 Z" fill="#1E293B" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round" />
+          <path d="M26 105 L28 77 L38 75 L46 84 L54 75 L64 77 L66 105 Z" fill="url(#pcVest3d)" stroke="#0F172A" stroke-width="2.2" stroke-linejoin="round" />
+          <!-- 反光背心亮銀反光條 -->
+          <rect x="28" y="88" width="36" height="4.2" rx="1.8" fill="#F8FAFC" opacity="0.95" />
+          <rect x="27" y="96" width="38" height="4.2" rx="1.8" fill="#F8FAFC" opacity="0.95" />
+          <rect x="33.5" y="76.5" width="3.8" height="27" rx="1.5" fill="#F8FAFC" opacity="0.9" />
+          <rect x="54.7" y="76.5" width="3.8" height="27" rx="1.5" fill="#F8FAFC" opacity="0.9" />
+          <!-- 領結與警徽 -->
+          <path d="M42 75 L50 75 L47.5 83 L44.5 83 Z" fill="#1D4ED8" stroke="#0F172A" stroke-width="1.5" />
+          <circle cx="35.5" cy="83.5" r="2.6" fill="#FDE047" stroke="#0F172A" stroke-width="1.2" />
+
+          <!-- 貓耳（警帽兩側露出） -->
+          <path d="M21 44 L18 22 L35 32 Z" fill="url(#pcFur3d)" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round" />
+          <path d="M23 39 L22 27 L31 33 Z" fill="#FDA4AF" />
+          <path d="M71 44 L74 22 L57 32 Z" fill="url(#pcFur3d)" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round" />
+          <path d="M69 39 L70 27 L61 33 Z" fill="#FDA4AF" />
+
+          <!-- 貓臉 -->
+          <ellipse cx="46" cy="52" rx="23.5" ry="20.5" fill="url(#pcFur3d)" stroke="#0F172A" stroke-width="2.5" />
+          <!-- 額頭虎斑小紋 -->
+          <path d="M42 33 L43.5 39 M46 32 L46 39.5 M50 33 L48.5 39" stroke="#D97706" stroke-width="2" stroke-linecap="round" />
+
+          <!-- 警帽 -->
+          <path d="M24 31 L68 31 L63 16 C56 12, 36 12, 29 16 Z" fill="url(#pcCap3d)" stroke="#0F172A" stroke-width="2.3" stroke-linejoin="round" />
+          <rect x="27" y="27.5" width="38" height="3.5" fill="#FDE047" opacity="0.92" />
+          <path d="M21 31.5 Q46 37 71 31.5 Q72 34.5 68 35.5 Q46 40 24 35.5 Q20 34.5 21 31.5 Z" fill="#0F172A" />
+          <polygon points="46,16.5 47.8,20.2 51.8,20.7 48.8,23.4 49.6,27.3 46,25.3 42.4,27.3 43.2,23.4 40.2,20.7 44.2,20.2" fill="#FDE047" stroke="#0F172A" stroke-width="1.2" />
+          <circle cx="46" cy="12" r="3" class="anim-siren-light" stroke="#0F172A" stroke-width="1.4" />
+
+          <!-- 五官（女警睫毛大眼、腮紅、貓鬚） -->
+          <ellipse cx="37" cy="49.5" rx="3.2" ry="3.8" fill="#0F172A" />
+          <circle cx="38" cy="48.2" r="1.2" fill="#FFFFFF" />
+          <path d="M32.5 46.5 L35.2 47.5 M33.5 44.8 L36 46.2" stroke="#0F172A" stroke-width="1.6" stroke-linecap="round" />
+          <ellipse cx="55" cy="49.5" rx="3.2" ry="3.8" fill="#0F172A" />
+          <circle cx="56" cy="48.2" r="1.2" fill="#FFFFFF" />
+          <path d="M59.5 46.5 L56.8 47.5 M58.5 44.8 L56 46.2" stroke="#0F172A" stroke-width="1.6" stroke-linecap="round" />
+          <path d="M32 43.2 L41 44.6 M60 43.2 L51 44.6" stroke="#0F172A" stroke-width="2" stroke-linecap="round" />
+          <ellipse cx="30" cy="56" rx="4" ry="2.4" fill="#FDA4AF" opacity="0.7" />
+          <ellipse cx="62" cy="56" rx="4" ry="2.4" fill="#FDA4AF" opacity="0.7" />
+          <polygon points="46,53.2 43.4,56.2 48.6,56.2" fill="#FB7185" />
+          <path d="M16 50 L25 51.5 M15 55 L24.5 55 M17 60 L25.5 58.5" stroke="#0F172A" stroke-width="1.6" stroke-linecap="round" opacity="0.75" />
+
+          <!-- 銀色警哨與嗶嗶音波 -->
+          <path d="M47 58.5 L59 58.5 C62 58.5, 64 60.5, 64 63 C64 65.8, 61.8 68, 59 68 C56.2 68, 54 66, 54 63.5 L47 62.5 Z" fill="#E2E8F0" stroke="#0F172A" stroke-width="2" stroke-linejoin="round" />
+          <circle cx="59" cy="63.2" r="2.2" fill="#64748B" />
+          <path d="M67 56.5 L71.5 53.5 M68 62 L73 62 M67 67.5 L71.5 70" stroke="#FDE047" stroke-width="2.2" stroke-linecap="round" />
+
+          <!-- 舉牌小手與 SLOW 警示牌 -->
+          <rect x="94" y="69" width="5.5" height="33" rx="2.5" fill="#CBD5E1" stroke="#0F172A" stroke-width="2" />
+          <polygon points="82,25 111,25 121,35 121,59 111,69 82,69 72,59 72,35" fill="url(#pcSign3d)" stroke="#FFFFFF" stroke-width="2.8" stroke-linejoin="round" />
+          <polygon points="84,28.5 109,28.5 117.5,37 117.5,57 109,65.5 84,65.5 75.5,57 75.5,37" fill="none" stroke="#FDE047" stroke-width="1.5" stroke-linejoin="round" opacity="0.85" />
+          <text x="96.5" y="51.5" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="13.5" font-weight="900" letter-spacing="0.6">SLOW</text>
+          <ellipse cx="96.5" cy="86" rx="7.5" ry="6.2" fill="url(#pcFur3d)" stroke="#0F172A" stroke-width="2.2" />
         </svg>
       `;
+    }
+
+    function buildTurtlePoliceSvg() {
+      return buildPoliceCatSvg();
     }
 
     function buildModernAirplaneSvg(stage = 'scheduled') {
@@ -3064,7 +3138,15 @@
       if (modal) modal.classList.add('hidden');
     }
 
-    let lastCapturedOrderPhoto = null;
+    let activeCameraPreviewUrl = null;
+
+    function buildCameraPhotoFilename() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const datePart = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+      const timePart = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+      return `youxia_${datePart}_${timePart}.jpg`;
+    }
 
     function triggerQuickCameraCapture() {
       const input = document.getElementById('quick-camera-input');
@@ -3073,30 +3155,40 @@
       input.click();
     }
 
+    function closeCameraPreviewModal() {
+      const modal = document.getElementById('camera-preview-modal');
+      const img = document.getElementById('camera-preview-img');
+      const dl = document.getElementById('camera-preview-download');
+      if (modal) modal.classList.add('hidden');
+      if (img) img.removeAttribute('src');
+      if (dl) dl.setAttribute('href', '#');
+      if (activeCameraPreviewUrl) {
+        URL.revokeObjectURL(activeCameraPreviewUrl);
+        activeCameraPreviewUrl = null;
+      }
+    }
+
     function handleQuickCameraCapture(event) {
       const file = event?.target?.files?.[0];
       if (!file) return;
-      const activeOrder = (typeof pinnedOrderId !== 'undefined' && pinnedOrderId)
-        ? orders.find(o => o.id === pinnedOrderId)
-        : orders.find(o => !o.completed);
-      lastCapturedOrderPhoto = {
-        orderId: activeOrder ? activeOrder.id : null,
-        file,
-        fileName: file.name || 'camera-photo.jpg',
-        size: file.size || 0,
-        type: file.type || 'image/*',
-        capturedAt: new Date().toISOString()
-      };
-      if (activeOrder) {
-        activeOrder._lastCapturedPhotoMeta = {
-          fileName: lastCapturedOrderPhoto.fileName,
-          size: lastCapturedOrderPhoto.size,
-          capturedAt: lastCapturedOrderPhoto.capturedAt
-        };
-        showBanner('📷 已拍攝照片', `已暫存至「${activeOrder.passengerName || '當前訂單'}」（${lastCapturedOrderPhoto.fileName}）`, false);
-      } else {
-        showBanner('📷 已拍攝照片', `已取得照片檔案（${lastCapturedOrderPhoto.fileName}）`, false);
+      if (activeCameraPreviewUrl) {
+        URL.revokeObjectURL(activeCameraPreviewUrl);
+        activeCameraPreviewUrl = null;
       }
+      const objectUrl = URL.createObjectURL(file);
+      activeCameraPreviewUrl = objectUrl;
+
+      const modal = document.getElementById('camera-preview-modal');
+      const img = document.getElementById('camera-preview-img');
+      const dl = document.getElementById('camera-preview-download');
+      const fileName = buildCameraPhotoFilename();
+
+      if (img) img.src = objectUrl;
+      if (dl) {
+        dl.href = objectUrl;
+        dl.setAttribute('download', fileName);
+      }
+      if (modal) modal.classList.remove('hidden');
     }
 
     function setIdleSupplyHubVisible(isVisible) {
@@ -4436,14 +4528,19 @@
       let vehicleCardHtml = '';
       if (showTurtleEggInCard) {
         vehicleCardHtml = `
-          <div onclick="handleSecretCatCarTap()" class="bg-gradient-to-r from-red-600/95 via-amber-500/95 to-red-600/95 border-2 border-yellow-300 rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-lg cursor-pointer">
-            ${buildTurtlePoliceSvg()}
+          <div onclick="handleSecretCatCarTap()" class="w-full bg-gradient-to-r from-[#24121B] via-[#1B1626] to-[#111E33] border-2 border-rose-500/80 rounded-2xl p-4 flex items-center gap-3.5 shadow-[0_8px_24px_rgba(244,63,94,0.22)] cursor-pointer">
+            ${buildPoliceCatSvg()}
             <div class="flex-1 min-w-0">
-              <div class="inline-block px-2.5 py-0.5 rounded-full bg-black/40 text-yellow-300 font-mono text-xs font-black anim-speed-flash">
-                ⚡ ${effectiveSpeed} km/h 超速警示
+              <div class="flex items-center flex-wrap gap-1.5">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full border border-rose-400/70 bg-rose-600 text-white font-mono text-xs font-black anim-speed-flash">
+                  ⚡ ${effectiveSpeed} km/h 超速警示
+                </span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-amber-200 font-mono text-[11px] font-bold">
+                  限速 110 km/h
+                </span>
               </div>
-              <div class="text-base font-black text-white mt-1">嗶嗶！烏龜警察提醒您</div>
-              <div class="text-xs font-bold text-yellow-100 mt-0.5">已超過 110 km/h，請放慢車速行車平安！</div>
+              <div class="text-base sm:text-lg font-black text-white leading-snug mt-1.5">嗶嗶！女警貓咪提醒您</div>
+              <div class="text-xs font-bold text-rose-100/90 leading-relaxed mt-1">已超過 110 km/h，請放慢車速行車平安！</div>
             </div>
           </div>
         `;
@@ -4606,8 +4703,8 @@
 
       const hasMorePickupStops = !order.passengerBoarded && pickupStops.length > 1 && (currPickupIdx + 1 < pickupStops.length);
       const navBtnLabel = order.passengerBoarded
-        ? (dropoffStops.length > 1 ? '🧭 一鍵串接路線' : '🧭 導航去目的地')
-        : (hasMorePickupStops ? `🧭 導航去第 ${currPickupIdx + 1} 上車點` : (isAirportTask ? (isPickup ? '🧭 導航去機場' : '🧭 導航去接人') : '🧭 導航去上車點'));
+        ? (dropoffStops.length > 1 ? '一鍵串接路線' : '導航去目的地')
+        : (hasMorePickupStops ? `導航去第 ${currPickupIdx + 1} 上車點` : (isAirportTask ? (isPickup ? '導航去機場' : '導航去接人') : '導航去上車點'));
 
       card.innerHTML = `
         <div class="space-y-3">
@@ -4716,17 +4813,20 @@
             </button>
           `}
 
-          <div class="pt-1 border-t border-white/10 flex items-center justify-between gap-1.5">
+          <div class="pt-2.5 border-t border-white/10 grid ${isPickup ? 'grid-cols-3 gap-2' : 'grid-cols-2 gap-3'}">
             ${isPickup ? `
-              <button type="button" onclick="openFlightRadar24('${order.id}')" class="py-2.5 px-2.5 sm:px-3 rounded-xl bg-white/12 text-xs font-black text-white whitespace-nowrap shrink-0 active:scale-95 transition">
-                ✈️ Flightradar24
+              <button type="button" onclick="openFlightRadar24('${order.id}')" class="w-full min-h-[42px] py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] sm:text-xs font-bold text-white/90 inline-flex items-center justify-center gap-1.5 leading-none whitespace-nowrap active:scale-95 transition">
+                <svg class="w-3.5 h-3.5 shrink-0 opacity-85" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 00-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"></path></svg>
+                <span class="truncate">Flightradar24</span>
               </button>
             ` : ''}
-            <button type="button" onclick="openOrderDetailModal('${order.id}')" class="py-2.5 px-2.5 sm:px-3 rounded-xl bg-white/12 text-xs font-black text-white whitespace-nowrap shrink-0 active:scale-95 transition">
-              📋 單據明細
+            <button type="button" onclick="openOrderDetailModal('${order.id}')" class="w-full min-h-[42px] py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] sm:text-xs font-bold text-white/90 inline-flex items-center justify-center gap-1.5 leading-none whitespace-nowrap active:scale-95 transition">
+              <svg class="w-3.5 h-3.5 shrink-0 opacity-85" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 7h6m-6 4h4"></path></svg>
+              <span class="truncate">單據明細</span>
             </button>
-            <button type="button" onclick="openMultiStopOrderedNav('${order.id}')" class="py-2.5 px-2.5 sm:px-3 rounded-xl bg-sky-400 text-[#0B1E36] text-xs font-black shadow-sm whitespace-nowrap shrink-0 active:scale-95 transition">
-              ${navBtnLabel}
+            <button type="button" onclick="openMultiStopOrderedNav('${order.id}')" class="w-full min-h-[42px] py-2.5 px-3 rounded-xl bg-sky-400/20 hover:bg-sky-400/30 border border-sky-400/40 text-[11px] sm:text-xs font-black text-sky-200 inline-flex items-center justify-center gap-1.5 leading-none whitespace-nowrap active:scale-95 transition">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+              <span class="truncate">${navBtnLabel}</span>
             </button>
           </div>
         </div>
