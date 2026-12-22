@@ -387,15 +387,22 @@
           <div id="completed-orders-list" class="space-y-2.5"></div>
         </div>
 
-        <!-- 底部快捷浮動列：LINE / 補給站彈窗 / 螢幕常亮防休眠 -->
+        <!-- 底部快捷浮動列：LINE / 補給站彈窗 / 快捷相機 / 螢幕常亮防休眠 -->
         <div class="px-3 pt-1 pb-2.5 flex items-center justify-center w-full">
-          <div class="inline-flex items-center gap-3 px-3 py-2 rounded-full bg-[#0b1f33]/90 border border-white/10 shadow-sm">
+          <div class="inline-flex items-center gap-2.5 sm:gap-3 px-3 py-2 rounded-full bg-[#0b1f33]/90 border border-white/10 shadow-sm max-w-full">
             <a href="https://line.me/R/" target="_blank" rel="noopener noreferrer" title="LINE" aria-label="LINE" class="w-11 h-11 rounded-full bg-[#06C755] text-white text-xs font-black border border-white/20 shadow-sm inline-flex items-center justify-center shrink-0 active:scale-95 transition">
               LINE
             </a>
             <button id="supply-hub-toggle-btn" type="button" onclick="openSupplyHubModal()" title="補給站" aria-label="補給站" class="w-11 h-11 rounded-full bg-[#122E50] text-amber-300 border border-amber-400/50 text-lg font-black shadow-sm inline-flex items-center justify-center shrink-0 active:scale-95 transition">
               ⚡
             </button>
+            <button id="quick-camera-btn" type="button" onclick="triggerQuickCameraCapture()" title="快捷拍照" aria-label="快捷拍照" class="w-11 h-11 rounded-full bg-[#122E50] text-white !text-white border border-white/25 shadow-sm inline-flex items-center justify-center shrink-0 active:scale-95 transition">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 8.5A2.5 2.5 0 015.5 6h1.379a1.5 1.5 0 001.186-.58l.72-.936A1.5 1.5 0 019.971 3.9h4.058a1.5 1.5 0 011.186.584l.72.936A1.5 1.5 0 0017.121 6H18.5A2.5 2.5 0 0121 8.5v9A2.5 2.5 0 0118.5 20h-13A2.5 2.5 0 013 17.5v-9z"></path>
+                <circle cx="12" cy="13" r="3.5" stroke-linecap="round" stroke-linejoin="round"></circle>
+              </svg>
+            </button>
+            <input id="quick-camera-input" type="file" accept="image/*" capture="environment" class="sr-only" tabindex="-1" aria-hidden="true" onchange="handleQuickCameraCapture(event)" />
             <button id="wake-lock-btn" type="button" onclick="toggleScreenWakeLock()" title="螢幕常亮" aria-label="螢幕常亮" class="w-11 h-11 rounded-full border shadow-sm inline-flex items-center justify-center shrink-0 active:scale-95 transition">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
             </button>
@@ -799,7 +806,7 @@
       </button>
       <button type="button" onclick="openImportModal()" class="flex items-center gap-1 px-3.5 py-2.5 rounded-full bg-[#122E50] text-white text-sm font-black shadow-lg shrink-0 whitespace-nowrap active:scale-95 transition">
         <span class="text-base">＋</span>
-        <span>匯入訂車單</span>
+        <span>匯入訂單</span>
       </button>
       <button id="nav-finance" type="button" data-skip-global-sound="1" onclick="handleFinanceNavTap();" class="relative flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl text-cream-muted font-bold shrink-0 overflow-visible">
         <div id="nav-finance-coin-pop" class="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2"></div>
@@ -3057,6 +3064,41 @@
       if (modal) modal.classList.add('hidden');
     }
 
+    let lastCapturedOrderPhoto = null;
+
+    function triggerQuickCameraCapture() {
+      const input = document.getElementById('quick-camera-input');
+      if (!input) return;
+      input.value = '';
+      input.click();
+    }
+
+    function handleQuickCameraCapture(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const activeOrder = (typeof pinnedOrderId !== 'undefined' && pinnedOrderId)
+        ? orders.find(o => o.id === pinnedOrderId)
+        : orders.find(o => !o.completed);
+      lastCapturedOrderPhoto = {
+        orderId: activeOrder ? activeOrder.id : null,
+        file,
+        fileName: file.name || 'camera-photo.jpg',
+        size: file.size || 0,
+        type: file.type || 'image/*',
+        capturedAt: new Date().toISOString()
+      };
+      if (activeOrder) {
+        activeOrder._lastCapturedPhotoMeta = {
+          fileName: lastCapturedOrderPhoto.fileName,
+          size: lastCapturedOrderPhoto.size,
+          capturedAt: lastCapturedOrderPhoto.capturedAt
+        };
+        showBanner('📷 已拍攝照片', `已暫存至「${activeOrder.passengerName || '當前訂單'}」（${lastCapturedOrderPhoto.fileName}）`, false);
+      } else {
+        showBanner('📷 已拍攝照片', `已取得照片檔案（${lastCapturedOrderPhoto.fileName}）`, false);
+      }
+    }
+
     function setIdleSupplyHubVisible(isVisible) {
       const hubEl = document.getElementById('idle-supply-hub');
       if (hubEl) {
@@ -3569,6 +3611,8 @@
 
     function getTaskCategory(order) {
       if (!order) return 'general';
+      if (order.serviceType === 'charter') return 'charter';
+      if (order.serviceType === 'commute') return 'commute';
       const flightStr = String(order.flightNo || '').trim();
       const hasFlight = flightStr.length >= 2 && /[A-Za-z]+\d+|\d+[A-Za-z]+|[A-Za-z]{2,}\d*/.test(flightStr);
       const text = `${flightStr} ${order.terminal || ''} ${order.pickupLocation || ''} ${order.dropoffLocation || ''} ${order.rawText || ''}`;
@@ -3869,6 +3913,15 @@
       const loc = order.type === 'pickup' ? (order.terminal || firstPickup) : firstPickup;
       const msg = `${order.passengerName || '貴賓'}您好，遊俠接送專車${plate ? '（車號 ' + plate + '）' : ''}已抵達 ${loc} 等候您，上車前請隨時與我聯繫！`;
       copyText(msg, '已複製貴賓抵達報號訊息');
+    }
+
+    function openFlightRadar24(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      const cleanFlight = String(order?.flightNo || '').replace(/[\s-]+/g, '').toUpperCase();
+      const url = cleanFlight
+        ? `https://www.flightradar24.com/data/flights/${encodeURIComponent(cleanFlight.toLowerCase())}`
+        : 'https://www.flightradar24.com/';
+      window.open(url, '_blank', 'noopener,noreferrer');
     }
 
     function openExternalMapNav(addr) {
@@ -4282,8 +4335,10 @@
 
       const taskTagLabel = isAirportTask
         ? (isPickup ? `✈ ${escapeHtml(order.flightNo || '接機任務')}` : `🚘 預約送機${order.flightNo ? ' • ' + escapeHtml(order.flightNo) : ''}`)
-        : (taskCat === 'station' ? `🚄 車站接送` : `🚘 一般接送`);
-      const tagBgColor = isAirportTask ? (isPickup ? 'bg-amber-400 text-[#122E50]' : 'bg-sky-400 text-[#122E50]') : (taskCat === 'station' ? 'bg-cyan-400 text-[#0B192C]' : 'bg-sky-500 text-white');
+        : (taskCat === 'charter' ? '🚐 預約包車' : (taskCat === 'commute' ? '🏢 上下班接送' : (taskCat === 'station' ? '🚄 車站接送' : '🚘 一般接送')));
+      const tagBgColor = isAirportTask
+        ? (isPickup ? 'bg-amber-400 text-[#122E50]' : 'bg-sky-400 text-[#122E50]')
+        : (taskCat === 'charter' ? 'bg-violet-400 text-[#0B192C]' : (taskCat === 'commute' ? 'bg-emerald-400 text-[#0B192C]' : (taskCat === 'station' ? 'bg-cyan-400 text-[#0B192C]' : 'bg-sky-500 text-white')));
 
       const numBadges = ['①', '②', '③', '④'];
       const hasMultiStops = pickupStops.length > 1 || dropoffStops.length > 1;
@@ -4513,8 +4568,11 @@
         <div class="yellow-card-ink bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] rounded-2xl p-4 shadow-xl space-y-3">
           <div class="flex items-center gap-3 bg-black/10 border border-black/15 rounded-2xl p-3">
             <img id="vehicle-xiaoyouxia-img" src="assets/xiaoyouxia-coin.gif" alt="小遊俠" class="w-24 h-24 object-cover rounded-2xl shrink-0 shadow-sm" onerror="this.onerror=null; this.style.display='block'; this.src='assets/xiaoyouxia-coin.gif';" />
-            <div class="flex-1 min-w-0">
-              <div class="text-xs font-black text-[#122E50]">即將抵達目的地！準備收工領金幣喵～</div>
+            <div class="flex-1 min-w-0 flex flex-col justify-center">
+              <div class="text-base sm:text-lg font-black text-[#122E50] leading-snug tracking-tight">
+                <div>太棒啦！要到站囉</div>
+                <div class="mt-0.5">開心收錢領金幣喵！🎉</div>
+              </div>
             </div>
           </div>
           <div class="flex items-center justify-between">
@@ -4524,9 +4582,9 @@
             </div>
           </div>
           <div class="grid grid-cols-3 gap-2">
-            <button type="button" onclick="quickSettleOrder('${order.id}', '現金')" class="py-2 rounded-xl bg-[#122E50] text-white text-xs font-black shadow-sm whitespace-nowrap shrink-0 active:scale-95 transition">現金</button>
-            <button type="button" onclick="quickSettleOrder('${order.id}', '刷卡')" class="py-2 rounded-xl bg-[#122E50] text-white text-xs font-black shadow-sm whitespace-nowrap shrink-0 active:scale-95 transition">刷卡</button>
-            <button type="button" onclick="quickSettleOrder('${order.id}', '第三方支付')" class="py-2 rounded-xl bg-[#122E50] text-white text-xs font-black shadow-sm whitespace-nowrap shrink-0 active:scale-95 transition">第三方支付</button>
+            <button type="button" onclick="quickSettleOrder('${order.id}', '現金')" class="btn-dark-pill py-2 rounded-xl bg-[#122E50] text-white !text-white text-xs font-black shadow-sm whitespace-nowrap shrink-0 active:scale-95 transition">現金</button>
+            <button type="button" onclick="quickSettleOrder('${order.id}', '刷卡')" class="btn-dark-pill py-2 rounded-xl bg-[#122E50] text-white !text-white text-xs font-black shadow-sm whitespace-nowrap shrink-0 active:scale-95 transition">刷卡</button>
+            <button type="button" onclick="quickSettleOrder('${order.id}', '第三方支付')" class="btn-dark-pill py-2 rounded-xl bg-[#122E50] text-white !text-white text-xs font-black shadow-sm whitespace-nowrap shrink-0 active:scale-95 transition">第三方支付</button>
           </div>
         </div>
       ` : '';
@@ -4659,13 +4717,15 @@
           `}
 
           <div class="pt-1 border-t border-white/10 flex items-center justify-between gap-1.5">
-            <button type="button" onclick="openOrderDetailModal('${order.id}')" class="py-2.5 px-3 rounded-xl bg-white/12 text-xs font-black text-white whitespace-nowrap shrink-0 active:scale-95 transition">
+            ${isPickup ? `
+              <button type="button" onclick="openFlightRadar24('${order.id}')" class="py-2.5 px-2.5 sm:px-3 rounded-xl bg-white/12 text-xs font-black text-white whitespace-nowrap shrink-0 active:scale-95 transition">
+                ✈️ Flightradar24
+              </button>
+            ` : ''}
+            <button type="button" onclick="openOrderDetailModal('${order.id}')" class="py-2.5 px-2.5 sm:px-3 rounded-xl bg-white/12 text-xs font-black text-white whitespace-nowrap shrink-0 active:scale-95 transition">
               📋 單據明細
             </button>
-            <button type="button" onclick="copyArrivalGreeting('${order.id}')" class="py-2.5 px-3 rounded-xl bg-white/12 text-xs font-black text-white whitespace-nowrap shrink-0 active:scale-95 transition">
-              💬 報號訊息
-            </button>
-            <button type="button" onclick="openMultiStopOrderedNav('${order.id}')" class="py-2.5 px-3 rounded-xl bg-sky-400 text-[#0B1E36] text-xs font-black shadow-sm whitespace-nowrap shrink-0 active:scale-95 transition">
+            <button type="button" onclick="openMultiStopOrderedNav('${order.id}')" class="py-2.5 px-2.5 sm:px-3 rounded-xl bg-sky-400 text-[#0B1E36] text-xs font-black shadow-sm whitespace-nowrap shrink-0 active:scale-95 transition">
               ${navBtnLabel}
             </button>
           </div>
@@ -5029,10 +5089,14 @@
       return {};
     }
 
-    function saveLearnedRule(keyword, mappedAddress, type) {
+    function saveLearnedRule(keyword, mappedAddress, type, extraMeta = null) {
       if (!keyword) return;
       const rules = loadLearnedRules();
-      rules[keyword.trim()] = { address: mappedAddress.trim(), type };
+      const entry = { address: String(mappedAddress || '').trim(), type };
+      if (extraMeta && typeof extraMeta === 'object') {
+        Object.assign(entry, extraMeta);
+      }
+      rules[String(keyword).trim()] = entry;
       localStorage.setItem(LEARNED_RULES_KEY, JSON.stringify(rules));
       applyLearnedRulesUI();
     }
@@ -5040,14 +5104,22 @@
     function applyLearnedRulesToOrder(order) {
       const rules = loadLearnedRules();
       for (const [kw, rule] of Object.entries(rules)) {
-        if (order.pickupLocation && order.pickupLocation.includes(kw)) {
+        if (!rule || rule.isFieldCorrection || !rule.address) continue;
+        const matchedPickup = Boolean(order.pickupLocation && order.pickupLocation.includes(kw));
+        const matchedDropoff = Boolean(order.dropoffLocation && order.dropoffLocation.includes(kw));
+        if (matchedPickup) {
           order.pickupLocation = order.pickupLocation.replace(kw, rule.address);
         }
-        if (order.dropoffLocation && order.dropoffLocation.includes(kw)) {
+        if (matchedDropoff) {
           order.dropoffLocation = order.dropoffLocation.replace(kw, rule.address);
         }
-        if (rule.type && (order.pickupLocation.includes(kw) || order.dropoffLocation.includes(kw))) {
-          order.type = rule.type;
+        if (rule.type && (matchedPickup || matchedDropoff)) {
+          if (['pickup', 'dropoff', 'charter', 'commute'].includes(rule.type)) {
+            order.serviceType = rule.type;
+            order.type = rule.type === 'pickup' ? 'pickup' : 'dropoff';
+          } else {
+            order.type = rule.type;
+          }
         }
       }
       return order;
@@ -5837,7 +5909,197 @@
       showBanner('🗑 已刪除此訂車單', '該筆紀錄已移除', false);
     }
 
-    function openOrderDetailModal(orderId) {
+    function resolveOrderServiceType(order) {
+      if (!order) return 'dropoff';
+      if (['pickup', 'dropoff', 'charter', 'commute'].includes(order.serviceType)) {
+        return order.serviceType;
+      }
+      const combined = `${order.rawText || ''} ${order.note || ''}`;
+      if (/(?:包車|一日遊|半日遊|一日行)/.test(combined)) return 'charter';
+      if (/(?:上班接送|上下班|通勤)/.test(combined)) return 'commute';
+      return order.type === 'pickup' ? 'pickup' : 'dropoff';
+    }
+
+    function getServiceTypeDisplayLabel(serviceType) {
+      const map = {
+        pickup: '🛬 預約接機',
+        dropoff: '🛫 預約送機',
+        charter: '🚐 預約包車',
+        commute: '🏢 上下班接送'
+      };
+      return map[serviceType] || '🛫 預約送機';
+    }
+
+    function recordOrderEditsToLearnedRules(beforeOrder, afterOrder) {
+      const placeholders = new Set(['', '未指定地點', '未指定上車點', '指定上車地點', '指定目的地']);
+      let recordedCount = 0;
+      const afterType = resolveOrderServiceType(afterOrder);
+      const beforeType = resolveOrderServiceType(beforeOrder);
+      const nowIso = new Date().toISOString();
+
+      const beforePickups = splitMultiLocations(beforeOrder.pickupLocation);
+      const afterPickups = splitMultiLocations(afterOrder.pickupLocation);
+      if (beforePickups.length === afterPickups.length) {
+        beforePickups.forEach((oldStop, idx) => {
+          const newStop = afterPickups[idx];
+          if (oldStop !== newStop && !placeholders.has(oldStop) && !placeholders.has(newStop)) {
+            saveLearnedRule(oldStop, newStop, afterType, { field: 'pickupStops', updatedAt: nowIso });
+            recordedCount++;
+          }
+        });
+      } else if (beforeOrder.pickupLocation !== afterOrder.pickupLocation && !placeholders.has(String(beforeOrder.pickupLocation || '').trim()) && !placeholders.has(String(afterOrder.pickupLocation || '').trim())) {
+        saveLearnedRule(beforeOrder.pickupLocation, afterOrder.pickupLocation, afterType, { field: 'pickupStops', updatedAt: nowIso });
+        recordedCount++;
+      }
+
+      const beforeDropoffs = splitMultiLocations(beforeOrder.dropoffLocation);
+      const afterDropoffs = splitMultiLocations(afterOrder.dropoffLocation);
+      if (beforeDropoffs.length === afterDropoffs.length) {
+        beforeDropoffs.forEach((oldStop, idx) => {
+          const newStop = afterDropoffs[idx];
+          if (oldStop !== newStop && !placeholders.has(oldStop) && !placeholders.has(newStop)) {
+            saveLearnedRule(oldStop, newStop, afterType, { field: 'dropoffStops', updatedAt: nowIso });
+            recordedCount++;
+          }
+        });
+      } else if (beforeOrder.dropoffLocation !== afterOrder.dropoffLocation && !placeholders.has(String(beforeOrder.dropoffLocation || '').trim()) && !placeholders.has(String(afterOrder.dropoffLocation || '').trim())) {
+        saveLearnedRule(beforeOrder.dropoffLocation, afterOrder.dropoffLocation, afterType, { field: 'dropoffStops', updatedAt: nowIso });
+        recordedCount++;
+      }
+
+      if (beforeType !== afterType) {
+        const anchorStop = afterPickups.find(s => !placeholders.has(s)) || afterDropoffs.find(s => !placeholders.has(s));
+        if (anchorStop && recordedCount === 0) {
+          saveLearnedRule(anchorStop, anchorStop, afterType, { field: 'serviceType', from: beforeType, to: afterType, updatedAt: nowIso });
+          recordedCount++;
+        } else {
+          saveLearnedRule(`[服務類型] ${beforeType}`, afterType, afterType, { isFieldCorrection: true, field: 'serviceType', from: beforeType, to: afterType, updatedAt: nowIso });
+          recordedCount++;
+        }
+      }
+
+      const trackedFields = [
+        { key: 'date', label: '日期' },
+        { key: 'time', label: '上車時間' },
+        { key: 'passengerName', label: '乘客姓名' },
+        { key: 'passengerPhone', label: '乘客電話' },
+        { key: 'flightNo', label: '航班編號' },
+        { key: 'terminal', label: '航廈' },
+        { key: 'fare', label: '應收金額' },
+        { key: 'paymentMethod', label: '付款方式' },
+        { key: 'note', label: '備註' },
+        { key: 'paymentNote', label: '付款備註' }
+      ];
+      for (const f of trackedFields) {
+        const prevVal = String(beforeOrder[f.key] ?? '').trim();
+        const nextVal = String(afterOrder[f.key] ?? '').trim();
+        if (prevVal !== nextVal) {
+          saveLearnedRule(`[${f.label}] ${prevVal || '(空)'}`, nextVal || '(空)', afterType, {
+            isFieldCorrection: true,
+            field: f.key,
+            from: prevVal,
+            to: nextVal,
+            updatedAt: nowIso
+          });
+          recordedCount++;
+        }
+      }
+
+      return recordedCount;
+    }
+
+    function saveOrderEdits(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      const beforeSnapshot = {
+        type: order.type,
+        serviceType: resolveOrderServiceType(order),
+        date: order.date,
+        time: order.time,
+        pickupLocation: order.pickupLocation,
+        dropoffLocation: order.dropoffLocation,
+        passengerName: order.passengerName,
+        passengerPhone: order.passengerPhone,
+        flightNo: order.flightNo,
+        terminal: order.terminal,
+        fare: order.fare,
+        paymentMethod: order.paymentMethod,
+        note: order.note,
+        paymentNote: order.paymentNote
+      };
+
+      const serviceTypeVal = (document.getElementById('edit-order-service-type')?.value || 'dropoff').trim();
+      const validServiceType = ['pickup', 'dropoff', 'charter', 'commute'].includes(serviceTypeVal) ? serviceTypeVal : 'dropoff';
+      const dateVal = (document.getElementById('edit-order-date')?.value || '').trim();
+      const timeVal = (document.getElementById('edit-order-time')?.value || '').trim();
+      const pickupRaw = (document.getElementById('edit-order-pickup')?.value || '').trim();
+      const dropoffRaw = (document.getElementById('edit-order-dropoff')?.value || '').trim();
+      const nameVal = (document.getElementById('edit-order-name')?.value || '').trim();
+      const phoneVal = (document.getElementById('edit-order-phone')?.value || '').trim();
+      const flightVal = (document.getElementById('edit-order-flight')?.value || '').replace(/[\s-]+/g, '').toUpperCase();
+      const terminalVal = (document.getElementById('edit-order-terminal')?.value || '').trim();
+      const fareRaw = document.getElementById('edit-order-fare')?.value;
+      const paymentMethodVal = (document.getElementById('edit-order-payment-method')?.value || '').trim();
+      const noteVal = (document.getElementById('edit-order-note')?.value || '').trim();
+      const paymentNoteVal = (document.getElementById('edit-order-payment-note')?.value || '').trim();
+      const shouldSaveLearning = Boolean(document.getElementById('edit-order-save-learning')?.checked);
+
+      const nextPickupStops = pickupRaw
+        ? pickupRaw.split(/\r?\n|\s*[＋+]\s*/).map(s => s.trim()).filter(Boolean)
+        : ['指定上車地點'];
+      const nextDropoffStops = dropoffRaw
+        ? dropoffRaw.split(/\r?\n|\s*[＋+]\s*/).map(s => s.trim()).filter(Boolean)
+        : ['指定目的地'];
+
+      order.serviceType = validServiceType;
+      order.type = validServiceType === 'pickup' ? 'pickup' : 'dropoff';
+      if (dateVal) order.date = dateVal;
+      if (timeVal) order.time = formatTime24H(timeVal);
+      order.pickupStops = nextPickupStops;
+      order.pickupLocation = nextPickupStops.join(' ＋ ');
+      order.dropoffStops = nextDropoffStops;
+      order.dropoffLocation = nextDropoffStops.join(' ＋ ');
+      if (Number(order.currentPickupStopIdx || 0) >= nextPickupStops.length) {
+        order.currentPickupStopIdx = Math.max(0, nextPickupStops.length - 1);
+      }
+      if (Number(order.currentDropoffStopIdx || 0) >= nextDropoffStops.length) {
+        order.currentDropoffStopIdx = Math.max(0, nextDropoffStops.length - 1);
+      }
+      order.passengerName = nameVal || '貴賓';
+      order.passengerPhone = phoneVal;
+      order.flightNo = flightVal;
+      order.terminal = terminalVal;
+      order.fare = Math.max(0, Math.round(Number(fareRaw) || 0));
+      order.paymentMethod = paymentMethodVal;
+      order.note = noteVal;
+      order.paymentNote = paymentNoteVal;
+
+      const totalAmt = (Number(order.fare) || 0) + (Number(order.adjustAmount) || 0);
+      const rate = (order.fleetRate !== undefined && order.fleetRate !== null && !isNaN(order.fleetRate)) ? Number(order.fleetRate) : loadFleetRate();
+      order.fleetRate = rate;
+      order.fleetFee = Math.round(totalAmt * rate / 100);
+
+      saveOrders();
+
+      let learnedCount = 0;
+      if (shouldSaveLearning) {
+        learnedCount = recordOrderEditsToLearnedRules(beforeSnapshot, order);
+      }
+
+      renderFlightTracker();
+      if (currentFilter === 'completed') renderCompletedOrdersList();
+      if (currentTab === 'schedule') renderScheduleTab();
+      if (currentTab === 'finance') renderFinanceTab();
+      openOrderDetailModal(orderId, false);
+
+      const bannerDesc = shouldSaveLearning
+        ? (learnedCount > 0 ? `任務卡已同步更新，並寫入 ${learnedCount} 筆學習記憶庫紀錄` : '任務卡已同步更新（本次無新增差異紀錄）')
+        : '任務卡已同步更新（未寫入學習記憶庫）';
+      showBanner('✅ 訂單變更已儲存', bannerDesc, true);
+    }
+
+    function openOrderDetailModal(orderId, isEditMode = false) {
       const order = orders.find(o => o.id === orderId);
       const modal = document.getElementById('order-detail-modal');
       const body = document.getElementById('order-detail-body');
@@ -5851,6 +6113,132 @@
       order.fleetFee = Math.round(totalAmt * Number(order.fleetRate) / 100);
       const pickupStops = splitMultiLocations(order.pickupLocation);
       const dropoffStops = splitMultiLocations(order.dropoffLocation);
+      const currServiceType = resolveOrderServiceType(order);
+
+      if (isEditMode) {
+        const paymentOptions = ['', '現金', '刷卡', '匯款', '第三方支付', '簽單'];
+        if (order.paymentMethod && !paymentOptions.includes(order.paymentMethod)) {
+          paymentOptions.push(order.paymentMethod);
+        }
+        const paymentOptionsHtml = paymentOptions.map(m => {
+          const selected = (order.paymentMethod || '') === m ? 'selected' : '';
+          return `<option value="${escapeHtml(m)}" ${selected}>${m ? escapeHtml(m) : '未指定'}</option>`;
+        }).join('');
+
+        body.innerHTML = `
+          <div class="space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-lg font-black text-cream-text">✏️ 編輯訂單資料</div>
+                <div class="text-xs font-bold text-cream-muted mt-0.5">修改後點擊「儲存變更」即同步更新任務卡</div>
+              </div>
+              <button type="button" onclick="openOrderDetailModal('${order.id}', false)" class="px-3 py-1.5 rounded-xl bg-cream-pill text-xs font-black text-cream-text active:scale-95 transition">
+                返回檢視
+              </button>
+            </div>
+
+            <div class="bg-white border border-cream-border rounded-2xl p-4 space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-cream-muted mb-1">服務類型 (serviceType)</label>
+                <select id="edit-order-service-type" class="w-full px-3 py-2.5 rounded-xl bg-cream-bg border border-cream-border text-sm font-black text-cream-text">
+                  <option value="pickup" ${currServiceType === 'pickup' ? 'selected' : ''}>🛬 接機 (pickup)</option>
+                  <option value="dropoff" ${currServiceType === 'dropoff' ? 'selected' : ''}>🛫 送機 (dropoff)</option>
+                  <option value="charter" ${currServiceType === 'charter' ? 'selected' : ''}>🚐 包車 (charter)</option>
+                  <option value="commute" ${currServiceType === 'commute' ? 'selected' : ''}>🏢 上下班接送 (commute)</option>
+                </select>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-bold text-cream-muted mb-1">日期</label>
+                  <input id="edit-order-date" type="date" value="${escapeHtml(order.date || '')}" class="w-full px-3 py-2 rounded-xl bg-cream-bg border border-cream-border font-mono text-sm font-black text-cream-text" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-cream-muted mb-1">上車時間</label>
+                  <input id="edit-order-time" type="time" value="${escapeHtml(formatTime24H(order.time || '08:00'))}" class="w-full px-3 py-2 rounded-xl bg-cream-bg border border-cream-border font-mono text-sm font-black text-cream-text" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-cream-muted mb-1">上車地點（多點請換行或以 ＋ 分隔）</label>
+                <textarea id="edit-order-pickup" rows="2" class="w-full px-3 py-2 rounded-xl bg-cream-bg border border-cream-border text-sm font-bold text-cream-text leading-snug" placeholder="輸入上車地點">${escapeHtml(pickupStops.join('\n'))}</textarea>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-cream-muted mb-1">目的地（多點請換行或以 ＋ 分隔）</label>
+                <textarea id="edit-order-dropoff" rows="2" class="w-full px-3 py-2 rounded-xl bg-cream-bg border border-cream-border text-sm font-bold text-cream-text leading-snug" placeholder="輸入目的地">${escapeHtml(dropoffStops.join('\n'))}</textarea>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-bold text-cream-muted mb-1">乘客姓名</label>
+                  <input id="edit-order-name" type="text" value="${escapeHtml(order.passengerName || '')}" placeholder="如：王先生" class="w-full px-3 py-2 rounded-xl bg-cream-bg border border-cream-border text-sm font-black text-cream-text" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-cream-muted mb-1">聯絡電話</label>
+                  <input id="edit-order-phone" type="text" value="${escapeHtml(order.passengerPhone || '')}" placeholder="09xx-xxx-xxx" class="w-full px-3 py-2 rounded-xl bg-cream-bg border border-cream-border font-mono text-sm font-black text-cream-text" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-bold text-cream-muted mb-1">航班編號</label>
+                  <input id="edit-order-flight" type="text" value="${escapeHtml(order.flightNo || '')}" placeholder="如：CI0117、BR712" class="w-full px-3 py-2 rounded-xl bg-cream-bg border border-cream-border font-mono text-sm font-black text-cream-text" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-cream-muted mb-1">航廈</label>
+                  <input id="edit-order-terminal" type="text" value="${escapeHtml(order.terminal || '')}" placeholder="如：第1航廈、第2航廈" class="w-full px-3 py-2 rounded-xl bg-cream-bg border border-cream-border text-sm font-black text-cream-text" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-bold text-cream-muted mb-1">應收金額 (NT$)</label>
+                  <input id="edit-order-fare" type="number" inputmode="numeric" min="0" value="${Number(order.fare) || 0}" class="w-full px-3 py-2 rounded-xl bg-cream-bg border border-cream-border font-mono text-sm font-black text-cream-text" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-cream-muted mb-1">付款方式</label>
+                  <select id="edit-order-payment-method" class="w-full px-3 py-2 rounded-xl bg-cream-bg border border-cream-border text-sm font-black text-cream-text">
+                    ${paymentOptionsHtml}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-cream-muted mb-1">付款備註 (paymentNote)</label>
+                <input id="edit-order-payment-note" type="text" value="${escapeHtml(order.paymentNote || '')}" placeholder="如：已匯款、不收要簽、現收" class="w-full px-3 py-2 rounded-xl bg-cream-bg border border-cream-border text-sm font-bold text-cream-text" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-cream-muted mb-1">行程備註 (note)</label>
+                <textarea id="edit-order-note" rows="2" class="w-full px-3 py-2 rounded-xl bg-cream-bg border border-cream-border text-sm font-bold text-cream-text leading-snug" placeholder="行李、汽座或其他備註">${escapeHtml(order.note || '')}</textarea>
+              </div>
+            </div>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-white border border-cream-border cursor-pointer select-none">
+              <input id="edit-order-save-learning" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-[#122E50] rounded shrink-0" />
+              <span class="text-xs font-black text-cream-text leading-snug">🧠 同時寫入學習記憶庫<span class="block text-[11px] font-bold text-cream-muted mt-0.5">比對修正前後差異並寫入智慧解析記憶庫（手滑改錯可取消勾選）</span></span>
+            </label>
+          </div>
+        `;
+
+        footer.innerHTML = `
+          <div class="space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="openOrderDetailModal('${order.id}', false)" class="w-full py-3.5 rounded-2xl bg-cream-pill text-cream-text text-base font-black active:scale-95 transition">
+                取消
+              </button>
+              <button type="button" onclick="saveOrderEdits('${order.id}')" class="w-full py-3.5 rounded-2xl bg-emerald-600 text-white text-base font-black shadow-sm active:scale-95 transition">
+                💾 儲存變更
+              </button>
+            </div>
+          </div>
+        `;
+
+        modal.classList.remove('hidden');
+        return;
+      }
+
       const numBadges = ['①', '②', '③', '④'];
       const contactNames = String(order.passengerName || '貴賓').split(/\s*\/\s*/).filter(Boolean);
       const contactPhones = String(order.passengerPhone || '').split(/\s*\/\s*/).filter(Boolean);
@@ -5920,7 +6308,7 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <div class="text-lg font-black text-cream-text">${escapeHtml(order.date)} • ${formatTime24H(order.time)}</div>
-              <div class="text-sm font-bold text-cream-muted mt-1">${order.type === 'pickup' ? '🛬 預約接機' : '🛫 預約送機'} ${order.flightNo ? '• ' + escapeHtml(order.flightNo) : ''}</div>
+              <div class="text-sm font-bold text-cream-muted mt-1">${getServiceTypeDisplayLabel(currServiceType)} ${order.flightNo ? '• ' + escapeHtml(order.flightNo) : ''} ${order.terminal ? '• ' + escapeHtml(order.terminal) : ''}</div>
             </div>
             <button type="button" onclick="swapOrderLocations('${order.id}')" class="px-3.5 py-2 rounded-xl bg-cream-pill text-sm font-black text-cream-text active:scale-95 transition">
               ⇅ 上下車互換
@@ -6005,6 +6393,13 @@
             </div>
           </div>
 
+          ${(order.note || order.paymentNote) ? `
+            <div class="bg-white border border-cream-border rounded-2xl p-4 space-y-1.5">
+              ${order.paymentNote ? `<div class="text-xs font-black text-amber-700">💳 付款備註：${escapeHtml(order.paymentNote)}</div>` : ''}
+              ${order.note ? `<div class="text-xs font-bold text-cream-text whitespace-pre-wrap">📝 行程備註：${escapeHtml(order.note)}</div>` : ''}
+            </div>
+          ` : ''}
+
           <div class="bg-[#0B1E36] text-white/95 rounded-2xl p-4 text-base font-mono font-bold whitespace-pre-wrap leading-relaxed">${escapeHtml(order.rawText || '無原始訂車單備份')}</div>
         </div>
       `;
@@ -6016,9 +6411,14 @@
               ↩ 誤按結案？退回進行中任務
             </button>
           ` : ''}
-          <button type="button" onclick="closeOrderDetailModal()" class="w-full py-3.5 rounded-2xl bg-[#122E50] text-white text-base font-black active:scale-95 transition">
-            關閉
-          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="openOrderDetailModal('${order.id}', true)" class="w-full py-3.5 rounded-2xl bg-amber-400 text-[#0B192C] text-base font-black shadow-sm active:scale-95 transition">
+              ✏️ 編輯訂單
+            </button>
+            <button type="button" onclick="closeOrderDetailModal()" class="w-full py-3.5 rounded-2xl bg-[#122E50] text-white text-base font-black active:scale-95 transition">
+              關閉
+            </button>
+          </div>
           <div class="flex items-center justify-center gap-3 pt-1">
             <button type="button" onclick="importOrderToGoogleCalendar('${order.id}')" class="text-xs font-bold text-sky-700 hover:underline">Google 日曆</button>
             <span class="text-cream-muted">•</span>
