@@ -3860,10 +3860,6 @@
       playNintendoHookSound('unlock');
       saveOrders();
       renderFlightTracker();
-      const msg = isAutoGps
-        ? `GPS 偵測已抵達接人點！已自動為您展開 ${order.passengerName || '貴賓'} 聯絡寶箱卡`
-        : `已解鎖 ${order.passengerName || '貴賓'} 大字體聯絡與報號寶箱卡！`;
-      showBanner('🎁 貴賓聯絡寶箱已解鎖！', msg, true);
     }
 
     function markPassengerBoarded(orderId) {
@@ -4037,16 +4033,6 @@
       } else {
         showBanner('🪙 遊俠金幣入帳！任務已結案', `${method}實收 NT$ ${totalAmt.toLocaleString()} 已計入帳務淨利`, true);
       }
-    }
-
-    function copyArrivalGreeting(orderId) {
-      const order = orders.find(o => o.id === orderId);
-      if (!order) return;
-      const plate = (localStorage.getItem(PLATE_STORAGE_KEY) || '').trim().toUpperCase();
-      const firstPickup = splitMultiLocations(order.pickupLocation)[0] || order.pickupLocation;
-      const loc = order.type === 'pickup' ? (order.terminal || firstPickup) : firstPickup;
-      const msg = `${order.passengerName || '貴賓'}您好，遊俠接送專車${plate ? '（車號 ' + plate + '）' : ''}已抵達 ${loc} 等候您，上車前請隨時與我聯繫！`;
-      copyText(msg, '已複製貴賓抵達報號訊息');
     }
 
     function openFlightRadar24(orderId) {
@@ -4409,8 +4395,6 @@
         isAirportTask && isPickup && (order.driverDeparted || order.flightStage === 'landing' || order.flightStage === 'landed' || order.flightStage === 'eta_reached')
       );
 
-      const showGuestContactVault = order.driverDeparted && order.driverArrivedPickup && !order.passengerBoarded;
-
       const tripMetrics = order.passengerBoarded ? getTripRealtimeMetrics(order) : null;
       const isNearDropoff = Boolean(order.passengerBoarded && tripMetrics && (tripMetrics.progressPct >= 92 || tripMetrics.remKm <= 0.1));
       if (isNearDropoff && !order.dropoff1BillingShown) {
@@ -4418,11 +4402,8 @@
         playNintendoHookSound('coin');
         saveOrders();
       }
-      const showArrivingFareVault = isNearDropoff;
 
-      if (showArrivingFareVault) {
-        wrapper.className = 'rgb-card-arriving-fare transition-all duration-500';
-      } else if (isAirportTask && isPickup && order.flightStage === 'landed') {
+      if (isAirportTask && isPickup && order.flightStage === 'landed') {
         wrapper.className = 'rgb-card-landed transition-all duration-500';
       } else if (isAirportTask && isPickup && (order.flightStage === 'landing' || order.flightStage === 'eta_reached')) {
         wrapper.className = 'rgb-card-landing transition-all duration-500';
@@ -4587,146 +4568,140 @@
           </div>
         `;
       } else if (order.passengerBoarded && tripMetrics) {
-        const activeCarGif = (xiaoyouxiaDrivingReached && xiaoyouxiaDrivingOrderId === order.id) ? 'xiaoyouxia-driving.gif' : 'xiaoyouxia-car.gif';
-        const carIconHtml = loadXiaoyouxiaMode() !== 'off' ? `
-          <img id="vehicle-xiaoyouxia-img" src="assets/${activeCarGif}" alt="小遊俠" class="w-24 h-24 object-cover rounded-2xl shrink-0 shadow-sm" onerror="this.onerror=null; this.style.display='block'; this.src='assets/xiaoyouxia-car.gif';" />
-          <div class="w-24 h-24 rounded-2xl bg-amber-400/20 hidden items-center justify-center text-3xl shrink-0">🐾</div>
-        ` : buildCuteCatDogCarSvg(true);
-
         vehicleCardHtml = `
-          <div onclick="handleSecretCatCarTap()" class="bg-[#0B1E36]/90 border border-emerald-400/35 rounded-2xl p-4 space-y-3 cursor-pointer">
-            <div class="flex items-center justify-between gap-3">
-              ${carIconHtml}
-              <div class="flex-1 min-w-0 space-y-1">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="text-sm font-black text-emerald-300">🐾 貴賓已上車 • 專車護送中</div>
-                  <button type="button" onclick="event.stopPropagation(); revertPassengerBoarded('${order.id}')" class="px-2.5 py-1 rounded-xl bg-white/12 hover:bg-white/20 text-[11px] font-black text-white/90 active:scale-95 transition">
-                    ↩ 返回
-                  </button>
+          <div onclick="handleSecretCatCarTap()" class="w-full bg-[#0B1E36]/90 border border-emerald-400/35 rounded-2xl p-4 space-y-3 cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-xs font-black text-emerald-300">
+                <span aria-hidden="true">●</span>
+                <span>專車護送中</span>
+              </span>
+              <button type="button" onclick="event.stopPropagation(); revertPassengerBoarded('${order.id}')" class="px-3 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/15 text-xs font-black text-white/90 whitespace-nowrap shrink-0 active:scale-95 transition">
+                ↩ 返回
+              </button>
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="flex items-end justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="text-[11px] font-bold text-white/65">本趟應收車資</div>
+                  <div class="text-2xl font-mono font-black text-white tabular-nums tracking-tight leading-none mt-1">NT$ ${totalFare.toLocaleString()}</div>
                 </div>
-                <div class="text-xs font-bold text-white/80 truncate">目的地：${escapeHtml(destAddr)}</div>
-                <div class="w-full h-2 bg-white/15 rounded-full overflow-hidden">
-                  <div class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-full transition-all duration-500" style="width: ${tripMetrics.progressPct}%"></div>
+                <div class="text-right shrink-0">
+                  <div class="text-sm font-black text-amber-300 tabular-nums leading-tight">約 ${tripMetrics.remainingMin} 分鐘</div>
+                  <div class="text-xs font-bold text-white/70 tabular-nums mt-0.5">剩餘 ${tripMetrics.remainingKm} km</div>
                 </div>
               </div>
-            </div>
-            <div class="flex items-center justify-between gap-1.5 pt-1">
-              <button type="button" onclick="event.stopPropagation(); adjustBoardedProgress('${order.id}', -15)" class="px-3 py-2 rounded-xl bg-white/10 text-xs font-black text-white/85">-15% 進度</button>
-              <button type="button" onclick="event.stopPropagation(); adjustBoardedProgress('${order.id}', 15)" class="px-3 py-2 rounded-xl bg-white/10 text-xs font-black text-white/85">+15% 進度</button>
-              <button type="button" onclick="event.stopPropagation(); triggerArrivingFareCard('${order.id}')" class="px-4 py-2 rounded-xl bg-amber-400 text-[#122E50] text-xs font-black shadow-sm active:scale-95 transition">🏁 即將下車收款</button>
+              <div class="w-full h-2 bg-white/15 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-full transition-all duration-500" style="width: ${tripMetrics.progressPct}%"></div>
+              </div>
             </div>
           </div>
         `;
       } else {
-        const activeReadyGif = (xiaoyouxiaDrivingReached && xiaoyouxiaDrivingOrderId === order.id) ? 'xiaoyouxia-driving.gif' : 'xiaoyouxia-ready.gif';
-        const readyOrCoffeeIcon = loadXiaoyouxiaMode() !== 'off' ? (
-          order.driverDeparted ? `
-            <img id="vehicle-xiaoyouxia-img" src="assets/${activeReadyGif}" alt="小遊俠" class="w-24 h-24 object-cover rounded-2xl shrink-0 shadow-sm" onerror="this.onerror=null; this.style.display='block'; this.src='assets/xiaoyouxia-ready.gif';" />
-            <div class="w-24 h-24 rounded-2xl bg-amber-400/20 hidden items-center justify-center text-3xl shrink-0">🚀</div>
-          ` : `
-            <img src="assets/xiaoyouxia-coffee.gif" alt="小遊俠" onclick="event.stopPropagation(); pokeStandbyCat()" class="w-[130px] h-[220px] sm:w-[150px] sm:h-[240px] object-cover rounded-2xl shrink-0 shadow-sm cursor-pointer active:scale-95 transition-transform youxia-standby-cat" onerror="this.onerror=null; this.style.display='block'; this.src='assets/xiaoyouxia-coffee.gif';" />
-            <div class="w-[130px] h-[220px] sm:w-[150px] sm:h-[240px] rounded-2xl bg-amber-400/20 hidden items-center justify-center text-3xl shrink-0">☕</div>
-          `
-        ) : (order.driverDeparted ? buildCuteCatDogCarSvg(false) : buildSteamingCoffeeSvg());
+        const prePhones = String(order.passengerPhone || '').split(/\s*\/\s*/).filter(Boolean);
+        const preDialButtonsHtml = prePhones.length > 1
+          ? `<div class="grid grid-cols-1 gap-2">${prePhones.map((ph, idx) => {
+              const cleanDial = escapeHtml(ph.replace(/[^0-9+]/g, ''));
+              return `
+                <a href="tel:${cleanDial}" onclick="event.stopPropagation();" class="w-full py-2.5 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white flex items-center justify-center gap-2 shadow-sm active:scale-95 transition">
+                  <span class="px-1.5 py-0.5 rounded-md bg-white/15 text-xs font-black shrink-0">${numBadges[idx] || (idx + 1)}</span>
+                  <span class="text-lg sm:text-xl font-bold tracking-wider tabular-nums leading-none">${escapeHtml(ph.trim())}</span>
+                </a>
+              `;
+            }).join('')}</div>`
+          : (prePhones.length === 1 ? `
+              <a href="tel:${escapeHtml(prePhones[0].replace(/[^0-9+]/g, ''))}" onclick="event.stopPropagation();" class="w-full py-2.5 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white flex items-center justify-center gap-2 shadow-sm active:scale-95 transition">
+                <span class="text-sm shrink-0" aria-hidden="true">📞</span>
+                <span class="text-lg sm:text-xl font-bold tracking-wider tabular-nums leading-none">${escapeHtml(prePhones[0].trim())}</span>
+              </a>
+            ` : '');
+
+        const preSeats = getOrderSeatCounts(order);
+        const preAlertTags = [];
+        if (preSeats.forward > 0) preAlertTags.push({ text: `👶 正向汽座 ×${preSeats.forward}`, cls: 'bg-rose-500/20 border-rose-400/50 text-rose-200' });
+        if (preSeats.reverse > 0) preAlertTags.push({ text: `👶 反向汽座 ×${preSeats.reverse}`, cls: 'bg-rose-500/20 border-rose-400/50 text-rose-200' });
+        if ((preSeats.general || 0) > 0) preAlertTags.push({ text: `👶 安全座椅 ×${preSeats.general}`, cls: 'bg-rose-500/20 border-rose-400/50 text-rose-200' });
+        if (preSeats.booster > 0) preAlertTags.push({ text: `🪑 增高墊 ×${preSeats.booster}`, cls: 'bg-rose-500/20 border-rose-400/50 text-rose-200' });
+
+        const flightTerminalText = [String(order.flightNo || '').trim(), String(order.terminal || '').trim()].filter(Boolean).join(' • ');
+        if (flightTerminalText) {
+          preAlertTags.push({ text: `✈ ${flightTerminalText}`, cls: 'bg-sky-500/15 border-sky-400/40 text-sky-200' });
+        }
+
+        const rawForSummary = `${order.note || ''} ${order.rawText || ''}`;
+        const paxMatch = rawForSummary.match(/(\d+\s*大(?:\s*\d+\s*小)?|\d+\s*位(?:大人|成人|乘客)?)/);
+        const lugMatch = rawForSummary.match(/(無行李|\d+\s*(?:件|個|咖)?\s*(?:\d{2}吋)?行李|\d{2}\s*吋(?:行李)?(?:\s*[×xX*]\s*\d+)?)/);
+        const paxLugText = [paxMatch ? paxMatch[1].replace(/\s+/g, '') : '', lugMatch ? lugMatch[1].replace(/\s+/g, '') : ''].filter(Boolean).join(' • ');
+        if (paxLugText) {
+          preAlertTags.push({ text: `🧳 ${paxLugText}`, cls: 'bg-amber-400/15 border-amber-300/40 text-amber-200' });
+        }
+
+        let cleanedNote = String(order.note || '').trim();
+        if (paxMatch && cleanedNote) {
+          cleanedNote = cleanedNote
+            .replace(/(?:^|[\s,，、;；|/｜•]+)(?:乘客人數|人數)\s*[:：]?\s*\d+\s*(?:大(?:\s*\d+\s*小)?|位(?:大人|成人|乘客)?|人)(?=$|[\s,，、;；|/｜•])/g, ' ')
+            .replace(/(?:^|[\s,，、;；|/｜•]+)\d+\s*(?:大(?:\s*\d+\s*小)?|位(?:大人|成人|乘客)?)(?=$|[\s,，、;；|/｜•])/g, ' ')
+            .replace(/^[\s,，、;；|/｜•]+|[\s,，、;；|/｜•]+$/g, '')
+            .replace(/\s{2,}/g, ' ')
+            .trim();
+        }
+        const noteSummaryParts = [];
+        if (String(order.paymentNote || '').trim()) noteSummaryParts.push(`付款：${String(order.paymentNote).trim()}`);
+        if (cleanedNote) noteSummaryParts.push(cleanedNote);
+        const noteSummaryText = noteSummaryParts.join(' ｜ ');
+
+        const preSummaryRowHtml = (preAlertTags.length > 0 || noteSummaryText) ? `
+          <div class="pt-2.5 border-t border-white/10 space-y-2">
+            ${preAlertTags.length > 0 ? `
+              <div class="flex items-center flex-wrap gap-1.5">
+                ${preAlertTags.map(t => `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-black ${t.cls}">${escapeHtml(t.text)}</span>`).join('')}
+              </div>
+            ` : ''}
+            ${noteSummaryText ? `
+              <div class="text-xs font-bold text-white/80 leading-relaxed break-words" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(noteSummaryText)}</div>
+            ` : ''}
+          </div>
+        ` : '';
+
+        const radarToggleBtnHtml = (isPickup && isNearOrAtAirport && !forceShowRadarSection) ? `
+          <button type="button" onclick="event.stopPropagation(); toggleForceShowRadar()" class="px-2.5 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/15 text-[11px] font-black text-amber-200 whitespace-nowrap shrink-0 active:scale-95 transition">
+            ✈️ 航班進度 ▾
+          </button>
+        ` : '';
 
         vehicleCardHtml = `
-          <div onclick="handleSecretCatCarTap()" class="bg-[#0B1E36]/90 border border-white/12 rounded-2xl p-4 space-y-3 cursor-pointer">
-            <div class="flex items-center gap-3">
-              ${order.driverDeparted ? `${readyOrCoffeeIcon}` : `
-                <div class="flex flex-col items-center shrink-0">
-                  ${readyOrCoffeeIcon}
-                  <span class="text-[10px] font-bold text-white/50 mt-1">點貓咪換台詞</span>
+          <div onclick="handleSecretCatCarTap()" class="bg-[#0B1E36]/90 border ${order.driverArrivedPickup ? 'border-emerald-400/50' : (order.driverDeparted ? 'border-amber-400/40' : 'border-white/12')} rounded-2xl p-4 space-y-3 cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              ${order.driverArrivedPickup ? `
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-xs font-black text-emerald-200">📍 已抵達${isPickup ? '機場航廈' : '上車地點'}</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${radarToggleBtnHtml}
+                  <button type="button" onclick="event.stopPropagation(); resetDriverDeparture('${order.id}')" class="px-3 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/15 text-xs font-black text-white/90 whitespace-nowrap shrink-0 active:scale-95 transition">↩ 取消</button>
                 </div>
-              `}
-              <div class="${order.driverDeparted ? 'flex-1 min-w-0' : 'flex-1 min-w-0 flex flex-col items-center justify-center gap-2.5 text-center'}">
-                ${order.driverDeparted ? `
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="text-sm font-black text-amber-300">🚀 專車已出發趕往${isPickup ? escapeHtml(order.terminal || '桃園機場') : (pickupStops.length > 1 ? `上車點 ${numBadges[currPickupIdx]}` : '貴賓上車點')}</div>
-                    <button type="button" onclick="event.stopPropagation(); resetDriverDeparture('${order.id}')" class="px-3 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 text-xs font-black text-white/85 whitespace-nowrap shrink-0 active:scale-95 transition">↩ 取消</button>
-                  </div>
-                  <div class="text-xs font-bold text-white/75 truncate mt-1">${escapeHtml(originAddr)}</div>
-                ` : `
-                  <div class="text-base font-black text-white whitespace-nowrap">☕ 專車待命中</div>
-                  <div id="standby-subtitle" class="text-xs font-bold text-white/75 truncate line-clamp-1 w-full px-2 transition-colors">準備就緒，點擊出發</div>
-                  <button type="button" onclick="event.stopPropagation(); triggerDriverDeparture('${order.id}')" class="w-full max-w-[160px] py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 text-[#0B192C] text-xs font-black shadow-md inline-flex items-center justify-center active:scale-95 transition">🚀 出發</button>
-                `}
-              </div>
+              ` : (order.driverDeparted ? `
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-400/50 text-xs font-black text-amber-200">🚀 前往接人中</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${radarToggleBtnHtml}
+                  <button type="button" onclick="event.stopPropagation(); resetDriverDeparture('${order.id}')" class="px-3 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/15 text-xs font-black text-white/90 whitespace-nowrap shrink-0 active:scale-95 transition">↩ 取消</button>
+                </div>
+              ` : `
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-black text-white/90">⏳ 準備出發</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${radarToggleBtnHtml}
+                  <button type="button" onclick="event.stopPropagation(); triggerDriverDeparture('${order.id}')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 text-[#0B192C] text-xs font-black shadow-md whitespace-nowrap shrink-0 active:scale-95 transition">🚀 出發</button>
+                </div>
+              `)}
             </div>
-            ${order.driverDeparted && !order.driverArrivedPickup ? `
-              <button type="button" onclick="event.stopPropagation(); markDriverArrivedPickup('${order.id}', false)" class="w-full py-2.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-black active:scale-95 transition">
-                📍 我已抵達${isPickup ? '機場航廈' : (pickupStops.length > 1 ? `上車點 ${numBadges[currPickupIdx]}` : '上車地點')}
-              </button>
-            ` : ''}
+
+            <div class="space-y-2">
+              <div class="text-xl font-black text-white leading-tight truncate">${escapeHtml(order.passengerName || '貴賓')}</div>
+              ${preDialButtonsHtml}
+            </div>
+
+            ${preSummaryRowHtml}
           </div>
         `;
       }
-
-      const vaultPhones = String(order.passengerPhone || '').split(/\s*\/\s*/).filter(Boolean);
-      const vaultCallButtonsHtml = vaultPhones.length > 1
-        ? vaultPhones.map((ph, idx) => {
-            const cleanDial = escapeHtml(ph.replace(/[^0-9+]/g, ''));
-            return `
-              <a href="tel:${cleanDial}" class="btn-dark-pill w-full py-3 px-4 rounded-xl bg-[#122E50] text-white !text-white flex items-center justify-center gap-2 shadow-sm active:scale-95 transition">
-                <span class="px-1.5 py-0.5 rounded-md bg-white/15 text-xs font-black shrink-0">${numBadges[idx] || (idx + 1)}</span>
-                <span class="text-xl font-bold tracking-wider tabular-nums leading-none">${escapeHtml(ph.trim())}</span>
-              </a>
-            `;
-          }).join('')
-        : (vaultPhones.length === 1 ? `
-            <a href="tel:${escapeHtml(vaultPhones[0].replace(/[^0-9+]/g, ''))}" class="btn-dark-pill w-full py-3 px-4 rounded-xl bg-[#122E50] text-white !text-white flex items-center justify-center gap-2 shadow-sm active:scale-95 transition">
-              <span class="text-base shrink-0" aria-hidden="true">📞</span>
-              <span class="text-xl font-bold tracking-wider tabular-nums leading-none">${escapeHtml(vaultPhones[0].trim())}</span>
-            </a>
-          ` : `
-            <button type="button" onclick="openOrderDetailModal('${order.id}')" class="btn-dark-pill w-full py-2.5 px-3 rounded-xl bg-[#122E50] text-white !text-white text-xs font-black">📋 查看單號明細</button>
-          `);
-
-      const guestContactVaultHtml = showGuestContactVault ? `
-        <div class="yellow-card-ink bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] rounded-2xl p-3.5 shadow-lg space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="text-[11px] font-black uppercase tracking-wider opacity-80">🎁 已抵達接人點 • 貴賓聯絡寶箱</div>
-              <div class="text-2xl font-black mt-0.5 truncate">${escapeHtml(order.passengerName || '貴賓')} ${plate ? `<span class="badge-dark-pill text-sm font-mono bg-[#122E50] text-amber-300 px-2 py-0.5 rounded-lg ml-1">${escapeHtml(plate)}</span>` : ''}</div>
-            </div>
-            ${isPickup && isNearOrAtAirport && !forceShowRadarSection ? `
-              <button type="button" onclick="toggleForceShowRadar()" class="px-2.5 py-1.5 rounded-xl bg-[#122E50]/15 text-[11px] font-black shrink-0 active:scale-95 transition">
-                ✈️ 航班進度 ▾
-              </button>
-            ` : ''}
-          </div>
-          <div class="grid grid-cols-1 gap-2.5">
-            ${vaultCallButtonsHtml}
-            <button type="button" onclick="copyArrivalGreeting('${order.id}')" class="btn-white-pill w-full py-2.5 px-3 rounded-xl bg-white text-[#0B192C] text-xs font-black shadow-sm active:scale-95 transition">
-              💬 複製已抵達報號
-            </button>
-          </div>
-        </div>
-      ` : '';
-
-      const arrivingFareVaultHtml = showArrivingFareVault ? `
-        <div class="yellow-card-ink bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] rounded-2xl p-4 shadow-xl space-y-3">
-          <div class="flex items-center gap-3 bg-black/10 border border-black/15 rounded-2xl p-3">
-            <img id="vehicle-xiaoyouxia-img" src="assets/xiaoyouxia-coin.gif" alt="小遊俠" class="w-24 h-24 object-cover rounded-2xl shrink-0 shadow-sm" onerror="this.onerror=null; this.style.display='block'; this.src='assets/xiaoyouxia-coin.gif';" />
-            <div class="flex-1 min-w-0 flex flex-col justify-center">
-              <div class="text-base sm:text-lg font-black text-[#122E50] leading-snug tracking-tight">
-                <div>太棒啦！要到站囉</div>
-                <div class="mt-0.5">開心收錢領金幣喵！🎉</div>
-              </div>
-            </div>
-          </div>
-          <div class="flex items-center justify-between">
-            <div>
-              <div class="text-xs font-black">應收金額</div>
-              <div class="text-3xl font-mono font-black mt-0.5">NT$ ${totalFare.toLocaleString()}</div>
-            </div>
-          </div>
-          <div class="grid grid-cols-3 gap-2">
-            <button type="button" onclick="quickSettleOrder('${order.id}', '現金')" class="btn-dark-pill py-2 rounded-xl bg-[#122E50] text-white !text-white text-xs font-black shadow-sm whitespace-nowrap shrink-0 active:scale-95 transition">現金</button>
-            <button type="button" onclick="quickSettleOrder('${order.id}', '刷卡')" class="btn-dark-pill py-2 rounded-xl bg-[#122E50] text-white !text-white text-xs font-black shadow-sm whitespace-nowrap shrink-0 active:scale-95 transition">刷卡</button>
-            <button type="button" onclick="quickSettleOrder('${order.id}', '第三方支付')" class="btn-dark-pill py-2 rounded-xl bg-[#122E50] text-white !text-white text-xs font-black shadow-sm whitespace-nowrap shrink-0 active:scale-95 transition">第三方支付</button>
-          </div>
-        </div>
-      ` : '';
 
       const hasMultiDropoffs = dropoffStops.length > 1;
       const isIntermediateDropoff = hasMultiDropoffs && order.passengerBoarded && (currDropIdx + 1 < dropoffStops.length);
@@ -4767,8 +4742,6 @@
           ` : ''}
 
           ${dropoffRelayBannerHtml}
-          ${arrivingFareVaultHtml}
-          ${guestContactVaultHtml}
 
           <div class="flex items-start justify-between gap-2">
             <div class="space-y-1.5 min-w-0">
@@ -6381,168 +6354,19 @@
         return;
       }
 
-      const numBadges = ['①', '②', '③', '④'];
-      const contactNames = String(order.passengerName || '貴賓').split(/\s*\/\s*/).filter(Boolean);
-      const contactPhones = String(order.passengerPhone || '').split(/\s*\/\s*/).filter(Boolean);
-
-      const pickupBlocksHtml = pickupStops.map((addr, idx) => {
-        const label = pickupStops.length > 1 ? `上車點 ${numBadges[idx] || (idx + 1)}` : '上車點';
-        const safeJs = escapeHtml(addr).replace(/'/g, "\\'");
-        return `
-          <div class="${idx > 0 ? 'pt-2.5 border-t border-dashed border-cream-border' : ''}">
-            <div class="flex items-center justify-between gap-2">
-              <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-black">${label}</span>
-              <button type="button" onclick="copyText('${safeJs}', '已複製${label}地址')" class="text-xs font-black text-sky-700">📋 複製地址</button>
-            </div>
-            <div class="text-sm font-black text-cream-text mt-1">${escapeHtml(addr)}</div>
-            <button type="button" onclick="openExternalMapNav('${safeJs}')" class="text-xs font-black text-sky-700 mt-1">📍 開啟 Google 地圖導航（${label}）</button>
-          </div>
-        `;
-      }).join('');
-
-      const dropoffBlocksHtml = dropoffStops.map((addr, idx) => {
-        const label = dropoffStops.length > 1 ? `下車點 ${numBadges[idx] || (idx + 1)}` : '下車點';
-        const safeJs = escapeHtml(addr).replace(/'/g, "\\'");
-        return `
-          <div class="pt-2.5 border-t border-cream-border">
-            <div class="flex items-center justify-between gap-2">
-              <span class="px-2 py-0.5 rounded-md bg-cream-pill text-cream-text text-[11px] font-black">${label}</span>
-              <button type="button" onclick="copyText('${safeJs}', '已複製${label}地址')" class="text-xs font-black text-sky-700">📋 複製地址</button>
-            </div>
-            <div class="text-sm font-black text-cream-text mt-1">${escapeHtml(addr)}</div>
-            <button type="button" onclick="openExternalMapNav('${safeJs}')" class="text-xs font-black text-sky-700 mt-1">📍 開啟 Google 地圖導航（${label}）</button>
-          </div>
-        `;
-      }).join('');
-
-      const dropoffHeaderHtml = dropoffStops.length > 1 ? `
-        <div class="flex items-center justify-between pt-2.5 border-t border-cream-border">
-          <span class="text-xs font-black text-cream-text">🏁 下車點列表（共 ${dropoffStops.length} 站）</span>
-          <button type="button" onclick="swapDropoffOrder('${order.id}')" class="px-3 py-1 rounded-xl bg-[#122E50] text-white text-xs font-black active:scale-95 transition">
-            ⇅ 交換下車順序
-          </button>
-        </div>
-      ` : '';
-
-      const contactsHtml = contactPhones.length > 1 ? contactPhones.map((ph, idx) => {
-        const cName = contactNames[idx] || contactNames[0] || '貴賓';
-        const cleanDial = escapeHtml(ph.replace(/[^0-9+]/g, ''));
-        return `
-          <div class="flex items-center justify-between gap-2 ${idx > 0 ? 'pt-2 border-t border-dashed border-cream-border' : ''}">
-            <div class="text-sm font-black text-cream-text">${numBadges[idx] || (idx + 1)} ${escapeHtml(cName)} • ${escapeHtml(ph)}</div>
-            <a href="tel:${cleanDial}" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black shrink-0">📞 撥打</a>
-          </div>
-        `;
-      }).join('') : `
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-[11px] font-bold text-cream-muted">貴賓稱呼與電話</div>
-            <div class="text-base font-black text-cream-text mt-0.5">${escapeHtml(order.passengerName)} ${order.passengerPhone ? '• ' + escapeHtml(order.passengerPhone) : ''}</div>
-          </div>
-          ${order.passengerPhone ? `
-            <a href="tel:${escapeHtml(order.passengerPhone.replace(/[^0-9+]/g, ''))}" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black">📞 撥號</a>
-          ` : ''}
-        </div>
-      `;
-
       body.innerHTML = `
-        <div class="space-y-4">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <div class="text-lg font-black text-cream-text">${escapeHtml(order.date)} • ${formatTime24H(order.time)}</div>
-              <div class="text-sm font-bold text-cream-muted mt-1">${getServiceTypeDisplayLabel(currServiceType)} ${order.flightNo ? '• ' + escapeHtml(order.flightNo) : ''} ${order.terminal ? '• ' + escapeHtml(order.terminal) : ''}</div>
-            </div>
-            <button type="button" onclick="swapOrderLocations('${order.id}')" class="px-3.5 py-2 rounded-xl bg-cream-pill text-sm font-black text-cream-text active:scale-95 transition">
-              ⇅ 上下車互換
-            </button>
+        <div class="bg-white border border-cream-border rounded-2xl p-5 space-y-4">
+          <div class="text-center space-y-1">
+            <div class="text-xs font-black tracking-wider text-cream-muted uppercase">⚡ 一鍵結帳</div>
+            <div class="text-xs font-bold text-cream-muted">本趟應收總車資</div>
+            <div class="text-4xl font-mono font-black text-emerald-700 tabular-nums tracking-tight pt-0.5">NT$ ${totalAmt.toLocaleString()}</div>
           </div>
 
-          <div class="bg-white border border-cream-border rounded-2xl p-4 space-y-3.5">
-            ${pickupBlocksHtml}
-            ${dropoffHeaderHtml}
-            ${dropoffBlocksHtml}
-            ${(pickupStops.length + dropoffStops.length) > 2 ? `
-              <div class="pt-3 border-t border-cream-border">
-                <button type="button" onclick="openMultiStopOrderedNav('${order.id}')" class="w-full py-3 rounded-xl bg-sky-600 text-white text-sm font-black shadow-sm active:scale-95 transition">
-                  🧭 依訂車單順序一鍵多點導航（第1點 ➔ 第2點 ➔ 目的地）
-                </button>
-              </div>
-            ` : ''}
+          <div class="grid grid-cols-3 gap-2.5 pt-1">
+            <button type="button" onclick="quickSettleOrder('${order.id}', '刷卡'); closeOrderDetailModal();" class="py-3.5 px-2 rounded-2xl bg-sky-700 text-white !text-white text-base font-black shadow-sm whitespace-nowrap active:scale-95 transition">刷卡</button>
+            <button type="button" onclick="quickSettleOrder('${order.id}', '現金'); closeOrderDetailModal();" class="py-3.5 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-sm whitespace-nowrap active:scale-95 transition">現金</button>
+            <button type="button" onclick="quickSettleOrder('${order.id}', '第三方支付'); closeOrderDetailModal();" class="py-3.5 px-2 rounded-2xl bg-indigo-700 text-white !text-white text-base font-black shadow-sm whitespace-nowrap active:scale-95 transition">行動支付</button>
           </div>
-
-          <div class="bg-white border border-cream-border rounded-2xl p-4 space-y-3.5">
-            ${contactsHtml}
-
-            <div class="pt-3 border-t border-cream-border space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="text-sm font-bold text-cream-muted">本趟應收總車資</span>
-                <span class="text-2xl font-mono font-black text-emerald-700">NT$ ${totalAmt.toLocaleString()}</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <input id="detail-adjust-amount" type="number" inputmode="numeric" value="${order.adjustAmount || 0}" placeholder="加減價 (+/-)" class="w-32 px-3 py-2.5 rounded-xl bg-cream-bg border border-cream-border font-mono text-base font-black text-cream-text" />
-                <input id="detail-adjust-note" type="text" value="${escapeHtml(order.adjustNote)}" placeholder="加減價備註（如舉牌/偏遠）" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-cream-bg border border-cream-border text-sm font-bold text-cream-text" />
-                <button type="button" onclick="saveOrderAdjustment('${order.id}')" class="px-4 py-2.5 rounded-xl bg-[#122E50] text-white text-sm font-black shrink-0">套用</button>
-              </div>
-            </div>
-
-            <div class="pt-3 border-t border-cream-border space-y-2.5">
-              <div class="text-sm font-black text-cream-text">⛽ 里程與成本：</div>
-              <div class="grid grid-cols-3 gap-2.5">
-                <div>
-                  <label class="block text-xs font-bold text-cream-muted">里程 (km)</label>
-                  <input id="detail-mileage-input" type="number" step="0.5" value="${order.mileage || 0}" oninput="handleDetailMileageChange()" class="w-full px-3 py-2 rounded-xl bg-cream-bg border border-cream-border font-mono text-base font-black text-cream-text" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-cream-muted">油費 (NT$)</label>
-                  <input id="detail-fuel-input" type="number" value="${order.fuelCost || 0}" class="w-full px-3 py-2 rounded-xl bg-cream-bg border border-cream-border font-mono text-base font-black text-cream-text" />
-                </div>
-                <div>
-                  <div class="flex items-center justify-between mb-1">
-                    <label class="text-xs font-bold text-cream-muted">過路費 (NT$)</label>
-                    <button type="button" onclick="document.getElementById('detail-tolls-input').value = '0'; autoSaveExpensesFromModal('${order.id}');" class="text-[10px] font-bold text-sky-700 hover:underline">歸零</button>
-                  </div>
-                  <input id="detail-tolls-input" type="number" value="${order.tolls || 0}" class="w-full px-3 py-2 rounded-xl bg-cream-bg border border-cream-border font-mono text-base font-black text-cream-text" />
-                </div>
-              </div>
-            </div>
-
-            <div class="pt-3 border-t border-cream-border space-y-2.5">
-              <div class="text-sm font-black text-cream-text">💼 回金與抽成：</div>
-              <div class="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label class="block text-xs font-bold text-cream-muted">同業回金 (NT$)</label>
-                  <input id="detail-commission-input" type="number" value="${order.commissionFee || 0}" class="w-full px-3 py-2 rounded-xl bg-cream-bg border border-cream-border font-mono text-base font-black text-cream-text" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-cream-muted">車行抽成 (%) 與金額</label>
-                  <div class="flex items-center gap-1.5 mt-1">
-                    <input id="detail-fleetrate-input" type="number" min="0" max="50" step="0.1" value="${order.fleetRate !== undefined && order.fleetRate !== null && !isNaN(order.fleetRate) ? order.fleetRate : loadFleetRate()}" oninput="handleDetailFleetRateChange('${order.id}')" class="w-20 px-2.5 py-2 rounded-xl bg-cream-bg border border-cream-border font-mono text-base font-black text-cream-text" placeholder="%" />
-                    <input id="detail-fleetfee-input" type="number" value="${order.fleetFee || 0}" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-cream-bg border border-cream-border font-mono text-base font-black text-cream-text" placeholder="NT$" />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="pt-3 border-t border-cream-border space-y-2.5">
-              <div class="text-sm font-black text-cream-text">🪙 結案方式：</div>
-              <div class="grid grid-cols-3 gap-2">
-                <button type="button" onclick="quickSettleOrder('${order.id}', '現金'); closeOrderDetailModal();" class="py-3 rounded-xl bg-[#122E50] text-white text-sm font-black active:scale-95 transition">現金</button>
-                <button type="button" onclick="quickSettleOrder('${order.id}', '刷卡'); closeOrderDetailModal();" class="py-3 rounded-xl bg-sky-700 text-white text-sm font-black active:scale-95 transition">刷卡</button>
-                <button type="button" onclick="quickSettleOrder('${order.id}', '匯款'); closeOrderDetailModal();" class="py-3 rounded-xl bg-emerald-700 text-white text-sm font-black active:scale-95 transition">匯款</button>
-                <button type="button" onclick="quickSettleOrder('${order.id}', '第三方支付'); closeOrderDetailModal();" class="py-3 rounded-xl bg-indigo-700 text-white text-xs font-black active:scale-95 transition">第三方</button>
-                <button type="button" onclick="quickSettleOrder('${order.id}', '簽單'); closeOrderDetailModal();" class="py-3 rounded-xl bg-amber-700 text-white text-xs font-black active:scale-95 transition">簽單</button>
-              </div>
-            </div>
-          </div>
-
-          ${(order.note || order.paymentNote) ? `
-            <div class="bg-white border border-cream-border rounded-2xl p-4 space-y-1.5">
-              ${order.paymentNote ? `<div class="text-xs font-black text-amber-700">💳 付款備註：${escapeHtml(order.paymentNote)}</div>` : ''}
-              ${order.note ? `<div class="text-xs font-bold text-cream-text whitespace-pre-wrap">📝 行程備註：${escapeHtml(order.note)}</div>` : ''}
-            </div>
-          ` : ''}
-
-          <div class="bg-[#0B1E36] text-white/95 rounded-2xl p-4 text-base font-mono font-bold whitespace-pre-wrap leading-relaxed">${escapeHtml(order.rawText || '無原始訂車單備份')}</div>
         </div>
       `;
 
@@ -6554,21 +6378,13 @@
             </button>
           ` : ''}
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="openOrderDetailModal('${order.id}', true)" class="w-full py-3.5 rounded-2xl bg-amber-400 text-[#0B192C] text-base font-black shadow-sm active:scale-95 transition">
+            <button type="button" onclick="openOrderDetailModal('${order.id}', true)" class="w-full py-3.5 rounded-2xl bg-amber-400 text-[#0B192C] !text-[#0B192C] text-base font-black shadow-sm active:scale-95 transition">
               ✏️ 編輯訂單
             </button>
-            <button type="button" onclick="closeOrderDetailModal()" class="w-full py-3.5 rounded-2xl bg-[#122E50] text-white text-base font-black active:scale-95 transition">
+            <button type="button" onclick="closeOrderDetailModal()" class="w-full py-3.5 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black active:scale-95 transition">
               關閉
             </button>
           </div>
-          <div class="flex items-center justify-center gap-3 pt-1">
-            <button type="button" onclick="importOrderToGoogleCalendar('${order.id}')" class="text-xs font-bold text-sky-700 hover:underline">Google 日曆</button>
-            <span class="text-cream-muted">•</span>
-            <button type="button" onclick="exportOrderToIphoneCalendarICS('${order.id}')" class="text-xs font-bold text-sky-700 hover:underline">iPhone 行事曆</button>
-          </div>
-          <button type="button" onclick="deleteSingleOrder('${order.id}')" class="w-full py-2 rounded-2xl bg-transparent text-rose-500 text-xs font-bold active:opacity-75 transition">
-            刪除此筆訂車單
-          </button>
         </div>
       `;
 
