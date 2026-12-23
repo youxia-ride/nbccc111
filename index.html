@@ -659,7 +659,7 @@
             </div>
           </div>
           <div class="pt-2.5 border-t border-cream-border flex items-center justify-between gap-2">
-            <div class="text-base font-black text-cream-text">🐢 烏龜警察超速彩蛋</div>
+            <div class="text-base font-black text-cream-text">🐱 女警貓咪超速彩蛋</div>
             <button id="profile-turtle-egg-btn" type="button" onclick="toggleTurtlePoliceEasterEgg()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black shrink-0 active:scale-95 transition">
               目前：已開啟
             </button>
@@ -1930,7 +1930,7 @@
       }
       applyTurtleEggUI();
       if (currentFilter !== 'completed') renderFlightTracker();
-      showBanner(next ? '🐢 已開啟烏龜警察彩蛋' : '🔕 已關閉烏龜警察彩蛋', next ? '車速超過 110 km/h 時將於專車牌卡內提醒' : '超速彩蛋動畫已停用', false);
+      showBanner(next ? '🐱 已開啟女警貓咪彩蛋' : '🔕 已關閉女警貓咪彩蛋', next ? '車速超過 110 km/h 時將於專車牌卡內提醒' : '超速彩蛋動畫已停用', false);
     }
 
     function applyDriverPlateUI() {
@@ -2884,7 +2884,7 @@
       const nowOverspeed = effectiveSpeed > 110;
       if (nowOverspeed && !isOverspeedAlertActive) {
         playNintendoHookSound('whistle');
-        showBanner('🐢 烏龜警察超速提醒！', `目前車速 ${effectiveSpeed} km/h 已超過 110 km/h，請放慢車速保平安`, true);
+        showBanner('🐱 女警貓咪超速提醒！', `目前車速 ${effectiveSpeed} km/h 已超過 110 km/h，請放慢車速保平安`, true);
       }
       isOverspeedAlertActive = nowOverspeed;
     }
