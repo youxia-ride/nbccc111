@@ -2898,33 +2898,61 @@
         playNintendoHookSound('whistle');
         showBanner('🐱 女警貓咪超速提醒！', `目前車速 ${effectiveSpeed} km/h 已超過 110 km/h，請放慢車速保平安`, true);
       }
+      if (nowOverspeed) {
+        resetPoliceCatBanner();
+      }
       isOverspeedAlertActive = nowOverspeed;
+    }
+
+    const POLICE_CAT_RETRY_SRCS = ['./assets/police-cat.png', 'assets/police-cat.png'];
+
+    function resetPoliceCatBanner(rootEl = document) {
+      const primaryWrap = rootEl.querySelector('[data-police-banner-primary]');
+      if (!primaryWrap) return;
+      const imgEl = primaryWrap.querySelector('img');
+      const fallbackWrap = primaryWrap.nextElementSibling;
+      if (primaryWrap.classList.contains('hidden')) {
+        primaryWrap.classList.remove('hidden');
+        if (fallbackWrap) {
+          fallbackWrap.classList.add('hidden');
+          fallbackWrap.classList.remove('flex');
+        }
+        if (imgEl) {
+          imgEl.style.display = '';
+          imgEl.dataset.retryCount = '0';
+          imgEl.onerror = function () { handlePoliceCatImgError(this); };
+          imgEl.src = POLICE_CAT_RETRY_SRCS[0];
+        }
+      } else if (imgEl && !imgEl.dataset.retryCount) {
+        imgEl.dataset.retryCount = '0';
+      }
     }
 
     function handlePoliceCatImgError(imgEl) {
       if (!imgEl || (imgEl.complete && imgEl.naturalWidth > 0)) return;
-      const fallbacks = [
-        'assets/police-cat.png',
-        '/assets/police-cat.png'
-      ];
-      const step = Number(imgEl.dataset.fbStep || 0);
-      if (step < fallbacks.length) {
-        imgEl.dataset.fbStep = String(step + 1);
-        imgEl.src = fallbacks[step];
+      const retryCount = Number(imgEl.dataset.retryCount || 0);
+      if (retryCount >= POLICE_CAT_RETRY_SRCS.length) {
+        imgEl.onerror = null;
+        const primaryWrap = imgEl.closest('[data-police-banner-primary]');
+        const fallbackWrap = primaryWrap ? primaryWrap.nextElementSibling : imgEl.nextElementSibling;
+        if (primaryWrap) {
+          primaryWrap.classList.add('hidden');
+        } else {
+          imgEl.style.display = 'none';
+        }
+        if (fallbackWrap) {
+          fallbackWrap.classList.remove('hidden');
+          fallbackWrap.classList.add('flex');
+        }
         return;
       }
-      imgEl.onerror = null;
-      const primaryWrap = imgEl.closest('[data-police-banner-primary]');
-      const fallbackWrap = primaryWrap ? primaryWrap.nextElementSibling : imgEl.nextElementSibling;
-      if (primaryWrap) {
-        primaryWrap.classList.add('hidden');
-      } else {
-        imgEl.style.display = 'none';
+      const currentAttr = imgEl.getAttribute('src') || '';
+      let nextIdx = retryCount;
+      if (nextIdx === 0 && currentAttr === POLICE_CAT_RETRY_SRCS[0]) {
+        nextIdx = 1;
       }
-      if (fallbackWrap) {
-        fallbackWrap.classList.remove('hidden');
-        fallbackWrap.classList.add('flex');
-      }
+      imgEl.dataset.retryCount = String(nextIdx + 1);
+      imgEl.src = POLICE_CAT_RETRY_SRCS[nextIdx];
     }
 
     function startDriverGpsWatcher() {
@@ -4601,7 +4629,7 @@
         vehicleCardHtml = `
           <div onclick="handleSecretCatCarTap()" class="w-full bg-gradient-to-r from-[#24121B] via-[#1B1626] to-[#111E33] border-2 border-rose-500/80 rounded-2xl overflow-hidden shadow-[0_8px_24px_rgba(244,63,94,0.22)] cursor-pointer">
             <div data-police-banner-primary class="w-full">
-              <img src="./assets/police-cat.png" alt="女警貓咪超速警示" class="w-full h-auto block object-contain bg-[#24121B]" onerror="handlePoliceCatImgError(this)" />
+              <img src="./assets/police-cat.png" data-retry-count="0" alt="女警貓咪超速警示" class="w-full h-auto block object-contain bg-[#24121B]" onerror="handlePoliceCatImgError(this)" />
               <div class="flex items-center justify-between gap-2 px-3.5 py-2 bg-[#1B1018]/95 border-t border-rose-500/35">
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full border border-rose-400/70 bg-rose-600 text-white font-mono text-xs font-black anim-speed-flash">
                   ⚡ 目前車速 ${effectiveSpeed} km/h
@@ -4915,6 +4943,9 @@
           </div>
         </div>
       `;
+      if (showTurtleEggInCard) {
+        resetPoliceCatBanner(card);
+      }
       } catch (err) {
         console.error('renderFlightTracker error:', err);
         card.innerHTML = `
