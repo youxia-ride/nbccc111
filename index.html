@@ -2901,6 +2901,25 @@
       isOverspeedAlertActive = nowOverspeed;
     }
 
+    function handlePoliceCatImgError(imgEl) {
+      if (!imgEl) return;
+      const fallbacks = [
+        'assets/police-cat.png',
+        './assets/xiaoyouxia-ready.gif',
+        'assets/xiaoyouxia-ready.gif'
+      ];
+      const step = Number(imgEl.dataset.fbStep || 0);
+      if (step < fallbacks.length) {
+        imgEl.dataset.fbStep = String(step + 1);
+        imgEl.src = fallbacks[step];
+        return;
+      }
+      imgEl.onerror = null;
+      imgEl.style.display = 'none';
+      const svgFallback = imgEl.nextElementSibling;
+      if (svgFallback) svgFallback.classList.remove('hidden');
+    }
+
     function startDriverGpsWatcher() {
       if (!('geolocation' in navigator) || driverGpsWatchId !== null) return;
       try {
@@ -4574,7 +4593,20 @@
       if (showTurtleEggInCard) {
         vehicleCardHtml = `
           <div onclick="handleSecretCatCarTap()" class="w-full bg-gradient-to-r from-[#24121B] via-[#1B1626] to-[#111E33] border-2 border-rose-500/80 rounded-2xl p-4 flex items-center gap-3.5 shadow-[0_8px_24px_rgba(244,63,94,0.22)] cursor-pointer">
-            <img src="./assets/police-cat.png" alt="女警貓咪" class="h-24 w-auto object-contain shrink-0" />
+            <img src="./assets/police-cat.png" alt="女警貓咪" class="h-24 w-auto max-w-[6.5rem] object-contain rounded-xl shrink-0" onerror="handlePoliceCatImgError(this)" />
+            <div class="hidden h-24 w-24 shrink-0 rounded-2xl bg-rose-950/70 border border-rose-400/50 flex flex-col items-center justify-center p-1.5" aria-hidden="true">
+              <svg viewBox="0 0 80 80" class="w-16 h-16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="40" cy="44" r="24" fill="#1E293B" stroke="#FB7185" stroke-width="2.5"/>
+                <path d="M22 30L28 16L36 26H44L52 16L58 30" fill="#FDE68A" stroke="#F59E0B" stroke-width="2" stroke-linejoin="round"/>
+                <rect x="20" y="25" width="40" height="8" rx="4" fill="#1D4ED8" stroke="#93C5FD" stroke-width="1.5"/>
+                <circle cx="40" cy="29" r="2.6" fill="#FACC15"/>
+                <circle cx="32" cy="43" r="3" fill="#FFFFFF"/>
+                <circle cx="48" cy="43" r="3" fill="#FFFFFF"/>
+                <path d="M37 49L40 52L43 49" stroke="#FDA4AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <rect x="23" y="57" width="34" height="14" rx="4" fill="#E11D48" stroke="#FECDD3" stroke-width="1.5"/>
+                <text x="40" y="67.5" text-anchor="middle" fill="#FFFFFF" font-size="9" font-weight="900" font-family="sans-serif">SLOW</text>
+              </svg>
+            </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center flex-wrap gap-1.5">
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full border border-rose-400/70 bg-rose-600 text-white font-mono text-xs font-black anim-speed-flash">
