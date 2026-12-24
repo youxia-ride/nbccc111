@@ -2904,9 +2904,7 @@
     function handlePoliceCatImgError(imgEl) {
       if (!imgEl) return;
       const fallbacks = [
-        'assets/police-cat.png',
-        './assets/xiaoyouxia-ready.gif',
-        'assets/xiaoyouxia-ready.gif'
+        'assets/police-cat.png'
       ];
       const step = Number(imgEl.dataset.fbStep || 0);
       if (step < fallbacks.length) {
@@ -4592,10 +4590,10 @@
       let vehicleCardHtml = '';
       if (showTurtleEggInCard) {
         vehicleCardHtml = `
-          <div onclick="handleSecretCatCarTap()" class="w-full bg-gradient-to-r from-[#24121B] via-[#1B1626] to-[#111E33] border-2 border-rose-500/80 rounded-2xl p-4 flex items-center gap-3.5 shadow-[0_8px_24px_rgba(244,63,94,0.22)] cursor-pointer">
-            <img src="./assets/police-cat.png" alt="女警貓咪" class="h-24 w-auto max-w-[6.5rem] object-contain rounded-xl shrink-0" onerror="handlePoliceCatImgError(this)" />
-            <div class="hidden h-24 w-24 shrink-0 rounded-2xl bg-rose-950/70 border border-rose-400/50 flex flex-col items-center justify-center p-1.5" aria-hidden="true">
-              <svg viewBox="0 0 80 80" class="w-16 h-16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <div onclick="handleSecretCatCarTap()" class="w-full bg-gradient-to-r from-[#24121B] via-[#1B1626] to-[#111E33] border-2 border-rose-500/80 rounded-2xl p-3.5 sm:p-4 flex items-center gap-3 sm:gap-4 shadow-[0_8px_24px_rgba(244,63,94,0.22)] cursor-pointer">
+            <img src="./assets/police-cat.png" alt="女警貓咪" class="w-28 h-28 sm:w-32 sm:h-32 object-cover object-left-top rounded-2xl bg-[#24121B] shrink-0" onerror="handlePoliceCatImgError(this)" />
+            <div class="hidden w-28 h-28 sm:w-32 sm:h-32 shrink-0 rounded-2xl bg-rose-950/70 border border-rose-400/50 flex flex-col items-center justify-center p-2" aria-hidden="true">
+              <svg viewBox="0 0 80 80" class="w-20 h-20" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <circle cx="40" cy="44" r="24" fill="#1E293B" stroke="#FB7185" stroke-width="2.5"/>
                 <path d="M22 30L28 16L36 26H44L52 16L58 30" fill="#FDE68A" stroke="#F59E0B" stroke-width="2" stroke-linejoin="round"/>
                 <rect x="20" y="25" width="40" height="8" rx="4" fill="#1D4ED8" stroke="#93C5FD" stroke-width="1.5"/>
