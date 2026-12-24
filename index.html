@@ -161,27 +161,6 @@
     .anim-coffee-steam-1 { animation: coffeeSteamRise 2.2s ease-in-out infinite; }
     .anim-coffee-steam-2 { animation: coffeeSteamRise 2.2s ease-in-out 0.7s infinite; }
     .anim-coffee-steam-3 { animation: coffeeSteamRise 2.2s ease-in-out 1.4s infinite; }
-    @keyframes speedFlashAlert {
-      0%, 100% { background-color: #DC2626; color: #FFFFFF; border-color: #FDE047; transform: scale(1); }
-      50% { background-color: #FACC15; color: #1E1B16; border-color: #DC2626; transform: scale(1.06); }
-    }
-    .anim-speed-flash {
-      animation: speedFlashAlert 0.6s ease-in-out infinite;
-    }
-    @keyframes turtlePoliceBounce {
-      0%, 100% { transform: translateY(0px) rotate(-2deg) scale(1); }
-      50% { transform: translateY(-5px) rotate(2deg) scale(1.05); }
-    }
-    .anim-turtle-police {
-      animation: turtlePoliceBounce 0.55s ease-in-out infinite;
-    }
-    @keyframes sirenRedBlue {
-      0%, 100% { fill: #EF4444; }
-      50% { fill: #3B82F6; }
-    }
-    .anim-siren-light {
-      animation: sirenRedBlue 0.4s linear infinite;
-    }
     @keyframes starBounceSpin {
       0% { transform: scale(0.3) rotate(-35deg) translateY(30px); opacity: 0; }
       35% { transform: scale(1.18) rotate(12deg) translateY(-10px); opacity: 1; }
@@ -640,12 +619,6 @@
               <button id="vol-btn-2" type="button" onclick="setSoundFeedbackLevel(2)" class="px-2.5 py-1.5 rounded-lg text-xs font-black transition">中</button>
               <button id="vol-btn-3" type="button" onclick="setSoundFeedbackLevel(3)" class="px-2.5 py-1.5 rounded-lg text-xs font-black transition">大</button>
             </div>
-          </div>
-          <div class="pt-2.5 border-t border-cream-border flex items-center justify-between gap-2">
-            <div class="text-base font-black text-cream-text">🐱 女警貓咪超速彩蛋</div>
-            <button id="profile-turtle-egg-btn" type="button" onclick="toggleTurtlePoliceEasterEgg()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black shrink-0 active:scale-95 transition">
-              目前：已開啟
-            </button>
           </div>
           <div class="pt-2.5 border-t border-cream-border flex items-center justify-between gap-2">
             <div class="text-base font-black text-cream-text">🐾 小遊俠貓咪助手提醒</div>
@@ -1119,7 +1092,6 @@
     const AIRLABS_STORAGE_KEY = 'ranger_airlabs_api_key_v1';
     const GEMINI_STORAGE_KEY = 'ranger_gemini_api_key_v1';
     const DARK_MODE_STORAGE_KEY = 'ranger_dark_mode_v1';
-    const TURTLE_EGG_STORAGE_KEY = 'ranger_turtle_police_egg_v1';
     const SOUND_LEVEL_STORAGE_KEY = 'ranger_sound_feedback_level_v1';
     const EXPENSES_STORAGE_KEY = 'ranger_finance_expenses_v1';
     const MONTHLY_GOAL_STORAGE_KEY = 'ranger_monthly_income_goal_v1';
@@ -1152,11 +1124,6 @@
 
     let driverCurrentCoords = null;
     let driverGpsWatchId = null;
-    let currentSpeedKmh = 0;
-    let simulateOverspeedMode = false;
-    let isOverspeedAlertActive = false;
-    let catCarSecretTapCount = 0;
-    let catCarSecretTapTimer = null;
     let isWakeLockActive = false;
     let wakeLockSentinel = null;
     let calendarYear = new Date().getFullYear();
@@ -1902,33 +1869,6 @@
       showBanner(next ? '🌙 已切換夜間護眼模式' : '☀️ 已切換日間清晰模式', '駕駛艙高對比護眼配色已套用', false);
     }
 
-    function isTurtlePoliceEggEnabled() {
-      return localStorage.getItem(TURTLE_EGG_STORAGE_KEY) !== '0';
-    }
-
-    function applyTurtleEggUI() {
-      const enabled = isTurtlePoliceEggEnabled();
-      const btn = document.getElementById('profile-turtle-egg-btn');
-      if (btn) {
-        btn.textContent = enabled ? '目前：已開啟' : '目前：已關閉';
-        btn.className = enabled
-          ? 'px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black shrink-0 active:scale-95 transition'
-          : 'px-4 py-2 rounded-xl bg-cream-pill text-cream-muted text-xs font-black shrink-0 active:scale-95 transition';
-      }
-    }
-
-    function toggleTurtlePoliceEasterEgg() {
-      const next = !isTurtlePoliceEggEnabled();
-      localStorage.setItem(TURTLE_EGG_STORAGE_KEY, next ? '1' : '0');
-      if (!next) {
-        simulateOverspeedMode = false;
-        isOverspeedAlertActive = false;
-      }
-      applyTurtleEggUI();
-      if (currentFilter !== 'completed') renderFlightTracker();
-      showBanner(next ? '🐱 已開啟女警貓咪彩蛋' : '🔕 已關閉女警貓咪彩蛋', next ? '車速超過 110 km/h 時將於專車牌卡內提醒' : '超速彩蛋動畫已停用', false);
-    }
-
     function applyDriverPlateUI() {
       const plate = (localStorage.getItem(PLATE_STORAGE_KEY) || '').trim().toUpperCase();
       const badge = document.getElementById('header-plate-badge');
@@ -2418,7 +2358,6 @@
           settings: {
             plate: localStorage.getItem(PLATE_STORAGE_KEY) || '',
             darkMode: localStorage.getItem(DARK_MODE_STORAGE_KEY) || '0',
-            turtleEgg: localStorage.getItem(TURTLE_EGG_STORAGE_KEY) || '1',
             soundLevel: localStorage.getItem(SOUND_LEVEL_STORAGE_KEY) || '3',
             monthlyGoal: localStorage.getItem(MONTHLY_GOAL_STORAGE_KEY) || '80000',
             reminderPrefs: getReminderPrefs()
@@ -2459,14 +2398,12 @@
           if (parsed.settings) {
             if (typeof parsed.settings.plate === 'string') localStorage.setItem(PLATE_STORAGE_KEY, parsed.settings.plate);
             if (typeof parsed.settings.darkMode === 'string') localStorage.setItem(DARK_MODE_STORAGE_KEY, parsed.settings.darkMode);
-            if (typeof parsed.settings.turtleEgg === 'string') localStorage.setItem(TURTLE_EGG_STORAGE_KEY, parsed.settings.turtleEgg);
             if (typeof parsed.settings.soundLevel === 'string') localStorage.setItem(SOUND_LEVEL_STORAGE_KEY, parsed.settings.soundLevel);
             if (typeof parsed.settings.monthlyGoal === 'string') localStorage.setItem(MONTHLY_GOAL_STORAGE_KEY, parsed.settings.monthlyGoal);
             if (parsed.settings.reminderPrefs) localStorage.setItem(REMINDER_PREFS_STORAGE_KEY, JSON.stringify(parsed.settings.reminderPrefs));
           }
           applyDarkModeUI();
           applyDriverPlateUI();
-          applyTurtleEggUI();
           applySoundLevelUI();
           applyReminderPrefsUI();
           renderFlightTracker();
@@ -2872,89 +2809,6 @@
       applyWakeLockUI();
     }
 
-    function handleSecretCatCarTap() {
-      if (!isTurtlePoliceEggEnabled()) return;
-      catCarSecretTapCount += 1;
-      clearTimeout(catCarSecretTapTimer);
-      catCarSecretTapTimer = setTimeout(() => {
-        catCarSecretTapCount = 0;
-      }, 1200);
-      if (catCarSecretTapCount >= 3) {
-        catCarSecretTapCount = 0;
-        simulateOverspeedMode = !simulateOverspeedMode;
-        checkOverspeedAndRender();
-        if (currentFilter !== 'completed') renderFlightTracker();
-      }
-    }
-
-    function checkOverspeedAndRender() {
-      if (!isTurtlePoliceEggEnabled()) {
-        isOverspeedAlertActive = false;
-        return;
-      }
-      const effectiveSpeed = simulateOverspeedMode ? 118 : currentSpeedKmh;
-      const nowOverspeed = effectiveSpeed > 110;
-      if (nowOverspeed && !isOverspeedAlertActive) {
-        playNintendoHookSound('whistle');
-        showBanner('🐱 女警貓咪超速提醒！', `目前車速 ${effectiveSpeed} km/h 已超過 110 km/h，請放慢車速保平安`, true);
-      }
-      if (nowOverspeed) {
-        resetPoliceCatBanner();
-      }
-      isOverspeedAlertActive = nowOverspeed;
-    }
-
-    const POLICE_CAT_RETRY_SRCS = ['./assets/police-cat.png', 'assets/police-cat.png'];
-
-    function resetPoliceCatBanner(rootEl = document) {
-      const primaryWrap = rootEl.querySelector('[data-police-banner-primary]');
-      if (!primaryWrap) return;
-      const imgEl = primaryWrap.querySelector('img');
-      const fallbackWrap = primaryWrap.nextElementSibling;
-      if (primaryWrap.classList.contains('hidden')) {
-        primaryWrap.classList.remove('hidden');
-        if (fallbackWrap) {
-          fallbackWrap.classList.add('hidden');
-          fallbackWrap.classList.remove('flex');
-        }
-        if (imgEl) {
-          imgEl.style.display = '';
-          imgEl.dataset.retryCount = '0';
-          imgEl.onerror = function () { handlePoliceCatImgError(this); };
-          imgEl.src = POLICE_CAT_RETRY_SRCS[0];
-        }
-      } else if (imgEl && !imgEl.dataset.retryCount) {
-        imgEl.dataset.retryCount = '0';
-      }
-    }
-
-    function handlePoliceCatImgError(imgEl) {
-      if (!imgEl || (imgEl.complete && imgEl.naturalWidth > 0)) return;
-      const retryCount = Number(imgEl.dataset.retryCount || 0);
-      if (retryCount >= POLICE_CAT_RETRY_SRCS.length) {
-        imgEl.onerror = null;
-        const primaryWrap = imgEl.closest('[data-police-banner-primary]');
-        const fallbackWrap = primaryWrap ? primaryWrap.nextElementSibling : imgEl.nextElementSibling;
-        if (primaryWrap) {
-          primaryWrap.classList.add('hidden');
-        } else {
-          imgEl.style.display = 'none';
-        }
-        if (fallbackWrap) {
-          fallbackWrap.classList.remove('hidden');
-          fallbackWrap.classList.add('flex');
-        }
-        return;
-      }
-      const currentAttr = imgEl.getAttribute('src') || '';
-      let nextIdx = retryCount;
-      if (nextIdx === 0 && currentAttr === POLICE_CAT_RETRY_SRCS[0]) {
-        nextIdx = 1;
-      }
-      imgEl.dataset.retryCount = String(nextIdx + 1);
-      imgEl.src = POLICE_CAT_RETRY_SRCS[nextIdx];
-    }
-
     function startDriverGpsWatcher() {
       if (!('geolocation' in navigator) || driverGpsWatchId !== null) return;
       try {
@@ -2964,11 +2818,6 @@
               lat: pos.coords.latitude,
               lng: pos.coords.longitude
             };
-            const rawSpd = pos.coords.speed;
-            if (typeof rawSpd === 'number' && !isNaN(rawSpd) && rawSpd >= 0) {
-              currentSpeedKmh = Math.round(rawSpd * 3.6);
-              checkOverspeedAndRender();
-            }
             const activeList = getActiveCandidatesForCurrentFilter();
             const target = activeList.find(o => o.id === pinnedOrderId) || activeList[0];
             if (target && target.driverDeparted && !target.driverArrivedPickup && !target.passengerBoarded) {
@@ -4493,9 +4342,6 @@
         wrapper.className = 'rgb-card-normal transition-all duration-500';
       }
 
-      const effectiveSpeed = simulateOverspeedMode ? 118 : currentSpeedKmh;
-      const showTurtleEggInCard = isTurtlePoliceEggEnabled() && (simulateOverspeedMode || effectiveSpeed > 110);
-
       let statusBadgeHtml = '';
       if (isAirportTask && isPickup && !order.passengerBoarded) {
         const stageMap = {
@@ -4625,52 +4471,9 @@
       const isCurrentDrivingReached = xiaoyouxiaDrivingReached && xiaoyouxiaDrivingOrderId === order.id;
 
       let vehicleCardHtml = '';
-      if (showTurtleEggInCard) {
+      if (order.passengerBoarded && tripMetrics) {
         vehicleCardHtml = `
-          <div onclick="handleSecretCatCarTap()" class="w-full bg-gradient-to-r from-[#24121B] via-[#1B1626] to-[#111E33] border-2 border-rose-500/80 rounded-2xl overflow-hidden shadow-[0_8px_24px_rgba(244,63,94,0.22)] cursor-pointer">
-            <div data-police-banner-primary class="w-full">
-              <img src="./assets/police-cat.png" data-retry-count="0" alt="女警貓咪超速警示" class="w-full h-auto block object-contain bg-[#24121B]" onerror="handlePoliceCatImgError(this)" />
-              <div class="flex items-center justify-between gap-2 px-3.5 py-2 bg-[#1B1018]/95 border-t border-rose-500/35">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full border border-rose-400/70 bg-rose-600 text-white font-mono text-xs font-black anim-speed-flash">
-                  ⚡ 目前車速 ${effectiveSpeed} km/h
-                </span>
-                <span class="text-[11px] font-bold text-amber-200 font-mono truncate">
-                  限速 110 km/h・請放慢車速行車平安
-                </span>
-              </div>
-            </div>
-            <div class="hidden p-3.5 sm:p-4 items-center gap-3 sm:gap-4">
-              <div class="w-24 h-24 shrink-0 rounded-2xl bg-rose-950/70 border border-rose-400/50 flex flex-col items-center justify-center p-2" aria-hidden="true">
-                <svg viewBox="0 0 80 80" class="w-16 h-16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <circle cx="40" cy="44" r="24" fill="#1E293B" stroke="#FB7185" stroke-width="2.5"/>
-                  <path d="M22 30L28 16L36 26H44L52 16L58 30" fill="#FDE68A" stroke="#F59E0B" stroke-width="2" stroke-linejoin="round"/>
-                  <rect x="20" y="25" width="40" height="8" rx="4" fill="#1D4ED8" stroke="#93C5FD" stroke-width="1.5"/>
-                  <circle cx="40" cy="29" r="2.6" fill="#FACC15"/>
-                  <circle cx="32" cy="43" r="3" fill="#FFFFFF"/>
-                  <circle cx="48" cy="43" r="3" fill="#FFFFFF"/>
-                  <path d="M37 49L40 52L43 49" stroke="#FDA4AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                  <rect x="23" y="57" width="34" height="14" rx="4" fill="#E11D48" stroke="#FECDD3" stroke-width="1.5"/>
-                  <text x="40" y="67.5" text-anchor="middle" fill="#FFFFFF" font-size="9" font-weight="900" font-family="sans-serif">SLOW</text>
-                </svg>
-              </div>
-              <div class="flex-1 min-w-0">
-                <div class="flex items-center flex-wrap gap-1.5">
-                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full border border-rose-400/70 bg-rose-600 text-white font-mono text-xs font-black anim-speed-flash">
-                    ⚡ ${effectiveSpeed} km/h 超速警示
-                  </span>
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-amber-200 font-mono text-[11px] font-bold">
-                    限速 110 km/h
-                  </span>
-                </div>
-                <div class="text-base sm:text-lg font-black text-white leading-snug mt-1.5">嗶嗶！女警貓咪提醒您</div>
-                <div class="text-xs font-bold text-rose-100/90 leading-relaxed mt-1">已超過 110 km/h，請放慢車速行車平安！</div>
-              </div>
-            </div>
-          </div>
-        `;
-      } else if (order.passengerBoarded && tripMetrics) {
-        vehicleCardHtml = `
-          <div onclick="handleSecretCatCarTap()" class="w-full bg-[#0B1E36]/90 border border-emerald-400/35 rounded-2xl p-4 space-y-3 cursor-pointer">
+          <div class="w-full bg-[#0B1E36]/90 border border-emerald-400/35 rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-xs font-black text-emerald-300">
                 <span aria-hidden="true">●</span>
@@ -4783,7 +4586,7 @@
         ` : '';
 
         vehicleCardHtml = `
-          <div onclick="handleSecretCatCarTap()" class="bg-[#0B1E36]/90 border ${order.driverArrivedPickup ? 'border-emerald-400/50' : (order.driverDeparted ? 'border-amber-400/40' : 'border-white/12')} rounded-2xl p-4 space-y-3 cursor-pointer">
+          <div class="bg-[#0B1E36]/90 border ${order.driverArrivedPickup ? 'border-emerald-400/50' : (order.driverDeparted ? 'border-amber-400/40' : 'border-white/12')} rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
               ${order.driverArrivedPickup ? `
                 <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-xs font-black text-emerald-200">📍 已抵達${isPickup ? '機場航廈' : '上車地點'}</span>
@@ -4943,9 +4746,6 @@
           </div>
         </div>
       `;
-      if (showTurtleEggInCard) {
-        resetPoliceCatBanner(card);
-      }
       } catch (err) {
         console.error('renderFlightTracker error:', err);
         card.innerHTML = `
@@ -7257,7 +7057,6 @@
       applyDriverPlateUI();
       applyFuelSettingsUI();
       applyProfileInfoUI();
-      applyTurtleEggUI();
       applySoundLevelUI();
       applyReminderPrefsUI();
       applyWakeLockUI();
