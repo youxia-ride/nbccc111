@@ -585,22 +585,26 @@
             </div>
           </div>
 
-          <div class="bg-white/8 border border-white/12 rounded-2xl p-3 space-y-1.5 text-xs">
-            <div class="flex items-center justify-between font-black">
-              <span class="text-white/80">總車資營收</span>
-              <span id="finance-total-amount" class="font-mono text-emerald-300 tabular-nums">+$0</span>
+          <div class="bg-white/8 border border-white/12 rounded-2xl p-3.5 space-y-2 text-xs">
+            <div class="flex items-baseline justify-between gap-2 font-black">
+              <span class="text-white/85">總營收</span>
+              <span id="finance-total-amount" class="font-mono text-emerald-300 tabular-nums text-right min-w-[96px] shrink-0">+$0</span>
             </div>
-            <div class="flex items-center justify-between font-bold text-white/85">
-              <span>－ 抽費與回金 <span class="text-[10px] text-white/60">（抽費 $<span id="finance-total-fleetfee">0</span> ＋ 回金 $<span id="finance-total-commission">0</span>）</span></span>
-              <span id="finance-fees-subtotal" class="font-mono text-rose-300 tabular-nums">-$0</span>
+            <div class="flex items-baseline justify-between gap-2 font-bold text-white/85">
+              <span class="min-w-0">－ 抽費 <span class="text-[10px] text-white/60">（車行 $<span id="finance-total-fleetfee">0</span> ＋ 回金 $<span id="finance-total-commission">0</span>）</span></span>
+              <span id="finance-fees-subtotal" class="font-mono text-rose-300 tabular-nums text-right min-w-[96px] shrink-0">-$0</span>
             </div>
-            <div class="flex items-center justify-between font-bold text-white/85">
-              <span>－ 跑車成本支出 <span class="text-[10px] text-white/60">（油/過路 $<span id="finance-total-fuel-tolls">0</span> ＋ 記帳 $<span id="finance-expense-total">0</span>）</span></span>
-              <span id="finance-cost-subtotal" class="font-mono text-rose-300 tabular-nums">-$0</span>
+            <div class="flex items-baseline justify-between gap-2 font-bold text-white/85">
+              <span class="min-w-0">－ 跑車支出 <span class="text-[10px] text-white/60">（油/過路 $<span id="finance-total-fuel-tolls">0</span> ＋ 記帳 $<span id="finance-expense-total">0</span>）</span></span>
+              <span id="finance-cost-subtotal" class="font-mono text-rose-300 tabular-nums text-right min-w-[96px] shrink-0">-$0</span>
             </div>
-            <div id="finance-advance-row" class="hidden pt-1.5 mt-1 border-t border-white/10 flex items-center justify-between text-[11px] font-bold text-amber-200">
+            <div class="pt-2 mt-1 border-t border-white/15 flex items-baseline justify-between gap-2 font-black">
+              <span class="text-amber-300">＝ 實賺淨利</span>
+              <span id="finance-net-eq" class="font-mono text-sm text-white tabular-nums text-right min-w-[96px] shrink-0">NT$ 0</span>
+            </div>
+            <div id="finance-advance-row" class="hidden pt-1.5 mt-1 border-t border-dashed border-white/15 flex items-baseline justify-between gap-2 text-[11px] font-bold text-amber-200">
               <span>🧾 代墊款項（另計待收回，不扣淨利）</span>
-              <span id="finance-advance-total" class="font-mono font-black tabular-nums">$0</span>
+              <span id="finance-advance-total" class="font-mono font-black tabular-nums text-right min-w-[96px] shrink-0">$0</span>
             </div>
           </div>
 
@@ -630,14 +634,22 @@
             <span id="finance-expense-summary-badge" class="text-[11px] font-bold text-cream-muted">展開記帳 ▾</span>
           </summary>
           <div class="pt-3 space-y-3">
-            <div class="grid grid-cols-5 gap-1.5">
+            <div class="grid grid-cols-2 gap-1.5 bg-cream-pill p-1 rounded-2xl">
+              <button id="exp-mode-cost" type="button" data-skip-global-sound="1" onclick="setExpenseEntryMode('cost')" class="py-2 rounded-xl bg-[#122E50] text-white text-xs font-black shadow-sm transition">🔴 跑車成本（扣淨利）</button>
+              <button id="exp-mode-advance" type="button" data-skip-global-sound="1" onclick="setExpenseEntryMode('advance')" class="py-2 rounded-xl text-cream-text text-xs font-black transition">🟡 代墊款項（不扣淨利）</button>
+            </div>
+            <div id="exp-cats-cost" class="grid grid-cols-4 gap-1.5">
               <button type="button" data-skip-global-sound="1" onclick="selectExpenseCategory('⛽ 加油')" id="exp-cat-0" class="py-2 rounded-xl bg-[#122E50] text-white text-[11px] font-black transition">⛽ 加油</button>
               <button type="button" data-skip-global-sound="1" onclick="selectExpenseCategory('🛣 eTag')" id="exp-cat-1" class="py-2 rounded-xl bg-cream-pill text-cream-text text-[11px] font-black transition">🛣 eTag</button>
               <button type="button" data-skip-global-sound="1" onclick="selectExpenseCategory('🅿️ 停車')" id="exp-cat-2" class="py-2 rounded-xl bg-cream-pill text-cream-text text-[11px] font-black transition">🅿️ 停車</button>
               <button type="button" data-skip-global-sound="1" onclick="selectExpenseCategory('🧽 洗車')" id="exp-cat-3" class="py-2 rounded-xl bg-cream-pill text-cream-text text-[11px] font-black transition">🧽 洗車</button>
-              <button type="button" data-skip-global-sound="1" onclick="selectExpenseCategory('🧾 代墊')" id="exp-cat-4" class="py-2 rounded-xl bg-cream-pill text-cream-text text-[11px] font-black transition">🧾 代墊</button>
             </div>
-            <div id="expense-type-hint" class="text-[11px] font-bold text-cream-muted">目前歸類：跑車成本（會從當期實賺淨利扣除）</div>
+            <div id="exp-cats-advance" class="hidden grid grid-cols-3 gap-1.5">
+              <button type="button" data-skip-global-sound="1" onclick="selectExpenseCategory('🧾 停車代墊')" id="exp-cat-4" class="py-2 rounded-xl bg-cream-pill text-cream-text text-[11px] font-black transition">🧾 停車代墊</button>
+              <button type="button" data-skip-global-sound="1" onclick="selectExpenseCategory('🎫 過路/門票代墊')" id="exp-cat-5" class="py-2 rounded-xl bg-cream-pill text-cream-text text-[11px] font-black transition">🎫 過路/門票</button>
+              <button type="button" data-skip-global-sound="1" onclick="selectExpenseCategory('📦 其他代墊')" id="exp-cat-6" class="py-2 rounded-xl bg-cream-pill text-cream-text text-[11px] font-black transition">📦 其他代墊</button>
+            </div>
+            <div id="expense-type-hint" class="text-[11px] font-bold text-rose-600">目前歸類：跑車成本（會從當期實賺淨利扣除）</div>
             <div class="flex items-center gap-2">
               <input id="expense-amount-input" type="number" inputmode="numeric" placeholder="金額 (元)" class="w-28 px-3 py-2.5 rounded-xl bg-white border border-cream-border font-mono text-sm font-black text-cream-text focus:outline-none focus:border-[#122E50]" />
               <input id="expense-note-input" type="text" placeholder="備註（選填，如中油）" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-white border border-cream-border text-xs font-bold text-cream-text focus:outline-none focus:border-[#122E50]" />
@@ -645,7 +657,7 @@
                 ＋ 記帳
               </button>
             </div>
-            <div id="finance-expense-list" class="space-y-1.5"></div>
+            <div id="finance-expense-list" class="space-y-2.5"></div>
           </div>
         </details>
 
@@ -5008,18 +5020,16 @@
           ${vehicleCardHtml}
           ${primarySwipeHtml}
 
-          <div class="pt-2.5 border-t border-white/10 grid ${isPickup ? 'grid-cols-3 gap-2' : 'grid-cols-2 gap-3'}">
-            ${isPickup ? `
-              <button type="button" onclick="openFlightRadar24('${order.id}')" class="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white/90 inline-flex items-center justify-center gap-1.5 leading-none whitespace-nowrap active:scale-95 transition">
-                <svg class="w-3.5 h-3.5 shrink-0 opacity-85" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 00-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"></path></svg>
-                <span class="truncate">Flightradar24</span>
-              </button>
-            ` : ''}
-            <button type="button" onclick="openOrderDetailModal('${order.id}', true)" title="原始訂單" aria-label="原始訂單" class="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white/90 inline-flex items-center justify-center gap-1.5 leading-none whitespace-nowrap active:scale-95 transition">
+          <div class="pt-2.5 border-t border-white/10 grid grid-cols-3 gap-2">
+            <button type="button" onclick="openFlightRadar24('${order.id}')" title="Flightradar24" aria-label="Flightradar24" class="w-full min-h-[44px] py-2.5 px-2.5 sm:px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white/90 inline-flex items-center justify-center gap-1.5 leading-none whitespace-nowrap active:scale-95 transition">
+              <svg class="w-3.5 h-3.5 shrink-0 opacity-85" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 00-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"></path></svg>
+              <span class="truncate">Flightradar24</span>
+            </button>
+            <button type="button" onclick="openOrderDetailModal('${order.id}', true)" title="原始訂單" aria-label="原始訂單" class="w-full min-h-[44px] py-2.5 px-2.5 sm:px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white/90 inline-flex items-center justify-center gap-1.5 leading-none whitespace-nowrap active:scale-95 transition">
               <svg class="w-3.5 h-3.5 shrink-0 opacity-85" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 7h6m-6 4h4"></path></svg>
               <span class="truncate">原始訂單</span>
             </button>
-            <button type="button" onclick="openMultiStopOrderedNav('${order.id}')" class="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-sky-400/20 hover:bg-sky-400/30 border border-sky-400/40 text-xs font-black text-sky-200 inline-flex items-center justify-center gap-1.5 leading-none whitespace-nowrap active:scale-95 transition">
+            <button type="button" onclick="openMultiStopOrderedNav('${order.id}')" class="w-full min-h-[44px] py-2.5 px-2.5 sm:px-3 rounded-xl bg-sky-400/20 hover:bg-sky-400/30 border border-sky-400/40 text-xs font-black text-sky-200 inline-flex items-center justify-center gap-1.5 leading-none whitespace-nowrap active:scale-95 transition">
               <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
               <span class="truncate">${navBtnLabel}</span>
             </button>
@@ -6126,6 +6136,7 @@
     function closeOrderDetailModal() {
       const modal = document.getElementById('order-detail-modal');
       if (modal) modal.classList.add('hidden');
+      resetCheckoutExtraState();
     }
 
     function swapOrderLocations(orderId) {
@@ -6762,10 +6773,15 @@
       if (handle) handle.classList.add('hidden');
       footer.className = 'p-4 bg-white border-t border-cream-border shrink-0';
 
+      const baseFareForCheckout = Number.isFinite(Number(order.baseFare)) ? Number(order.baseFare) : (Number(order.fare) || 0);
+      initCheckoutExtraState(order, baseFareForCheckout);
+      const initSignedExtra = checkoutExtraState.sign * checkoutExtraState.amount;
+      const initFinalAmt = Math.max(0, baseFareForCheckout + initSignedExtra);
+
       body.innerHTML = `
         <div class="rgb-card-glow my-1">
-          <div class="rgb-card-glow-inner yellow-card-ink min-h-[50vh] bg-gradient-to-br from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] p-5 flex flex-col justify-between gap-5">
-            <div class="flex flex-col items-center text-center space-y-2.5 pt-2">
+          <div class="rgb-card-glow-inner yellow-card-ink min-h-[50vh] bg-gradient-to-br from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] p-5 flex flex-col justify-between gap-4">
+            <div class="flex flex-col items-center text-center space-y-2.5 pt-1">
               <img src="assets/xiaoyouxia-coin.gif" alt="小遊俠金幣貓咪" class="w-28 h-28 object-cover rounded-2xl shadow-md" onerror="this.onerror=null; this.style.display='none';" />
               <div class="text-lg font-black leading-snug tracking-tight">
                 <div>太棒啦！要到站囉</div>
@@ -6773,15 +6789,52 @@
               </div>
             </div>
 
-            <div class="text-center bg-black/10 border border-black/15 rounded-2xl py-4 px-3 space-y-1">
-              <div class="text-xs font-black opacity-80">本趟應收金額</div>
-              <div class="text-4xl font-mono font-black tabular-nums tracking-tight">NT$ ${totalAmt.toLocaleString()}</div>
+            <div class="space-y-2.5">
+              <div class="text-center bg-black/10 border border-black/15 rounded-2xl py-3.5 px-3 space-y-1">
+                <div class="text-xs font-black opacity-80">本趟應收金額</div>
+                <div id="checkout-main-amount" class="text-4xl font-mono font-black tabular-nums tracking-tight">NT$ ${initFinalAmt.toLocaleString()}</div>
+                <div id="checkout-main-sub" class="${initSignedExtra === 0 ? 'hidden' : ''} text-[11px] font-black opacity-80 tabular-nums"></div>
+              </div>
+
+              <div class="bg-black/8 border border-black/15 rounded-2xl overflow-hidden">
+                <button id="checkout-extra-toggle-btn" type="button" onclick="toggleCheckoutExtraPanel()" class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-black active:opacity-75 transition">
+                  <span id="checkout-extra-toggle-label">＋ 額外加減（小費／等待／超時）</span>
+                  <span id="checkout-extra-toggle-arrow" class="text-xs font-black">▾</span>
+                </button>
+                <div id="checkout-extra-panel" class="hidden px-3 pb-3 pt-1 space-y-2.5 border-t border-black/10">
+                  <div class="flex flex-wrap gap-1.5">
+                    ${['小費', '等待費', '超時費', '停車/代墊', '折讓'].map((cat, idx) => `
+                      <button id="checkout-extra-chip-${idx}" type="button" onclick="selectCheckoutExtraCategory('${cat}')" class="px-2.5 py-1.5 rounded-xl text-xs font-black transition bg-white/60 border border-black/15">${cat}</button>
+                    `).join('')}
+                  </div>
+
+                  <div class="flex items-center gap-1.5">
+                    <button id="checkout-extra-sign-btn" type="button" onclick="toggleCheckoutExtraSign()" class="btn-dark-pill w-11 h-10 rounded-xl bg-[#122E50] text-white !text-white font-mono text-lg font-black shrink-0 flex items-center justify-center active:scale-95 transition">＋</button>
+                    <div class="flex-1 flex items-center gap-1.5 bg-white/85 border border-black/20 rounded-xl px-2.5 h-10">
+                      <span class="text-xs font-mono font-black opacity-75 shrink-0">NT$</span>
+                      <input id="checkout-extra-amount" type="number" inputmode="numeric" min="0" value="${checkoutExtraState.amount > 0 ? checkoutExtraState.amount : ''}" placeholder="0" oninput="onCheckoutExtraAmountInput(this.value)" class="w-full bg-transparent font-mono text-base font-black tabular-nums focus:outline-none" />
+                    </div>
+                    <button type="button" onclick="clearCheckoutExtraAmount()" class="px-2.5 h-10 rounded-xl bg-black/10 border border-black/15 text-xs font-black shrink-0 active:scale-95 transition">歸零</button>
+                  </div>
+
+                  <div class="grid grid-cols-4 gap-1.5">
+                    <button type="button" onclick="stepCheckoutExtraDelta(-100)" class="py-1.5 rounded-xl bg-white/65 border border-black/15 font-mono text-xs font-black active:scale-95 transition">-100</button>
+                    <button type="button" onclick="stepCheckoutExtraDelta(100)" class="py-1.5 rounded-xl bg-white/65 border border-black/15 font-mono text-xs font-black active:scale-95 transition">+100</button>
+                    <button type="button" onclick="stepCheckoutExtraDelta(200)" class="py-1.5 rounded-xl bg-white/65 border border-black/15 font-mono text-xs font-black active:scale-95 transition">+200</button>
+                    <button type="button" onclick="stepCheckoutExtraDelta(500)" class="py-1.5 rounded-xl bg-white/65 border border-black/15 font-mono text-xs font-black active:scale-95 transition">+500</button>
+                  </div>
+
+                  <input id="checkout-extra-note" type="text" value="${escapeHtml(checkoutExtraState.note)}" oninput="onCheckoutExtraNoteInput(this.value)" placeholder="簡短備註（選填，如：等待20分、機場停車）" class="w-full px-3 py-2 rounded-xl bg-white/85 border border-black/20 text-xs font-bold focus:outline-none" />
+
+                  <div id="checkout-extra-equation" class="bg-black/10 rounded-xl px-3 py-2 text-center font-mono text-xs font-black tabular-nums"></div>
+                </div>
+              </div>
             </div>
 
             <div class="grid grid-cols-3 gap-2.5">
-              <button type="button" onclick="quickSettleOrder('${order.id}', '刷卡'); closeOrderDetailModal();" class="btn-dark-pill py-4 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-md whitespace-nowrap active:scale-95 transition">刷卡</button>
-              <button type="button" onclick="quickSettleOrder('${order.id}', '現金'); closeOrderDetailModal();" class="btn-dark-pill py-4 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-md whitespace-nowrap active:scale-95 transition">現金</button>
-              <button type="button" onclick="quickSettleOrder('${order.id}', '第三方支付'); closeOrderDetailModal();" class="btn-dark-pill py-4 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-md whitespace-nowrap active:scale-95 transition">行動支付</button>
+              <button type="button" onclick="settleCheckoutOrderWithExtra('${order.id}', '刷卡')" class="btn-dark-pill py-4 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-md whitespace-nowrap active:scale-95 transition">刷卡</button>
+              <button type="button" onclick="settleCheckoutOrderWithExtra('${order.id}', '現金')" class="btn-dark-pill py-4 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-md whitespace-nowrap active:scale-95 transition">現金</button>
+              <button type="button" onclick="settleCheckoutOrderWithExtra('${order.id}', '第三方支付')" class="btn-dark-pill py-4 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-md whitespace-nowrap active:scale-95 transition">行動支付</button>
             </div>
           </div>
         </div>
@@ -6805,7 +6858,179 @@
         </div>
       `;
 
+      updateCheckoutExtraUI();
       modal.classList.remove('hidden');
+    }
+
+    let checkoutExtraState = {
+      orderId: '',
+      baseFare: 0,
+      expanded: false,
+      category: '小費',
+      sign: 1,
+      amount: 0,
+      note: ''
+    };
+
+    function resetCheckoutExtraState() {
+      checkoutExtraState = {
+        orderId: '',
+        baseFare: 0,
+        expanded: false,
+        category: '小費',
+        sign: 1,
+        amount: 0,
+        note: ''
+      };
+    }
+
+    function initCheckoutExtraState(order, baseFare) {
+      const existingDelta = Number(order?.extraTotal ?? order?.adjustAmount ?? 0) || 0;
+      const existingItem = Array.isArray(order?.extraItems) && order.extraItems.length > 0 ? order.extraItems[0] : null;
+      checkoutExtraState = {
+        orderId: order?.id || '',
+        baseFare: Math.max(0, Math.round(Number(baseFare) || 0)),
+        expanded: false,
+        category: existingItem?.category || (existingDelta < 0 ? '折讓' : '小費'),
+        sign: existingDelta < 0 ? -1 : 1,
+        amount: Math.abs(Math.round(existingDelta)),
+        note: String(existingItem?.note || '').trim()
+      };
+    }
+
+    function toggleCheckoutExtraPanel() {
+      checkoutExtraState.expanded = !checkoutExtraState.expanded;
+      updateCheckoutExtraUI();
+    }
+
+    function selectCheckoutExtraCategory(cat) {
+      checkoutExtraState.category = cat;
+      checkoutExtraState.sign = cat === '折讓' ? -1 : 1;
+      updateCheckoutExtraUI();
+    }
+
+    function toggleCheckoutExtraSign() {
+      checkoutExtraState.sign = checkoutExtraState.sign >= 0 ? -1 : 1;
+      updateCheckoutExtraUI();
+    }
+
+    function onCheckoutExtraAmountInput(val) {
+      const n = Math.max(0, Math.round(Number(val) || 0));
+      checkoutExtraState.amount = Number.isFinite(n) ? n : 0;
+      updateCheckoutExtraUI(false);
+    }
+
+    function stepCheckoutExtraDelta(delta) {
+      const currentSigned = checkoutExtraState.sign * checkoutExtraState.amount;
+      let nextSigned = currentSigned + delta;
+      if (checkoutExtraState.baseFare + nextSigned < 0) {
+        nextSigned = -checkoutExtraState.baseFare;
+      }
+      checkoutExtraState.sign = nextSigned < 0 ? -1 : (nextSigned > 0 ? 1 : (checkoutExtraState.category === '折讓' ? -1 : 1));
+      checkoutExtraState.amount = Math.abs(Math.round(nextSigned));
+      updateCheckoutExtraUI(true);
+    }
+
+    function clearCheckoutExtraAmount() {
+      checkoutExtraState.amount = 0;
+      checkoutExtraState.sign = checkoutExtraState.category === '折讓' ? -1 : 1;
+      checkoutExtraState.note = '';
+      const noteEl = document.getElementById('checkout-extra-note');
+      if (noteEl) noteEl.value = '';
+      updateCheckoutExtraUI(true);
+    }
+
+    function onCheckoutExtraNoteInput(val) {
+      checkoutExtraState.note = String(val || '').trim();
+    }
+
+    function updateCheckoutExtraUI(syncInputVal = true) {
+      const base = checkoutExtraState.baseFare;
+      let signedExtra = checkoutExtraState.sign * checkoutExtraState.amount;
+      if (base + signedExtra < 0) {
+        signedExtra = -base;
+      }
+      const finalAmt = Math.max(0, base + signedExtra);
+
+      const panel = document.getElementById('checkout-extra-panel');
+      const arrow = document.getElementById('checkout-extra-toggle-arrow');
+      const toggleLabel = document.getElementById('checkout-extra-toggle-label');
+      const mainAmtEl = document.getElementById('checkout-main-amount');
+      const mainSubEl = document.getElementById('checkout-main-sub');
+      const signBtn = document.getElementById('checkout-extra-sign-btn');
+      const amtInput = document.getElementById('checkout-extra-amount');
+      const eqEl = document.getElementById('checkout-extra-equation');
+
+      if (panel) panel.classList.toggle('hidden', !checkoutExtraState.expanded);
+      if (arrow) arrow.textContent = checkoutExtraState.expanded ? '▴' : '▾';
+      if (toggleLabel) {
+        toggleLabel.textContent = signedExtra !== 0
+          ? `額外加減：${checkoutExtraState.category} ${signedExtra > 0 ? '+' : '-'}$${Math.abs(signedExtra).toLocaleString()}`
+          : '＋ 額外加減（小費／等待／超時）';
+      }
+      if (mainAmtEl) mainAmtEl.textContent = `NT$ ${finalAmt.toLocaleString()}`;
+      if (mainSubEl) {
+        if (signedExtra !== 0) {
+          mainSubEl.textContent = `原車資 $${base.toLocaleString()} ${signedExtra > 0 ? '+' : '-'} $${Math.abs(signedExtra).toLocaleString()}（${checkoutExtraState.category}）`;
+          mainSubEl.classList.remove('hidden');
+        } else {
+          mainSubEl.classList.add('hidden');
+        }
+      }
+      if (signBtn) signBtn.textContent = checkoutExtraState.sign >= 0 ? '＋' : '－';
+      if (syncInputVal && amtInput) {
+        amtInput.value = checkoutExtraState.amount > 0 ? String(checkoutExtraState.amount) : '';
+      }
+      if (eqEl) {
+        const signSymbol = signedExtra >= 0 ? '+' : '−';
+        eqEl.textContent = `原車資 $${base.toLocaleString()} ${signSymbol} $${Math.abs(signedExtra).toLocaleString()} ＝ 最終 NT$ ${finalAmt.toLocaleString()}`;
+      }
+
+      const cats = ['小費', '等待費', '超時費', '停車/代墊', '折讓'];
+      cats.forEach((cat, idx) => {
+        const chip = document.getElementById(`checkout-extra-chip-${idx}`);
+        if (!chip) return;
+        const active = checkoutExtraState.category === cat;
+        chip.className = active
+          ? 'btn-dark-pill px-2.5 py-1.5 rounded-xl bg-[#122E50] text-white !text-white text-xs font-black shadow-sm transition'
+          : 'px-2.5 py-1.5 rounded-xl bg-white/60 border border-black/15 text-xs font-black transition';
+      });
+    }
+
+    function settleCheckoutOrderWithExtra(orderId, method) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      const baseFare = checkoutExtraState.orderId === orderId
+        ? checkoutExtraState.baseFare
+        : (Number.isFinite(Number(order.baseFare)) ? Number(order.baseFare) : (Number(order.fare) || 0));
+
+      let signedExtra = checkoutExtraState.orderId === orderId
+        ? (checkoutExtraState.sign * checkoutExtraState.amount)
+        : (Number(order.adjustAmount) || 0);
+      if (baseFare + signedExtra < 0) signedExtra = -baseFare;
+      signedExtra = Math.round(signedExtra);
+
+      order.baseFare = baseFare;
+      order.fare = baseFare;
+      order.adjustAmount = signedExtra;
+      order.extraTotal = signedExtra;
+      if (signedExtra !== 0) {
+        const noteText = String(checkoutExtraState.note || '').trim();
+        order.extraItems = [{
+          category: checkoutExtraState.category || (signedExtra < 0 ? '折讓' : '小費'),
+          amount: signedExtra,
+          note: noteText
+        }];
+        order.adjustNote = [order.extraItems[0].category, noteText].filter(Boolean).join('：');
+      } else {
+        order.extraItems = [];
+        order.adjustNote = '';
+      }
+
+      quickSettleOrder(orderId, method);
+      renderFinanceTab();
+      closeOrderDetailModal();
     }
 
     function renderCompletedOrdersList() {
@@ -6929,11 +7154,11 @@
 
     function matchesFinancePaymentFilter(order, filterKey) {
       if (!filterKey || filterKey === 'all') return true;
-      const pm = String(order?.paymentMethod || '現金').trim();
-      if (filterKey === 'cash') return pm === '現金' || pm === '';
+      const pm = String(order?.paymentMethod ?? '').trim();
+      if (filterKey === 'cash') return pm === '現金';
       if (filterKey === 'card') return pm === '刷卡';
       if (filterKey === 'mobile') return pm === '第三方支付' || pm === '行動支付';
-      if (filterKey === 'other') return pm !== '現金' && pm !== '' && pm !== '刷卡' && pm !== '第三方支付' && pm !== '行動支付';
+      if (filterKey === 'other') return pm !== '現金' && pm !== '刷卡' && pm !== '第三方支付' && pm !== '行動支付';
       return true;
     }
 
@@ -6986,7 +7211,7 @@
         if (o.paymentMethod === '刷卡') card += amt;
         else if (o.paymentMethod === '匯款') transfer += amt;
         else if (o.paymentMethod === '第三方支付' || o.paymentMethod === '行動支付') thirdParty += amt;
-        else if (o.paymentMethod === '簽單') signBill += amt;
+        else if (o.paymentMethod === '簽單' || o.paymentMethod === '其他' || o.paymentMethod === '') signBill += amt;
         else cash += amt;
       });
 
@@ -7000,6 +7225,7 @@
       const periodNames = { today: '今日', week: '本週', month: '本月', all: '累計' };
       const elNetLabel = document.getElementById('finance-net-label');
       const elNetAmt = document.getElementById('finance-net-amount');
+      const elNetEq = document.getElementById('finance-net-eq');
       const elTot = document.getElementById('finance-total-amount');
       const elFeesSub = document.getElementById('finance-fees-subtotal');
       const elCostSub = document.getElementById('finance-cost-subtotal');
@@ -7019,6 +7245,7 @@
 
       if (elNetLabel) elNetLabel.textContent = `🪙 ${periodNames[financePeriod] || '本月'}實賺淨利`;
       if (elNetAmt) elNetAmt.textContent = `NT$ ${netProfit.toLocaleString()}`;
+      if (elNetEq) elNetEq.textContent = `NT$ ${netProfit.toLocaleString()}`;
       if (elTot) elTot.textContent = `+$${total.toLocaleString()}`;
       if (elFeesSub) elFeesSub.textContent = `-$${totalFees.toLocaleString()}`;
       if (elCostSub) elCostSub.textContent = `-$${totalOperatingCost.toLocaleString()}`;
@@ -7042,24 +7269,47 @@
 
       const expListEl = document.getElementById('finance-expense-list');
       if (expListEl) {
-        expListEl.innerHTML = periodExpenses.length === 0
-          ? ''
-          : periodExpenses.map(e => {
-              const isAdv = isAdvanceExpense(e);
-              return `
-                <div class="flex items-center justify-between bg-cream-bg border border-cream-border rounded-xl px-3 py-2 text-xs gap-2">
-                  <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
-                    <span class="px-1.5 py-0.5 rounded-md text-[10px] font-black ${isAdv ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}">${isAdv ? '代墊' : '成本'}</span>
-                    <span class="font-black text-cream-text">${escapeHtml(e.category)}</span>
-                    <span class="text-cream-muted font-bold">${escapeHtml(formatChineseDate(e.date))}${e.note ? ' • ' + escapeHtml(e.note) : ''}</span>
-                  </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    <span class="font-mono font-black tabular-nums ${isAdv ? 'text-amber-700' : 'text-rose-600'}">${isAdv ? '' : '-'}$${(Number(e.amount) || 0).toLocaleString()}</span>
-                    <button type="button" data-skip-global-sound="1" onclick="deleteFinanceExpense('${e.id}')" class="text-cream-muted hover:text-rose-600 font-black px-1">✕</button>
-                  </div>
+        if (periodExpenses.length === 0) {
+          expListEl.innerHTML = '';
+        } else {
+          const renderExpRow = (e, isAdv) => `
+            <div class="flex items-center justify-between bg-cream-bg border border-cream-border rounded-xl px-3 py-2 text-xs gap-2">
+              <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
+                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-black ${isAdv ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}">${isAdv ? '代墊' : '成本'}</span>
+                <span class="font-black text-cream-text">${escapeHtml(e.category)}</span>
+                <span class="text-cream-muted font-bold">${escapeHtml(formatChineseDate(e.date))}${e.note ? ' • ' + escapeHtml(e.note) : ''}</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-mono font-black tabular-nums text-right ${isAdv ? 'text-amber-700' : 'text-rose-600'}">${isAdv ? '' : '-'}$${(Number(e.amount) || 0).toLocaleString()}</span>
+                <button type="button" data-skip-global-sound="1" onclick="deleteFinanceExpense('${e.id}')" class="text-cream-muted hover:text-rose-600 font-black px-1">✕</button>
+              </div>
+            </div>
+          `;
+          const sections = [];
+          if (costExpenses.length > 0) {
+            sections.push(`
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-[11px] font-black text-rose-600 px-1">
+                  <span>🔴 跑車成本（扣淨利）</span>
+                  <span class="font-mono tabular-nums">-$${costExpenseSum.toLocaleString()}</span>
                 </div>
-              `;
-            }).join('');
+                ${costExpenses.map(e => renderExpRow(e, false)).join('')}
+              </div>
+            `);
+          }
+          if (advanceExpenses.length > 0) {
+            sections.push(`
+              <div class="space-y-1.5 pt-1 border-t border-dashed border-cream-border">
+                <div class="flex items-center justify-between text-[11px] font-black text-amber-700 px-1">
+                  <span>🟡 代墊款項（另計待收回）</span>
+                  <span class="font-mono tabular-nums">$${advanceSum.toLocaleString()}</span>
+                </div>
+                ${advanceExpenses.map(e => renderExpRow(e, true)).join('')}
+              </div>
+            `);
+          }
+          expListEl.innerHTML = sections.join('');
+        }
       }
 
       const filteredDone = done.filter(o => matchesFinancePaymentFilter(o, financePaymentFilter));
@@ -7076,9 +7326,9 @@
           ? `<div class="bg-cream-card border border-cream-border rounded-2xl p-6 text-center text-xs font-bold text-cream-muted">此篩選條件下尚無已結案車資明細</div>`
           : filteredDone.map(o => {
               const amt = (Number(o.fare) || 0) + (Number(o.adjustAmount) || 0);
-              const payLabel = o.paymentMethod === '第三方支付' ? '行動支付' : (o.paymentMethod || '現金');
+              const payLabel = o.paymentMethod === '第三方支付' ? '行動支付' : (o.paymentMethod === '' ? '未指定' : (o.paymentMethod || '現金'));
               return `
-                <div data-skip-global-sound="1" onclick="playNintendoHookSound('coin'); openOrderDetailModal('${o.id}', true);" class="bg-cream-card border border-cream-border rounded-2xl p-3.5 flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition">
+                <div data-skip-global-sound="1" onclick="playNintendoHookSound('coin'); openFinanceLedgerDetailModal('${o.id}');" class="bg-cream-card border border-cream-border rounded-2xl p-3.5 flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition">
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5 text-xs font-black text-cream-text flex-wrap">
                       <span>${escapeHtml(formatChineseDate(o.date))} ${formatTime24H(o.time)} • ${escapeHtml(o.passengerName)}</span>
@@ -7095,6 +7345,272 @@
       }
     }
 
+    function syncFinanceEditPaymentPills(selectedVal) {
+      const sel = document.getElementById('fin-edit-payment');
+      if (sel && sel.value !== selectedVal) sel.value = selectedVal;
+      const pillVals = ['現金', '刷卡', '第三方支付', '其他', ''];
+      pillVals.forEach((v, idx) => {
+        const btn = document.getElementById(`fin-edit-pay-pill-${idx}`);
+        if (!btn) return;
+        const active = selectedVal === v || (v === '第三方支付' && selectedVal === '行動支付') || (v === '其他' && (selectedVal === '匯款' || selectedVal === '簽單'));
+        btn.className = active
+          ? 'py-2 px-1 rounded-xl bg-amber-400 text-[#0B192C] text-xs font-black shadow-sm transition'
+          : 'py-2 px-1 rounded-xl bg-white/10 hover:bg-white/18 text-white/90 text-xs font-bold transition';
+      });
+    }
+
+    function openFinanceLedgerDetailModal(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      const modal = document.getElementById('order-detail-modal');
+      const sheet = document.getElementById('order-detail-sheet');
+      const handle = document.getElementById('order-detail-handle');
+      const body = document.getElementById('order-detail-body');
+      const footer = document.getElementById('order-detail-footer');
+      if (!order || !modal || !body || !footer) return;
+
+      if (sheet) {
+        sheet.className = 'w-full max-w-[480px] bg-[#0E1726] text-white rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-white/15 flex flex-col max-h-[92vh] overflow-hidden';
+      }
+      if (handle) handle.classList.remove('hidden');
+      footer.className = 'px-4 py-3.5 bg-[#0B1320] border-t border-white/10 shrink-0';
+
+      const rawExtraList = Array.isArray(order.extraItems)
+        ? order.extraItems
+        : (Array.isArray(order.extraAdjustments) ? order.extraAdjustments : []);
+      const validExtraItems = rawExtraList
+        .filter(it => it && Number.isFinite(Number(it.amount)) && Math.round(Number(it.amount)) !== 0)
+        .map(it => ({
+          category: String(it.category || (Number(it.amount) < 0 ? '折讓' : '額外加價')).trim(),
+          amount: Math.round(Number(it.amount)),
+          note: String(it.note || '').trim()
+        }));
+
+      const hasExplicitBase = order.baseFare !== undefined && order.baseFare !== null && Number.isFinite(Number(order.baseFare));
+      const baseFareAmt = hasExplicitBase
+        ? Math.max(0, Math.round(Number(order.baseFare)))
+        : Math.max(0, Math.round(Number(order.fare) || 0));
+
+      const fallbackDelta = Math.round(Number(order.extraTotal ?? order.adjustAmount ?? 0) || 0);
+      if (validExtraItems.length === 0 && fallbackDelta !== 0) {
+        validExtraItems.push({
+          category: fallbackDelta < 0 ? '折讓' : '額外加價',
+          amount: fallbackDelta,
+          note: String(order.adjustNote || '').trim()
+        });
+      }
+
+      const extraSumAmt = validExtraItems.reduce((s, it) => s + it.amount, 0);
+      const currentTotalAmt = Math.max(0, baseFareAmt + extraSumAmt);
+
+      const extraBreakdownRowsHtml = validExtraItems.length > 0
+        ? validExtraItems.map(it => {
+            const isNeg = it.amount < 0;
+            const signStr = isNeg ? '-' : '+';
+            return `
+              <div class="flex items-baseline justify-between gap-2 text-xs">
+                <span class="text-slate-300 font-bold min-w-0 break-words">
+                  <span class="font-black ${isNeg ? 'text-rose-300' : 'text-emerald-300'}">${escapeHtml(it.category)}</span>${it.note ? `<span class="text-slate-400">（${escapeHtml(it.note)}）</span>` : ''}
+                </span>
+                <span class="font-mono font-black tabular-nums shrink-0 ${isNeg ? 'text-rose-300' : 'text-emerald-300'}">${signStr}$${Math.abs(it.amount).toLocaleString()}</span>
+              </div>
+            `;
+          }).join('')
+        : `<div class="text-xs font-bold text-slate-400">無額外加減</div>`;
+
+      const normalizedPm = order.paymentMethod === '行動支付'
+        ? '第三方支付'
+        : (order.paymentMethod === undefined || order.paymentMethod === null ? '現金' : String(order.paymentMethod));
+
+      const paymentOpts = [
+        { val: '現金', label: '現金' },
+        { val: '刷卡', label: '刷卡' },
+        { val: '第三方支付', label: '行動支付' },
+        { val: '其他', label: '其他' },
+        { val: '匯款', label: '匯款（歸類其他）' },
+        { val: '簽單', label: '簽單（歸類其他）' },
+        { val: '', label: '未指定' }
+      ];
+      if (!paymentOpts.some(o => o.val === normalizedPm)) {
+        paymentOpts.push({ val: normalizedPm, label: normalizedPm });
+      }
+      const optionsHtml = paymentOpts.map(o =>
+        `<option value="${escapeHtml(o.val)}" ${normalizedPm === o.val ? 'selected' : ''}>${escapeHtml(o.label)}</option>`
+      ).join('');
+
+      body.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xl font-black text-white leading-tight">💰 帳務明細修正</div>
+              <div class="text-sm font-bold text-slate-300 mt-1 whitespace-nowrap">${escapeHtml(formatChineseDate(order.date))} ${escapeHtml(formatTime24H(order.time || ''))} • ${escapeHtml(order.passengerName || '貴賓')}</div>
+              <div class="text-xs font-bold text-slate-400 truncate mt-0.5">${escapeHtml(formatAirportShortLabel(order.pickupLocation))} → ${escapeHtml(formatAirportShortLabel(order.dropoffLocation))}</div>
+            </div>
+            <button type="button" onclick="closeOrderDetailModal()" class="w-9 h-9 rounded-full bg-white/12 hover:bg-white/20 text-base font-black text-white flex items-center justify-center shrink-0 active:scale-95 transition">
+              ✕
+            </button>
+          </div>
+
+          <div class="bg-[#162235] border border-white/12 rounded-2xl p-4 space-y-4">
+            <div class="bg-[#0B1422] border border-white/10 rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-baseline justify-between gap-2 text-sm">
+                <span class="font-bold text-slate-300">原車資</span>
+                <span class="font-mono font-black text-white tabular-nums">NT$ ${baseFareAmt.toLocaleString()}</span>
+              </div>
+
+              <div class="pt-2 border-t border-white/10 space-y-1.5">
+                <div class="flex items-baseline justify-between gap-2 text-[11px] font-bold text-slate-400">
+                  <span>額外加減明細</span>
+                  ${extraSumAmt !== 0 ? `<span class="font-mono font-black tabular-nums ${extraSumAmt < 0 ? 'text-rose-300' : 'text-emerald-300'}">小計 ${extraSumAmt < 0 ? '-' : '+'}$${Math.abs(extraSumAmt).toLocaleString()}</span>` : ''}
+                </div>
+                ${extraBreakdownRowsHtml}
+              </div>
+
+              <div class="pt-2.5 border-t border-white/15">
+                <label for="fin-edit-amount" class="block text-xs font-black text-amber-300 mb-1.5">實收總計（可手動修正，非負整數）</label>
+                <div class="flex items-center gap-2.5 bg-[#121D2F] border border-slate-500/40 focus-within:border-amber-400 rounded-xl px-3.5 py-2 transition">
+                  <span class="text-xl font-mono font-black text-amber-300 shrink-0">NT$</span>
+                  <input id="fin-edit-amount" type="number" inputmode="numeric" min="0" step="10" value="${currentTotalAmt}" data-orig-amount="${currentTotalAmt}" data-base-fare="${baseFareAmt}" data-has-extras="${validExtraItems.length > 0 ? '1' : '0'}" class="w-full bg-transparent font-mono text-3xl font-black text-white tabular-nums focus:outline-none" />
+                </div>
+                <div id="fin-edit-error" class="hidden text-xs font-black text-rose-400 mt-1.5"></div>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label for="fin-edit-payment" class="block text-xs font-bold text-slate-300">付款方式</label>
+              <div class="grid grid-cols-5 gap-1.5">
+                <button id="fin-edit-pay-pill-0" type="button" data-skip-global-sound="1" onclick="syncFinanceEditPaymentPills('現金')" class="py-2 px-1 rounded-xl text-xs font-bold transition">現金</button>
+                <button id="fin-edit-pay-pill-1" type="button" data-skip-global-sound="1" onclick="syncFinanceEditPaymentPills('刷卡')" class="py-2 px-1 rounded-xl text-xs font-bold transition">刷卡</button>
+                <button id="fin-edit-pay-pill-2" type="button" data-skip-global-sound="1" onclick="syncFinanceEditPaymentPills('第三方支付')" class="py-2 px-1 rounded-xl text-xs font-bold transition">行動支付</button>
+                <button id="fin-edit-pay-pill-3" type="button" data-skip-global-sound="1" onclick="syncFinanceEditPaymentPills('其他')" class="py-2 px-1 rounded-xl text-xs font-bold transition">其他</button>
+                <button id="fin-edit-pay-pill-4" type="button" data-skip-global-sound="1" onclick="syncFinanceEditPaymentPills('')" class="py-2 px-1 rounded-xl text-xs font-bold transition">未指定</button>
+              </div>
+              <select id="fin-edit-payment" onchange="syncFinanceEditPaymentPills(this.value)" class="sheet-dark-input w-full px-3.5 py-2.5 rounded-xl text-base font-black">
+                ${optionsHtml}
+              </select>
+            </div>
+          </div>
+
+          <details class="bg-[#09121F] text-white rounded-2xl p-3.5 border border-white/15">
+            <summary class="list-none cursor-pointer select-none flex items-center justify-between gap-2">
+              <span class="text-sm font-black text-amber-300">📄 原始單訊（核對用）</span>
+              <span class="text-xs font-bold text-slate-300">展開查看 ▾</span>
+            </summary>
+            <div class="pt-3 space-y-2.5">
+              <div class="flex justify-end">
+                <button type="button" onclick="copyEditRawOrderText('${order.id}', this)" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-black text-white active:scale-95 transition">
+                  📋 複製原文
+                </button>
+              </div>
+              <div class="max-h-52 overflow-y-auto bg-black/35 p-3.5 rounded-xl font-mono text-sm text-white/95 whitespace-pre-wrap leading-7 select-all">${escapeHtml(order.rawText || '此筆訂單未保留原始文字')}</div>
+            </div>
+          </details>
+        </div>
+      `;
+
+      footer.innerHTML = `
+        <div class="space-y-2.5">
+          ${order.completed ? `
+            <button type="button" onclick="reopenCompletedOrder('${order.id}')" class="w-full py-2.5 rounded-2xl bg-amber-400/20 border border-amber-300/50 text-amber-200 text-xs font-black active:scale-95 transition">
+              ↩ 誤按結案？退回進行中任務
+            </button>
+          ` : ''}
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="closeOrderDetailModal()" class="w-full py-3.5 rounded-2xl bg-white/12 hover:bg-white/20 text-white text-base font-black active:scale-95 transition">
+              取消
+            </button>
+            <button type="button" data-skip-global-sound="1" onclick="saveFinanceLedgerOrderEdit('${order.id}')" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-[#062016] text-base font-black shadow-sm active:scale-95 transition">
+              💾 儲存修改
+            </button>
+          </div>
+          <button type="button" onclick="deleteSingleOrder('${order.id}')" class="w-full py-2 rounded-2xl bg-transparent text-rose-400 text-xs font-bold active:opacity-75 transition">
+            🗑 刪除此筆訂車單
+          </button>
+        </div>
+      `;
+
+      syncFinanceEditPaymentPills(normalizedPm);
+      modal.classList.remove('hidden');
+    }
+
+    function saveFinanceLedgerOrderEdit(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      const amtInput = document.getElementById('fin-edit-amount');
+      const paySelect = document.getElementById('fin-edit-payment');
+      const errEl = document.getElementById('fin-edit-error');
+      const origAmt = Math.max(0, Math.round(Number(amtInput?.dataset.origAmount) || ((Number(order.fare) || 0) + (Number(order.adjustAmount) || 0))));
+      const baseFareAmt = Math.max(0, Math.round(Number(amtInput?.dataset.baseFare ?? order.baseFare ?? order.fare) || 0));
+      const hadExtras = amtInput?.dataset.hasExtras === '1';
+
+      const rawStr = String(amtInput?.value ?? '').trim();
+      const parsed = Number(rawStr);
+      if (!rawStr || !Number.isFinite(parsed) || parsed < 0 || !Number.isInteger(parsed)) {
+        if (amtInput) amtInput.value = String(origAmt);
+        if (errEl) {
+          errEl.textContent = '⚠️ 請輸入有效的非負整數金額，已還原為原金額';
+          errEl.classList.remove('hidden');
+        }
+        playNintendoHookSound('invalid');
+        showBanner('⚠️ 金額格式無效', '請輸入 0 或以上的整數金額，已還原為原金額', false);
+        return;
+      }
+
+      if (errEl) errEl.classList.add('hidden');
+      const nextPayMethod = paySelect ? String(paySelect.value) : (order.paymentMethod || '現金');
+
+      if (parsed !== origAmt) {
+        if (hadExtras) {
+          const newDelta = parsed - baseFareAmt;
+          order.baseFare = baseFareAmt;
+          order.fare = baseFareAmt;
+          order.adjustAmount = newDelta;
+          order.extraTotal = newDelta;
+          if (newDelta === 0) {
+            order.extraItems = [];
+            order.adjustNote = '';
+          } else {
+            const prevItems = Array.isArray(order.extraItems)
+              ? order.extraItems.filter(it => it && Number.isFinite(Number(it.amount)) && Math.round(Number(it.amount)) !== 0)
+              : [];
+            const prevSum = prevItems.reduce((s, it) => s + Math.round(Number(it.amount)), 0);
+            const diff = newDelta - prevSum;
+            if (diff !== 0) {
+              prevItems.push({
+                category: diff < 0 ? '折讓' : '帳務調整',
+                amount: diff,
+                note: '帳務手動修正'
+              });
+            }
+            order.extraItems = prevItems;
+            order.adjustNote = prevItems.map(it => `${it.category}${it.note ? '：' + it.note : ''}`).join('／');
+          }
+        } else {
+          order.baseFare = parsed;
+          order.fare = parsed;
+          order.adjustAmount = 0;
+          order.extraTotal = 0;
+          order.extraItems = [];
+          order.adjustNote = '';
+        }
+      }
+
+      order.paymentMethod = nextPayMethod;
+      if (order.fleetRate === undefined || order.fleetRate === null || isNaN(order.fleetRate)) {
+        order.fleetRate = loadFleetRate();
+      }
+      order.fleetFee = Math.round(parsed * Number(order.fleetRate) / 100);
+
+      saveOrders();
+      renderFinanceTab();
+      if (currentFilter === 'completed') renderCompletedOrdersList();
+      if (currentTab === 'schedule') renderScheduleTab();
+      closeOrderDetailModal();
+
+      const payDisplay = nextPayMethod === '第三方支付' ? '行動支付' : (nextPayMethod === '' ? '未指定' : nextPayMethod);
+      playNintendoHookSound('coin');
+      showBanner('✅ 帳務明細已更新', `實收 NT$ ${parsed.toLocaleString()}（${payDisplay}），總營收與淨利已同步重算`, false);
+    }
+
     function setFinancePeriod(period) {
       financePeriod = period;
       playNintendoHookSound('coin');
@@ -7108,30 +7624,45 @@
       renderFinanceTab();
     }
 
-    function promptMonthlyGoal() {
-      const curr = Number(localStorage.getItem(MONTHLY_GOAL_STORAGE_KEY)) || 80000;
-      const presets = [50000, 80000, 100000, 120000, 150000];
-      const nextIdx = (presets.indexOf(curr) + 1) % presets.length;
-      const nextGoal = presets[nextIdx];
-      localStorage.setItem(MONTHLY_GOAL_STORAGE_KEY, String(nextGoal));
-      renderFinanceTab();
-      showBanner('🏆 已切換本月目標', `新的每月目標：NT$ ${nextGoal.toLocaleString()}`, false);
+    let selectedExpenseMode = 'cost';
+
+    function setExpenseEntryMode(mode) {
+      selectedExpenseMode = mode === 'advance' ? 'advance' : 'cost';
+      const btnCost = document.getElementById('exp-mode-cost');
+      const btnAdv = document.getElementById('exp-mode-advance');
+      const boxCost = document.getElementById('exp-cats-cost');
+      const boxAdv = document.getElementById('exp-cats-advance');
+      if (btnCost) {
+        btnCost.className = selectedExpenseMode === 'cost'
+          ? 'py-2 rounded-xl bg-[#122E50] text-white text-xs font-black shadow-sm transition'
+          : 'py-2 rounded-xl text-cream-text text-xs font-black transition';
+      }
+      if (btnAdv) {
+        btnAdv.className = selectedExpenseMode === 'advance'
+          ? 'py-2 rounded-xl bg-amber-500 text-[#0B192C] text-xs font-black shadow-sm transition'
+          : 'py-2 rounded-xl text-cream-text text-xs font-black transition';
+      }
+      if (boxCost) boxCost.classList.toggle('hidden', selectedExpenseMode !== 'cost');
+      if (boxAdv) boxAdv.classList.toggle('hidden', selectedExpenseMode !== 'advance');
+      selectExpenseCategory(selectedExpenseMode === 'advance' ? '🧾 停車代墊' : '⛽ 加油');
     }
 
     function selectExpenseCategory(cat) {
       selectedExpenseCat = cat;
       playNintendoHookSound('coin');
-      const cats = ['⛽ 加油', '🛣 eTag', '🅿️ 停車', '🧽 洗車', '🧾 代墊'];
+      const cats = ['⛽ 加油', '🛣 eTag', '🅿️ 停車', '🧽 洗車', '🧾 停車代墊', '🎫 過路/門票代墊', '📦 其他代墊'];
       cats.forEach((c, idx) => {
         const btn = document.getElementById(`exp-cat-${idx}`);
         if (!btn) return;
+        const isAdvBtn = idx >= 4;
         btn.className = c === cat
-          ? 'py-2 rounded-xl bg-[#122E50] text-white text-[11px] font-black transition'
+          ? (isAdvBtn ? 'py-2 rounded-xl bg-amber-500 text-[#0B192C] text-[11px] font-black transition' : 'py-2 rounded-xl bg-[#122E50] text-white text-[11px] font-black transition')
           : 'py-2 rounded-xl bg-cream-pill text-cream-text text-[11px] font-black transition';
       });
       const hintEl = document.getElementById('expense-type-hint');
       if (hintEl) {
-        const isAdv = isAdvanceExpense({ category: cat });
+        const isAdv = selectedExpenseMode === 'advance' || isAdvanceExpense({ category: cat });
+        hintEl.className = isAdv ? 'text-[11px] font-bold text-amber-700' : 'text-[11px] font-bold text-rose-600';
         hintEl.textContent = isAdv
           ? '目前歸類：代墊款項（另計待收回，不會從淨利扣除）'
           : '目前歸類：跑車成本（會從當期實賺淨利扣除）';
@@ -7167,7 +7698,7 @@
       }
       const now = new Date();
       const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-      const isAdv = isAdvanceExpense({ category: selectedExpenseCat });
+      const isAdv = selectedExpenseMode === 'advance' || isAdvanceExpense({ category: selectedExpenseCat });
       expenses.unshift({
         id: `exp_${Date.now()}`,
         date: dateStr,
@@ -7239,7 +7770,7 @@
         if (o.paymentMethod === '刷卡') card += amt;
         else if (o.paymentMethod === '匯款') transfer += amt;
         else if (o.paymentMethod === '第三方支付' || o.paymentMethod === '行動支付') thirdParty += amt;
-        else if (o.paymentMethod === '簽單') signBill += amt;
+        else if (o.paymentMethod === '簽單' || o.paymentMethod === '其他' || o.paymentMethod === '') signBill += amt;
         else cash += amt;
       });
       const costExpTotal = costExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
@@ -7253,7 +7784,7 @@
       const payFilterLabels = { all: '全部付款', cash: '僅現金', card: '僅刷卡', mobile: '僅行動支付', other: '其他付款' };
       const filteredDone = done.filter(o => matchesFinancePaymentFilter(o, financePaymentFilter));
       const incomeLines = filteredDone.map((o, idx) => {
-        const payLabel = o.paymentMethod === '第三方支付' ? '行動支付' : (o.paymentMethod || '現金');
+        const payLabel = o.paymentMethod === '第三方支付' ? '行動支付' : (o.paymentMethod === '' ? '未指定' : (o.paymentMethod || '現金'));
         const amt = (Number(o.fare) || 0) + (Number(o.adjustAmount) || 0);
         return `${idx + 1}. ${formatChineseDate(o.date)} ${formatTime24H(o.time)} ${o.passengerName || '貴賓'} $${amt.toLocaleString()}（${payLabel}）`;
       });
@@ -7262,13 +7793,15 @@
 
       const reportText = [
         `【遊俠接送｜${periodNames[financePeriod] || ''}對帳報表（共 ${done.length} 趟）】`,
-        `總車資營收：NT$ ${total.toLocaleString()}`,
-        `－ 抽費與回金：-$${totalFees.toLocaleString()}（車行抽費 $${totalFleetFee.toLocaleString()} ＋ 同業回金 $${totalCommission.toLocaleString()}）`,
-        `－ 跑車成本：-$${totalOperatingCost.toLocaleString()}（油/過路 $${totalFuelTolls.toLocaleString()} ＋ 記帳成本 $${costExpTotal.toLocaleString()}）`,
+        `━━━━━━━━━━━━`,
+        `總營收　　：+$${total.toLocaleString()}`,
+        `－ 抽費　　：-$${totalFees.toLocaleString()}（車行 $${totalFleetFee.toLocaleString()} ＋ 回金 $${totalCommission.toLocaleString()}）`,
+        `－ 跑車支出：-$${totalOperatingCost.toLocaleString()}（油/過路 $${totalFuelTolls.toLocaleString()} ＋ 記帳成本 $${costExpTotal.toLocaleString()}）`,
         `＝ 實賺淨利：NT$ ${net.toLocaleString()}`,
-        `收款分類：現金 $${cash.toLocaleString()} ｜ 刷卡 $${card.toLocaleString()} ｜ 行動支付 $${thirdParty.toLocaleString()} ｜ 匯款 $${transfer.toLocaleString()} ｜ 簽單 $${signBill.toLocaleString()}`,
+        `━━━━━━━━━━━━`,
+        `收款分布：現金 $${cash.toLocaleString()} ｜ 刷卡 $${card.toLocaleString()} ｜ 行動支付 $${thirdParty.toLocaleString()} ｜ 匯款 $${transfer.toLocaleString()} ｜ 簽單 $${signBill.toLocaleString()}`,
         `總行駛里程：${totalMileage.toFixed(1)} km`,
-        advTotal > 0 ? `代墊款項（另計不扣淨利）：$${advTotal.toLocaleString()}` : '',
+        advTotal > 0 ? `代墊款項（另計待收回，不扣淨利）：$${advTotal.toLocaleString()}` : '',
         incomeLines.length ? `\n[車資明細｜${payFilterLabels[financePaymentFilter] || '全部'}]\n${incomeLines.join('\n')}` : '',
         costLines.length ? `\n[跑車成本明細]\n${costLines.join('\n')}` : '',
         advLines.length ? `\n[代墊明細（待收回）]\n${advLines.join('\n')}` : ''
