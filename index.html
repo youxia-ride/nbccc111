@@ -316,55 +316,105 @@
       from { transform: translate(-50%, -50%) rotate(0deg); }
       to { transform: translate(-50%, -50%) rotate(360deg); }
     }
+    #order-detail-modal #order-detail-sheet .rgb-card-glow,
+    body.dark-mode .rgb-card-glow,
     .rgb-card-glow {
       position: relative;
       z-index: 0;
-      padding: 3px;
-      border-radius: 1.25rem;
-      overflow: hidden;
+      padding: 4px !important;
+      border: none !important;
+      border-radius: 1.35rem !important;
+      overflow: visible !important;
       isolation: isolate;
+      background: linear-gradient(
+        90deg,
+        #FF3B30,
+        #FF9500,
+        #FFCC00,
+        #34C759,
+        #00C7BE,
+        #007AFF,
+        #AF52DE,
+        #FF2D55,
+        #FF3B30
+      ) !important;
+      background-size: 400% 400% !important;
+      animation: rgbBorderFlow 2.2s linear infinite !important;
       box-shadow:
-        0 0 16px rgba(245, 158, 11, 0.30),
-        0 0 24px rgba(56, 189, 248, 0.18),
-        0 8px 22px rgba(11, 25, 44, 0.24);
+        0 0 18px rgba(255, 59, 48, 0.36),
+        0 0 28px rgba(251, 191, 36, 0.56),
+        0 0 38px rgba(56, 189, 248, 0.42),
+        0 10px 26px rgba(11, 25, 44, 0.28) !important;
     }
-    .rgb-card-glow::before {
+    #order-detail-modal #order-detail-sheet .rgb-card-glow::after,
+    .rgb-card-glow::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      z-index: -1;
+      border-radius: 1.55rem;
+      pointer-events: none;
+      background: linear-gradient(
+        120deg,
+        rgba(255, 59, 48, 0.7),
+        rgba(255, 204, 0, 0.7),
+        rgba(52, 199, 89, 0.7),
+        rgba(0, 199, 190, 0.7),
+        rgba(0, 122, 255, 0.7),
+        rgba(175, 82, 222, 0.7),
+        rgba(255, 45, 85, 0.7)
+      );
+      background-size: 350% 350%;
+      filter: blur(11px);
+      opacity: 0.85;
+      animation: rgbBorderFlow 3s linear infinite;
+    }
+    .rgb-card-glow-frame {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      overflow: hidden;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .rgb-card-glow-frame::before {
       content: "";
       position: absolute;
       top: 50%;
       left: 50%;
-      width: max(220%, 720px);
-      height: max(220%, 720px);
-      z-index: -2;
+      width: 920px;
+      height: 920px;
       pointer-events: none;
       background: conic-gradient(
         from 0deg,
-        #D9536F,
-        #E5B84B,
-        #4BB8B2,
-        #4F86D8,
-        #8B6BD9,
-        #D9536F
+        #FF3B30,
+        #FF9500,
+        #FFCC00,
+        #34C759,
+        #00C7BE,
+        #007AFF,
+        #AF52DE,
+        #FF2D55,
+        #FF3B30
       );
-      animation: rgbCardGlowSpin 6.5s linear infinite;
+      animation: rgbCardGlowSpin 3.6s linear infinite;
     }
-    .rgb-card-glow::after {
-      content: "";
-      position: absolute;
-      inset: 3px;
-      z-index: -1;
-      border-radius: calc(1.25rem - 3px);
-      background: linear-gradient(135deg, #FBBF24, #FDE047, #FBBF24);
-      pointer-events: none;
-    }
+    #order-detail-modal #order-detail-sheet .rgb-card-glow-inner,
     .rgb-card-glow-inner {
       position: relative;
-      z-index: 1;
-      border-radius: calc(1.25rem - 3px);
+      z-index: 2;
+      border: none !important;
+      border-radius: calc(1.35rem - 4px) !important;
+      box-shadow: none !important;
     }
     @media (prefers-reduced-motion: reduce) {
-      .rgb-card-glow::before {
-        animation: none;
+      #order-detail-modal #order-detail-sheet .rgb-card-glow,
+      body.dark-mode .rgb-card-glow,
+      .rgb-card-glow,
+      #order-detail-modal #order-detail-sheet .rgb-card-glow::after,
+      .rgb-card-glow::after,
+      .rgb-card-glow-frame::before {
+        animation: none !important;
       }
     }
   </style>
@@ -2549,6 +2599,67 @@
       orders = [];
       saveOrders();
     }
+
+    const ORDER_DATE_2027_MIGRATION_KEY = 'ranger_date_fix_2027_12_v1';
+
+    function migrateMisdated2027Orders(forceRerun = false) {
+      try {
+        if (!forceRerun && localStorage.getItem(ORDER_DATE_2027_MIGRATION_KEY)) {
+          return 0;
+        }
+      } catch (e) {}
+
+      if (!Array.isArray(orders) || orders.length === 0) {
+        try {
+          localStorage.setItem(ORDER_DATE_2027_MIGRATION_KEY, JSON.stringify({ migratedAt: new Date().toISOString(), fixedCount: 0 }));
+        } catch (e) {}
+        return 0;
+      }
+
+      const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+      let fixedCount = 0;
+
+      orders.forEach(o => {
+        if (!o || !o.date) return;
+        const m = String(o.date).trim().match(/^2027-(11|12)-(\d{2})$/);
+        if (!m) return;
+        const raw = String(o.rawText || '');
+        if (/\b2027[\/\-\.年]\s*1[12][\/\-\.月]/.test(raw)) return;
+
+        const monthNum = parseInt(m[1], 10);
+        const dayNum = parseInt(m[2], 10);
+        const fixedDate = `2026-${m[1]}-${m[2]}`;
+        const localDt = new Date(2026, monthNum - 1, dayNum);
+        const weekChar = isNaN(localDt.getTime()) ? '' : weekDays[localDt.getDay()];
+
+        o.date = fixedDate;
+        if (o.weekday !== undefined) o.weekday = weekChar;
+        if (o.calendarDate !== undefined) o.calendarDate = fixedDate;
+        if (o.sortKey !== undefined) o.sortKey = `${fixedDate} ${formatTime24H(o.time || '08:00')}`;
+        if (o.timestamp !== undefined) o.timestamp = getOrderTimestamp(o);
+        fixedCount++;
+      });
+
+      if (typeof selectedCalendarDate === 'string' && /^2027-(11|12)-\d{2}$/.test(selectedCalendarDate)) {
+        selectedCalendarDate = selectedCalendarDate.replace(/^2027-/, '2026-');
+      }
+
+      if (fixedCount > 0) {
+        saveOrders();
+        if (forceRerun) {
+          renderFlightTracker();
+          if (currentFilter === 'completed') renderCompletedOrdersList();
+          if (currentTab === 'schedule') renderScheduleTab();
+        }
+      }
+
+      try {
+        localStorage.setItem(ORDER_DATE_2027_MIGRATION_KEY, JSON.stringify({ migratedAt: new Date().toISOString(), fixedCount }));
+      } catch (e) {}
+
+      return fixedCount;
+    }
+    window.migrateMisdated2027Orders = migrateMisdated2027Orders;
 
     function saveOrders() {
       try {
@@ -6312,7 +6423,9 @@
     // ==========================================
     function closeOrderDetailModal() {
       const modal = document.getElementById('order-detail-modal');
+      const body = document.getElementById('order-detail-body');
       if (modal) modal.classList.add('hidden');
+      if (body) body.className = 'px-4 pb-4 pt-2 sm:px-5 sm:pb-5 overflow-y-auto flex-1';
       clearRawOrderHoldDeleteState();
       resetCheckoutExtraState();
     }
@@ -6840,6 +6953,7 @@
           sheet.className = 'w-full max-w-[480px] bg-[#0E1726] text-white rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-white/15 flex flex-col max-h-[92vh] overflow-hidden';
         }
         if (handle) handle.classList.remove('hidden');
+        body.className = 'px-4 pb-4 pt-2 sm:px-5 sm:pb-5 overflow-y-auto flex-1';
         footer.className = 'px-4 py-3.5 bg-[#0B1320] border-t border-white/10 shrink-0';
 
         body.innerHTML = `
@@ -6892,6 +7006,7 @@
         sheet.className = 'w-full max-w-[460px] bg-cream-card rounded-t-3xl sm:rounded-3xl shadow-2xl border border-cream-border flex flex-col max-h-[90vh] overflow-hidden';
       }
       if (handle) handle.classList.add('hidden');
+      body.className = 'p-5 sm:p-6 overflow-y-auto flex-1';
       footer.className = 'p-4 bg-white border-t border-cream-border shrink-0';
 
       const baseFareForCheckout = Number.isFinite(Number(order.baseFare)) ? Number(order.baseFare) : (Number(order.fare) || 0);
@@ -6900,7 +7015,8 @@
       const initFinalAmt = Math.max(0, baseFareForCheckout + initSignedExtra);
 
       body.innerHTML = `
-        <div class="rgb-card-glow my-1">
+        <div class="rgb-card-glow">
+          <div class="rgb-card-glow-frame" aria-hidden="true"></div>
           <div class="rgb-card-glow-inner yellow-card-ink min-h-[50vh] bg-gradient-to-br from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] p-5 flex flex-col justify-between gap-4">
             <div class="flex flex-col items-center text-center space-y-2.5 pt-1">
               <img src="assets/xiaoyouxia-coin.gif" alt="小遊俠金幣貓咪" class="w-28 h-28 object-cover rounded-2xl shadow-md" onerror="this.onerror=null; this.style.display='none';" />
@@ -8208,6 +8324,7 @@
       updateTimeGreeting();
       fetchLocalWeather();
       loadOrders();
+      migrateMisdated2027Orders(false);
       loadExpenses();
       updateFilterCounts();
       renderFlightTracker();
