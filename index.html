@@ -4353,6 +4353,45 @@
       window.open(url, '_blank', 'noopener,noreferrer');
     }
 
+    function formatDisplayAddress(rawAddr) {
+      const original = String(rawAddr || '').trim();
+      if (!original) return '';
+
+      if (/(?:機場|航廈|\bT[12]\b)/i.test(original) && !/[路街巷弄大道].*?\d+號/.test(original)) {
+        return formatAirportShortLabel(original).replace(/^台灣|^臺灣/, '').trim();
+      }
+
+      const cleaned = formatAirportShortLabel(original).replace(/^台灣|^臺灣/, '').trim();
+      const hasRoad = /(?:[路街]|大道|(?:\d+|[一二三四五六七八九十])段|\d+巷|\d+弄)/.test(cleaned);
+      const hasDoorNo = /\d+(?:[-之]\d+)?號/.test(cleaned);
+      if (!hasRoad && !hasDoorNo) {
+        return cleaned;
+      }
+
+      let display = cleaned.replace(/\s*[（(\[【][^）)\]】]{1,28}[）)\]】]/g, '').trim();
+
+      const doorEndMatch = display.match(/^(.*?\d+(?:[之\-]\d+)?號)(?:[\s,，、\/／\-－]+|(?=[一-龥A-Za-z]))(.+)$/);
+      if (doorEndMatch) {
+        const prefixAddr = doorEndMatch[1].trim();
+        const suffixText = doorEndMatch[2].trim();
+        if (suffixText && !/^(?:(?:B?\d+|[一二三四五六七八九十]+)\s*(?:樓|F|室|棟|館))(?:\s*(?:之\d+|\d+室))?$/i.test(suffixText)) {
+          display = prefixAddr;
+        }
+      } else if (hasRoad) {
+        const roadEndMatch = display.match(/^(.*?(?:(?:[一二三四五六七八九十\d]+段)|[路街]|大道))[\s,，、\/／\-－]+([^\d].{1,24})$/);
+        if (roadEndMatch && !/^[巷弄號樓]/.test(roadEndMatch[2].trim())) {
+          display = roadEndMatch[1].trim();
+        }
+      }
+
+      const prefixCommMatch = display.match(/^([^\d路街巷弄號]{2,20})[\s,，、\/／\-－]+((?:[一-龥]{2,3}[縣市])?(?:[一-龥]{2,4}[區鄉鎮市])?.+(?:[路街]|大道|\d+號).*)$/);
+      if (prefixCommMatch && !/[縣市區鄉鎮]$/.test(prefixCommMatch[1].trim())) {
+        display = prefixCommMatch[2].trim();
+      }
+
+      return display.trim() || cleaned;
+    }
+
     function openExternalMapNav(addr) {
       const target = (addr || '').trim();
       if (!target) return;
@@ -4727,8 +4766,8 @@
 
       const numBadges = ['①', '②', '③', '④'];
       const hasMultiStops = pickupStops.length > 1 || dropoffStops.length > 1;
-      const routeOriginShort = formatAirportShortLabel(originAddr).replace(/^台灣|^臺灣/, '');
-      const routeDestShort = formatAirportShortLabel(destAddr).replace(/^台灣|^臺灣/, '');
+      const routeOriginDisplay = formatDisplayAddress(originAddr);
+      const routeDestDisplay = formatDisplayAddress(destAddr);
 
       const amountMismatches = detectOrderAmountMismatch(order);
       const cardAmountWarningHtml = amountMismatches.length > 0 ? `
@@ -4739,7 +4778,7 @@
       ` : '';
 
       const buildGmapPinSvg = (gradId) => `
-        <svg class="w-6 h-6 shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)] transition-transform duration-150 group-hover:scale-110 group-active:scale-90" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <svg class="w-5 h-5 mt-0.5 pointer-events-none shrink-0 drop-shadow-[0_1px_3px_rgba(0,0,0,0.45)]" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <defs>
             <linearGradient id="${gradId}" x1="4" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#EA4335"/>
@@ -4757,44 +4796,26 @@
 
       const multiStopsRouteHtml = `
         <div class="pt-3 border-t border-white/10 space-y-2">
-          <div class="flex items-center gap-3">
-            <div class="flex-1 min-w-0 space-y-1.5">
-              <button type="button" data-nav-addr="${escapeHtml(originNavTarget)}" onclick="event.stopPropagation(); openExternalMapNav(this.dataset.navAddr);" title="點擊導航至上車地點" class="group w-full min-h-[44px] text-left flex items-center justify-between gap-2 py-0.5 rounded-xl cursor-pointer active:opacity-80 transition">
-                <div class="flex items-start gap-2.5 min-w-0">
-                  <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0 mt-2" aria-hidden="true"></span>
-                  <span class="text-lg sm:text-xl font-black text-white leading-snug tracking-tight break-words">${escapeHtml(routeOriginShort)}</span>
-                </div>
-                <span class="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-white/5 group-hover:bg-white/12 flex items-center justify-center shrink-0 transition">${buildGmapPinSvg('gmap-pin-origin')}</span>
-              </button>
-              <div class="border-t border-white/10 ml-5"></div>
-              <button type="button" data-nav-addr="${escapeHtml(destNavTarget)}" onclick="event.stopPropagation(); openExternalMapNav(this.dataset.navAddr);" title="點擊導航至下車地點" class="group w-full min-h-[44px] text-left flex items-center justify-between gap-2 py-0.5 rounded-xl cursor-pointer active:opacity-80 transition">
-                <div class="flex items-start gap-2.5 min-w-0">
-                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 mt-2" aria-hidden="true"></span>
-                  <span class="text-lg sm:text-xl font-black text-emerald-300 leading-snug tracking-tight break-words">${escapeHtml(routeDestShort)}</span>
-                </div>
-                <span class="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-white/5 group-hover:bg-white/12 flex items-center justify-center shrink-0 transition">${buildGmapPinSvg('gmap-pin-dest')}</span>
-              </button>
+          <div class="w-full space-y-1.5">
+            <div role="button" tabindex="0" data-nav-addr="${escapeHtml(originNavTarget)}" onclick="event.stopPropagation(); openExternalMapNav(this.dataset.navAddr);" title="點擊導航至上車地點" class="w-full min-h-[44px] flex items-start gap-2.5 py-1.5 rounded-xl cursor-pointer active:opacity-70 transition">
+              ${buildGmapPinSvg('gmap-pin-origin')}
+              <span class="flex-1 min-w-0 text-lg sm:text-xl font-black text-white leading-snug tracking-tight break-words">${escapeHtml(routeOriginDisplay)}</span>
             </div>
-            <button type="button" onclick="swapTaskCardLocations('${order.id}', event)" title="互換起訖地點" aria-label="互換起訖地點" class="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-white/12 hover:bg-white/20 border border-white/20 text-amber-300 text-xl font-black flex items-center justify-center shrink-0 active:scale-95 active:opacity-75 transition">
-              ⇅
-            </button>
+            <div class="border-t border-white/10 ml-7"></div>
+            <div role="button" tabindex="0" data-nav-addr="${escapeHtml(destNavTarget)}" onclick="event.stopPropagation(); openExternalMapNav(this.dataset.navAddr);" title="點擊導航至下車地點" class="w-full min-h-[44px] flex items-start gap-2.5 py-1.5 rounded-xl cursor-pointer active:opacity-70 transition">
+              ${buildGmapPinSvg('gmap-pin-dest')}
+              <span class="flex-1 min-w-0 text-lg sm:text-xl font-black text-emerald-300 leading-snug tracking-tight break-words">${escapeHtml(routeDestDisplay)}</span>
+            </div>
           </div>
           ${hasMultiStops ? `
             <div class="pt-1.5 space-y-1.5">
-              <div class="flex items-center justify-between gap-2">
-                <div class="text-xs font-black text-amber-300/90">📍 多點依序接送（共 ${pickupStops.length + dropoffStops.length} 站）</div>
-                ${dropoffStops.length > 1 && Number(order.currentDropoffStopIdx || 0) === 0 ? `
-                  <button type="button" onclick="event.stopPropagation(); swapDropoffOrder('${order.id}')" class="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-black text-amber-300 active:scale-95 transition">
-                    ⇅ ${dropoffStops.length > 2 ? '調整順序' : '交換順序'}
-                  </button>
-                ` : ''}
-              </div>
+              <div class="text-xs font-black text-amber-300/90">📍 多點依序接送（共 ${pickupStops.length + dropoffStops.length} 站）</div>
               ${pickupStops.map((st, idx) => {
                 const isCurrentStop = !order.passengerBoarded && idx === currPickupIdx;
                 const isDoneStop = order.passengerBoarded || idx < currPickupIdx;
                 return `
                   <div class="flex items-center justify-between gap-2 text-sm font-black ${isDoneStop ? 'text-white/45 line-through' : (isCurrentStop ? 'text-amber-300' : 'text-white')}">
-                    <span data-nav-addr="${escapeHtml(st)}" onclick="event.stopPropagation(); openExternalMapNav(this.dataset.navAddr)" class="truncate cursor-pointer hover:underline active:opacity-70 transition" title="點擊單點導航">📍 ${numBadges[idx] || (idx + 1)} 上車：${escapeHtml(formatAirportShortLabel(st).replace(/^台灣|^臺灣/, ''))}</span>
+                    <span data-nav-addr="${escapeHtml(st)}" onclick="event.stopPropagation(); openExternalMapNav(this.dataset.navAddr)" class="truncate cursor-pointer hover:underline active:opacity-70 transition" title="點擊單點導航">📍 ${numBadges[idx] || (idx + 1)} 上車：${escapeHtml(formatDisplayAddress(st))}</span>
                     ${isCurrentStop ? `<span class="px-2 py-0.5 rounded-full bg-amber-400 text-[#0B192C] text-[10px] font-black shrink-0">前往中</span>` : ''}
                   </div>
                 `;
@@ -4804,7 +4825,7 @@
                 const isDoneDrop = order.passengerBoarded && idx < currDropIdx;
                 return `
                   <div class="flex items-center justify-between gap-2 text-sm font-black ${isDoneDrop ? 'text-white/45 line-through' : (isCurrentDrop ? 'text-amber-300' : 'text-emerald-300')}">
-                    <span data-nav-addr="${escapeHtml(st)}" onclick="event.stopPropagation(); openExternalMapNav(this.dataset.navAddr)" class="truncate cursor-pointer hover:underline active:opacity-70 transition" title="點擊單點導航">🏁 下車${dropoffStops.length > 1 ? numBadges[idx] : ''}：${escapeHtml(formatAirportShortLabel(st).replace(/^台灣|^臺灣/, ''))}</span>
+                    <span data-nav-addr="${escapeHtml(st)}" onclick="event.stopPropagation(); openExternalMapNav(this.dataset.navAddr)" class="truncate cursor-pointer hover:underline active:opacity-70 transition" title="點擊單點導航">🏁 下車${dropoffStops.length > 1 ? numBadges[idx] : ''}：${escapeHtml(formatDisplayAddress(st))}</span>
                     ${isCurrentDrop ? `<span class="px-2 py-0.5 rounded-full bg-amber-400 text-[#0B192C] text-[10px] font-black shrink-0">前往中</span>` : ''}
                   </div>
                 `;
@@ -6136,52 +6157,8 @@
     function closeOrderDetailModal() {
       const modal = document.getElementById('order-detail-modal');
       if (modal) modal.classList.add('hidden');
+      clearRawOrderHoldDeleteState();
       resetCheckoutExtraState();
-    }
-
-    function swapOrderLocations(orderId) {
-      const order = orders.find(o => o.id === orderId);
-      if (!order) return;
-      const tmp = order.pickupLocation;
-      order.pickupLocation = order.dropoffLocation;
-      order.dropoffLocation = tmp;
-      order.type = order.type === 'pickup' ? 'dropoff' : 'pickup';
-      saveOrders();
-      openOrderDetailModal(orderId);
-      if (currentFilter !== 'completed') renderFlightTracker();
-      showBanner('⇅ 已互換上下車地點', '接送方向已同步更新', false);
-    }
-
-    function swapTaskCardLocations(orderId, ev) {
-      if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
-      const order = orders.find(o => o.id === orderId);
-      if (!order) return;
-
-      const prevPickupLoc = order.pickupLocation;
-      const prevDropoffLoc = order.dropoffLocation;
-      order.pickupLocation = prevDropoffLoc;
-      order.dropoffLocation = prevPickupLoc;
-
-      if (Array.isArray(order.pickupStops) || Array.isArray(order.dropoffStops)) {
-        const prevPickupStops = Array.isArray(order.pickupStops) ? order.pickupStops : splitMultiLocations(prevPickupLoc);
-        const prevDropoffStops = Array.isArray(order.dropoffStops) ? order.dropoffStops : splitMultiLocations(prevDropoffLoc);
-        order.pickupStops = prevDropoffStops;
-        order.dropoffStops = prevPickupStops;
-      }
-      order.currentPickupStopIdx = 0;
-      order.currentDropoffStopIdx = 0;
-
-      if (order.type === 'pickup' || order.type === 'dropoff') {
-        order.type = order.type === 'pickup' ? 'dropoff' : 'pickup';
-      }
-      if (order.serviceType === 'pickup' || order.serviceType === 'dropoff') {
-        order.serviceType = order.type;
-      }
-
-      saveOrders();
-      renderFlightTracker();
-      if (currentTab === 'schedule') renderScheduleTab();
-      if (currentTab === 'finance') renderFinanceTab();
     }
 
     function saveOrderAdjustment(orderId) {
@@ -6709,18 +6686,6 @@
         if (handle) handle.classList.remove('hidden');
         footer.className = 'px-4 py-3.5 bg-[#0B1320] border-t border-white/10 shrink-0';
 
-        const currPickupIdx = Math.min(pickupStops.length - 1, Math.max(0, Number(order.currentPickupStopIdx) || 0));
-        const hasMorePickupStops = !order.passengerBoarded && pickupStops.length > 1 && (currPickupIdx + 1 < pickupStops.length);
-        const sheetSwipeHtml = !order.completed ? (
-          !order.driverDeparted && !order.passengerBoarded
-            ? buildSwipeConfirmHtml({ action: 'depart', orderId: order.id, label: '滑動確認：出發前往接人', theme: 'amber' })
-            : (!order.passengerBoarded
-              ? (hasMorePickupStops
-                ? buildSwipeConfirmHtml({ action: 'pickupStep', orderId: order.id, label: `滑動確認：已接上第 ${currPickupIdx + 1} 點`, theme: 'sky' })
-                : buildSwipeConfirmHtml({ action: 'boarded', orderId: order.id, label: '滑動確認：乘客已上車', theme: 'emerald' }))
-              : buildSwipeConfirmHtml({ action: 'checkout', orderId: order.id, label: '滑動確認：已送達收款', theme: 'amber' }))
-        ) : '';
-
         body.innerHTML = `
           <div class="space-y-4">
             <div class="flex items-start justify-between gap-2">
@@ -6747,23 +6712,23 @@
 
         footer.innerHTML = `
           <div class="space-y-2.5">
-            ${sheetSwipeHtml}
+            <button id="raw-order-hold-delete-btn" type="button" data-skip-global-sound="1" class="relative w-full h-12 rounded-2xl bg-rose-950/55 border border-rose-500/40 text-rose-200 text-sm font-black overflow-hidden select-none touch-none active:border-rose-400/70 transition">
+              <span id="raw-order-hold-delete-fill" class="absolute inset-y-0 left-0 bg-rose-600/75 pointer-events-none" style="width: 0%;"></span>
+              <span id="raw-order-hold-delete-label" class="relative z-10 pointer-events-none">🗑 長按 2 秒刪除此單</span>
+            </button>
             ${order.completed ? `
               <button type="button" onclick="reopenCompletedOrder('${order.id}')" class="w-full py-2.5 rounded-2xl bg-amber-400/20 border border-amber-300/50 text-amber-200 text-xs font-black active:scale-95 transition">
                 ↩ 誤按結案？退回進行中任務
               </button>
             ` : ''}
             <button type="button" onclick="closeOrderDetailModal()" class="w-full py-3.5 rounded-2xl bg-white/12 hover:bg-white/20 text-white text-base font-black active:scale-95 transition">
-              取消／關閉
-            </button>
-            <button type="button" onclick="deleteSingleOrder('${order.id}')" class="w-full py-2 rounded-2xl bg-transparent text-rose-400 text-xs font-bold active:opacity-75 transition">
-              🗑 刪除此筆訂車單
+              關閉
             </button>
           </div>
         `;
 
         modal.classList.remove('hidden');
-        initSwipeConfirmControls(modal);
+        bindRawOrderHoldDeleteButton(order.id);
         return;
       }
 
@@ -6860,6 +6825,62 @@
 
       updateCheckoutExtraUI();
       modal.classList.remove('hidden');
+    }
+
+    let rawOrderHoldDeleteTimer = null;
+
+    function clearRawOrderHoldDeleteState() {
+      if (rawOrderHoldDeleteTimer) {
+        clearTimeout(rawOrderHoldDeleteTimer);
+        rawOrderHoldDeleteTimer = null;
+      }
+      const fill = document.getElementById('raw-order-hold-delete-fill');
+      const label = document.getElementById('raw-order-hold-delete-label');
+      if (fill) {
+        fill.style.transition = 'width 0.15s ease-out';
+        fill.style.width = '0%';
+      }
+      if (label) {
+        label.textContent = '🗑 長按 2 秒刪除此單';
+      }
+    }
+
+    function bindRawOrderHoldDeleteButton(orderId) {
+      clearRawOrderHoldDeleteState();
+      const btn = document.getElementById('raw-order-hold-delete-btn');
+      const fill = document.getElementById('raw-order-hold-delete-fill');
+      const label = document.getElementById('raw-order-hold-delete-label');
+      if (!btn || !fill) return;
+
+      const cancelHold = () => {
+        clearRawOrderHoldDeleteState();
+      };
+
+      const startHold = (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        e.preventDefault();
+        clearRawOrderHoldDeleteState();
+        fill.style.transition = 'none';
+        fill.style.width = '0%';
+        void fill.offsetWidth;
+        fill.style.transition = 'width 2000ms linear';
+        fill.style.width = '100%';
+        if (label) label.textContent = '⏳ 持續按住 2 秒確認刪除...';
+
+        rawOrderHoldDeleteTimer = setTimeout(() => {
+          rawOrderHoldDeleteTimer = null;
+          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            try { navigator.vibrate(45); } catch (_) {}
+          }
+          deleteSingleOrder(orderId);
+        }, 2000);
+      };
+
+      btn.addEventListener('pointerdown', startHold);
+      btn.addEventListener('pointerup', cancelHold);
+      btn.addEventListener('pointercancel', cancelHold);
+      btn.addEventListener('pointerleave', cancelHold);
+      btn.addEventListener('contextmenu', (e) => e.preventDefault());
     }
 
     let checkoutExtraState = {
