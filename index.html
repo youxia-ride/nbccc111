@@ -2590,9 +2590,9 @@
     }
 
     function getOrderTimestamp(order) {
-      const datePart = (order && order.date) ? order.date : new Date().toISOString().slice(0, 10);
+      const datePart = (order && order.date) ? order.date : getLocalTodayDateStr();
       const timePart = formatTime24H((order && order.time) ? order.time : '08:00');
-      const dt = new Date(`${datePart}T${timePart}:00`);
+      const dt = parseLocalDate(datePart, timePart);
       return isNaN(dt.getTime()) ? Date.now() : dt.getTime();
     }
 
@@ -3038,6 +3038,21 @@
     function getLocalTodayDateStr() {
       const now = new Date();
       return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function parseLocalDate(dateStr, timeStr = '') {
+      const m = String(dateStr || '').trim().match(/^(\d{4})[-\/\.](\d{1,2})[-\/\.](\d{1,2})$/);
+      if (!m) return new Date(NaN);
+      const year = parseInt(m[1], 10);
+      const month = parseInt(m[2], 10);
+      const day = parseInt(m[3], 10);
+      if (timeStr) {
+        const tm = formatTime24H(timeStr).match(/^(\d{2}):(\d{2})$/);
+        const hh = tm ? parseInt(tm[1], 10) : 0;
+        const mm = tm ? parseInt(tm[2], 10) : 0;
+        return new Date(year, month - 1, day, hh, mm, 0, 0);
+      }
+      return new Date(year, month - 1, day);
     }
 
     function formatChineseDate(dateStr) {
@@ -4666,7 +4681,7 @@
       const destAddr = dropoffStops[currDropIdx] || order.dropoffLocation;
       const displayDate = formatChineseDate(order.date);
       const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
-      const dtObj = new Date(`${order.date || new Date().toISOString().slice(0, 10)}T00:00:00`);
+      const dtObj = parseLocalDate(order.date || getLocalTodayDateStr());
       const weekStr = isNaN(dtObj.getTime()) ? '' : `(${weekDays[dtObj.getDay()]})`;
 
       const plate = (localStorage.getItem(PLATE_STORAGE_KEY) || '').trim().toUpperCase();
@@ -5035,13 +5050,20 @@
       const now = new Date();
       const currYear = now.getFullYear();
       const currMonth = now.getMonth() + 1;
-      const explicitYearMatch = String(rawText || '').match(/\b(20\d{2})[\/\-\.年]/);
+      const src = String(rawText || '');
+
+      if (Number.isFinite(monthNum) && monthNum >= 1 && monthNum <= 12) {
+        const monthScopedRe = new RegExp(`\\b(20\\d{2})[\\/\\-\\.年]\\s*0?${monthNum}(?=[\\/\\-\\.月])`);
+        const scopedMatch = src.match(monthScopedRe);
+        if (scopedMatch) {
+          return scopedMatch[1];
+        }
+      }
+      const explicitYearMatch = src.match(/\b(20\d{2})[\/\-\.年]\s*(?:0?[1-9]|1[0-2])[\/\-\.月]/);
       if (explicitYearMatch) {
         return explicitYearMatch[1];
       }
-      if (parsedYear && Number(parsedYear) >= currYear) {
-        return String(parsedYear);
-      }
+
       if (currMonth >= 11 && monthNum <= 3) {
         return String(currYear + 1);
       }
@@ -5103,7 +5125,7 @@
         const d = String(dNum).padStart(2, '0');
         dateStr = `${y}-${m}-${d}`;
       } else {
-        const candidateDt = new Date(`${dateStr}T${timeStr}:00`);
+        const candidateDt = parseLocalDate(dateStr, timeStr);
         if (!isNaN(candidateDt.getTime()) && (Date.now() - candidateDt.getTime()) > 2 * 3600000) {
           const tomorrow = new Date(Date.now() + 86400000);
           dateStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
@@ -5669,6 +5691,15 @@
                 };
               });
             assignMatchedRawTextToOrders(normalized, rawText);
+            normalized.forEach(ord => {
+              const dm = String(ord.date || '').match(/^(20\d{2})-(\d{1,2})-(\d{1,2})$/);
+              if (dm) {
+                const mNum = parseInt(dm[2], 10);
+                const dNum = parseInt(dm[3], 10);
+                const fixedYear = resolveSmartOrderYear(ord.rawText, mNum, dm[1]);
+                ord.date = `${fixedYear}-${String(mNum).padStart(2, '0')}-${String(dNum).padStart(2, '0')}`;
+              }
+            });
             return { orders: normalized, engine: 'ai' };
           }
         } catch (e) {
@@ -6931,7 +6962,7 @@
         if (financePeriod === 'today') return dateStr === todayStr;
         if (financePeriod === 'month') return dateStr.startsWith(monthPrefix);
         if (financePeriod === 'week') {
-          const d = new Date(`${dateStr}T00:00:00`);
+          const d = parseLocalDate(dateStr);
           return !isNaN(d.getTime()) && d >= startOfWeek;
         }
         return true;
@@ -7179,7 +7210,7 @@
         if (financePeriod === 'today') return dateStr === todayStr;
         if (financePeriod === 'month') return dateStr.startsWith(monthPrefix);
         if (financePeriod === 'week') {
-          const d = new Date(`${dateStr}T00:00:00`);
+          const d = parseLocalDate(dateStr);
           return !isNaN(d.getTime()) && d >= startOfWeek;
         }
         return true;
