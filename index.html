@@ -447,8 +447,8 @@
 
         <!-- 核心駕駛艙儀表板圖卡 -->
         <div id="flight-tracker-section" class="px-2 pb-3">
-          <div id="flight-tracker-wrapper" class="rgb-card-normal transition-all duration-500">
-            <div id="flight-tracker-card" class="bg-gradient-to-br from-[#122E50] via-[#0F2744] to-[#0A1D33] rounded-[26px] p-3.5 sm:p-4 text-white"></div>
+          <div id="flight-tracker-wrapper" class="rounded-2xl border border-white/10 shadow-sm transition-all duration-300">
+            <div id="flight-tracker-card" class="bg-gradient-to-br from-[#122E50] via-[#0F2744] to-[#0A1D33] rounded-2xl p-3.5 text-white"></div>
           </div>
         </div>
 
@@ -4392,6 +4392,133 @@
       return display.trim() || cleaned;
     }
 
+    let inlineRouteEditState = { orderId: '', field: '', stopIdx: 0 };
+    let suppressRouteNavUntil = 0;
+
+    function handleTaskRouteRowClick(el, ev) {
+      if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+      if (Date.now() < suppressRouteNavUntil) return;
+      if (!el) return;
+      openExternalMapNav(el.dataset.navAddr || '');
+    }
+
+    function openInlineRouteEdit(orderId, field, stopIdx = 0) {
+      inlineRouteEditState = {
+        orderId: String(orderId || ''),
+        field: field === 'dropoff' ? 'dropoff' : 'pickup',
+        stopIdx: Math.max(0, Number(stopIdx) || 0)
+      };
+      renderFlightTracker();
+      setTimeout(() => {
+        const inp = document.getElementById('inline-route-edit-input');
+        if (inp) {
+          inp.focus();
+          const len = inp.value.length;
+          try { inp.setSelectionRange(len, len); } catch (_) {}
+        }
+      }, 30);
+    }
+
+    function cancelInlineRouteEdit(ev) {
+      if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+      inlineRouteEditState = { orderId: '', field: '', stopIdx: 0 };
+      renderFlightTracker();
+    }
+
+    function saveInlineRouteEdit(orderId, field, stopIdx = 0, ev) {
+      if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      const inp = document.getElementById('inline-route-edit-input');
+      const errEl = document.getElementById('inline-route-edit-err');
+      const nextVal = String(inp?.value || '').trim();
+      if (!nextVal) {
+        if (errEl) {
+          errEl.textContent = '⚠️ 地址不可為空白，請輸入有效地址';
+          errEl.classList.remove('hidden');
+        }
+        showBanner('⚠️ 地址不可為空白', '請輸入有效的上車或下車地址，未覆蓋原資料', false);
+        if (inp) inp.focus();
+        return;
+      }
+
+      const idx = Math.max(0, Number(stopIdx) || 0);
+      if (field === 'dropoff') {
+        const stops = splitMultiLocations(order.dropoffLocation);
+        if (stops.length > 1 && idx < stops.length) {
+          stops[idx] = nextVal;
+          order.dropoffStops = stops;
+          order.dropoffLocation = stops.join(' ＋ ');
+        } else {
+          order.dropoffLocation = nextVal;
+          order.dropoffStops = splitMultiLocations(nextVal);
+        }
+      } else {
+        const stops = splitMultiLocations(order.pickupLocation);
+        if (stops.length > 1 && idx < stops.length) {
+          stops[idx] = nextVal;
+          order.pickupStops = stops;
+          order.pickupLocation = stops.join(' ＋ ');
+        } else {
+          order.pickupLocation = nextVal;
+          order.pickupStops = splitMultiLocations(nextVal);
+        }
+      }
+
+      inlineRouteEditState = { orderId: '', field: '', stopIdx: 0 };
+      saveOrders();
+      renderFlightTracker();
+      if (currentTab === 'schedule') renderScheduleTab();
+      showBanner(field === 'dropoff' ? '✅ 終點地址已更新' : '✅ 起點地址已更新', formatDisplayAddress(nextVal), false);
+    }
+
+    function initTaskRouteLongPressHandlers(rootEl = document) {
+      const rows = rootEl.querySelectorAll('[data-route-editable="1"]');
+      rows.forEach(row => {
+        if (row.dataset.lpBound === '1') return;
+        row.dataset.lpBound = '1';
+        let lpTimer = null;
+        let startX = 0;
+        let startY = 0;
+
+        const clearLp = () => {
+          if (lpTimer) {
+            clearTimeout(lpTimer);
+            lpTimer = null;
+          }
+        };
+
+        row.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+          clearLp();
+          startX = e.clientX;
+          startY = e.clientY;
+          const orderId = row.dataset.orderId || '';
+          const field = row.dataset.routeField || 'pickup';
+          const stopIdx = Number(row.dataset.stopIdx) || 0;
+          lpTimer = setTimeout(() => {
+            lpTimer = null;
+            suppressRouteNavUntil = Date.now() + 700;
+            if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+              try { navigator.vibrate(25); } catch (_) {}
+            }
+            openInlineRouteEdit(orderId, field, stopIdx);
+          }, 550);
+        });
+
+        row.addEventListener('pointermove', (e) => {
+          if (!lpTimer) return;
+          if (Math.hypot(e.clientX - startX, e.clientY - startY) > 10) {
+            clearLp();
+          }
+        });
+
+        row.addEventListener('pointerup', clearLp);
+        row.addEventListener('pointercancel', clearLp);
+        row.addEventListener('contextmenu', (e) => e.preventDefault());
+      });
+    }
+
     function openExternalMapNav(addr) {
       const target = (addr || '').trim();
       if (!target) return;
@@ -4688,7 +4815,7 @@
         if (candidates.length === 0) {
           updateDrivingFocusHeader(false);
           setIdleSupplyHubVisible(true);
-          wrapper.className = 'rgb-card-normal transition-all duration-500';
+          wrapper.className = 'rounded-2xl border border-white/10 shadow-sm transition-all duration-300';
           const bestScore = Number(localStorage.getItem(MINI_GAME_HIGH_SCORE_KEY)) || 0;
 
           card.innerHTML = `
@@ -4751,13 +4878,7 @@
         saveOrders();
       }
 
-      if (isAirportTask && isPickup && order.flightStage === 'landed') {
-        wrapper.className = 'rgb-card-landed transition-all duration-500';
-      } else if (isAirportTask && isPickup && (order.flightStage === 'landing' || order.flightStage === 'eta_reached')) {
-        wrapper.className = 'rgb-card-landing transition-all duration-500';
-      } else {
-        wrapper.className = 'rgb-card-normal transition-all duration-500';
-      }
+      wrapper.className = 'rounded-2xl border border-white/10 shadow-sm transition-all duration-300';
 
       const adjustedTime = getAdjustedTimeStr(order.time, order.flightDelayMin);
       const mainBigTime = isAirportTask
@@ -4793,19 +4914,53 @@
       `;
       const originNavTarget = originAddr || order.pickupLocation || '';
       const destNavTarget = destAddr || order.dropoffLocation || '';
+      const isEditingOrigin = inlineRouteEditState.orderId === order.id && inlineRouteEditState.field === 'pickup';
+      const isEditingDest = inlineRouteEditState.orderId === order.id && inlineRouteEditState.field === 'dropoff';
+
+      const originRowHtml = isEditingOrigin ? `
+        <div class="w-full flex items-start gap-2.5 py-1.5" onclick="event.stopPropagation();">
+          ${buildGmapPinSvg('gmap-pin-origin')}
+          <div class="flex-1 min-w-0 space-y-2">
+            <textarea id="inline-route-edit-input" rows="2" onkeydown="if(event.key==='Escape'){cancelInlineRouteEdit(event);}" class="sheet-dark-input w-full px-3 py-2 rounded-xl text-base font-bold leading-snug" placeholder="輸入完整上車地址">${escapeHtml(originNavTarget)}</textarea>
+            <div id="inline-route-edit-err" class="hidden text-xs font-black text-rose-300"></div>
+            <div class="flex items-center justify-end gap-2">
+              <button type="button" onclick="cancelInlineRouteEdit(event)" class="px-3.5 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 text-xs font-black text-white active:scale-95 transition">取消</button>
+              <button type="button" onclick="saveInlineRouteEdit('${order.id}', 'pickup', ${currPickupIdx}, event)" class="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-black text-[#062016] active:scale-95 transition">儲存</button>
+            </div>
+          </div>
+        </div>
+      ` : `
+        <div role="button" tabindex="0" data-route-editable="1" data-order-id="${escapeHtml(order.id)}" data-route-field="pickup" data-stop-idx="${currPickupIdx}" data-nav-addr="${escapeHtml(originNavTarget)}" onclick="handleTaskRouteRowClick(this, event);" title="點擊導航，長按編輯上車地點" class="w-full min-h-[44px] flex items-start gap-2.5 py-1.5 rounded-xl cursor-pointer select-none active:opacity-70 transition">
+          ${buildGmapPinSvg('gmap-pin-origin')}
+          <span class="flex-1 min-w-0 text-lg sm:text-xl font-black text-white leading-snug tracking-tight break-words">${escapeHtml(routeOriginDisplay)}</span>
+        </div>
+      `;
+
+      const destRowHtml = isEditingDest ? `
+        <div class="w-full flex items-start gap-2.5 py-1.5" onclick="event.stopPropagation();">
+          ${buildGmapPinSvg('gmap-pin-dest')}
+          <div class="flex-1 min-w-0 space-y-2">
+            <textarea id="inline-route-edit-input" rows="2" onkeydown="if(event.key==='Escape'){cancelInlineRouteEdit(event);}" class="sheet-dark-input w-full px-3 py-2 rounded-xl text-base font-bold leading-snug" placeholder="輸入完整下車地址">${escapeHtml(destNavTarget)}</textarea>
+            <div id="inline-route-edit-err" class="hidden text-xs font-black text-rose-300"></div>
+            <div class="flex items-center justify-end gap-2">
+              <button type="button" onclick="cancelInlineRouteEdit(event)" class="px-3.5 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 text-xs font-black text-white active:scale-95 transition">取消</button>
+              <button type="button" onclick="saveInlineRouteEdit('${order.id}', 'dropoff', ${currDropIdx}, event)" class="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-black text-[#062016] active:scale-95 transition">儲存</button>
+            </div>
+          </div>
+        </div>
+      ` : `
+        <div role="button" tabindex="0" data-route-editable="1" data-order-id="${escapeHtml(order.id)}" data-route-field="dropoff" data-stop-idx="${currDropIdx}" data-nav-addr="${escapeHtml(destNavTarget)}" onclick="handleTaskRouteRowClick(this, event);" title="點擊導航，長按編輯下車地點" class="w-full min-h-[44px] flex items-start gap-2.5 py-1.5 rounded-xl cursor-pointer select-none active:opacity-70 transition">
+          ${buildGmapPinSvg('gmap-pin-dest')}
+          <span class="flex-1 min-w-0 text-lg sm:text-xl font-black text-emerald-300 leading-snug tracking-tight break-words">${escapeHtml(routeDestDisplay)}</span>
+        </div>
+      `;
 
       const multiStopsRouteHtml = `
         <div class="pt-3 border-t border-white/10 space-y-2">
           <div class="w-full space-y-1.5">
-            <div role="button" tabindex="0" data-nav-addr="${escapeHtml(originNavTarget)}" onclick="event.stopPropagation(); openExternalMapNav(this.dataset.navAddr);" title="點擊導航至上車地點" class="w-full min-h-[44px] flex items-start gap-2.5 py-1.5 rounded-xl cursor-pointer active:opacity-70 transition">
-              ${buildGmapPinSvg('gmap-pin-origin')}
-              <span class="flex-1 min-w-0 text-lg sm:text-xl font-black text-white leading-snug tracking-tight break-words">${escapeHtml(routeOriginDisplay)}</span>
-            </div>
+            ${originRowHtml}
             <div class="border-t border-white/10 ml-7"></div>
-            <div role="button" tabindex="0" data-nav-addr="${escapeHtml(destNavTarget)}" onclick="event.stopPropagation(); openExternalMapNav(this.dataset.navAddr);" title="點擊導航至下車地點" class="w-full min-h-[44px] flex items-start gap-2.5 py-1.5 rounded-xl cursor-pointer active:opacity-70 transition">
-              ${buildGmapPinSvg('gmap-pin-dest')}
-              <span class="flex-1 min-w-0 text-lg sm:text-xl font-black text-emerald-300 leading-snug tracking-tight break-words">${escapeHtml(routeDestDisplay)}</span>
-            </div>
+            ${destRowHtml}
           </div>
           ${hasMultiStops ? `
             <div class="pt-1.5 space-y-1.5">
@@ -4892,13 +5047,13 @@
       let vehicleCardHtml = '';
       if (order.passengerBoarded && tripMetrics) {
         vehicleCardHtml = `
-          <div class="w-full bg-[#0B1E36]/90 border border-emerald-400/35 rounded-2xl p-4 space-y-3">
+          <div class="w-full bg-[#0B1E36]/85 border border-white/10 rounded-2xl p-3.5 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-xs font-black text-emerald-300">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-500/12 border border-white/10 text-xs font-black text-emerald-300">
                 <span aria-hidden="true">●</span>
                 <span>專車護送中</span>
               </span>
-              <button type="button" onclick="event.stopPropagation(); revertPassengerBoarded('${order.id}')" class="px-3 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/15 text-xs font-black text-white/90 whitespace-nowrap shrink-0 active:scale-95 transition">
+              <button type="button" onclick="event.stopPropagation(); revertPassengerBoarded('${order.id}')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-black text-white/90 whitespace-nowrap shrink-0 active:scale-95 transition">
                 ↩ 返回
               </button>
             </div>
@@ -4908,7 +5063,7 @@
                 <div class="text-base font-black text-amber-300 tabular-nums">預計剩餘 ${tripMetrics.remainingMin} 分鐘</div>
                 <div class="text-sm font-bold text-white/80 tabular-nums">${tripMetrics.remainingKm} km</div>
               </div>
-              <div class="w-full h-2.5 bg-white/15 rounded-full overflow-hidden">
+              <div class="w-full h-2 bg-white/12 rounded-full overflow-hidden">
                 <div class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-full transition-all duration-500" style="width: ${tripMetrics.progressPct}%"></div>
               </div>
             </div>
@@ -4920,35 +5075,35 @@
           ? `<div class="grid grid-cols-1 gap-2">${prePhones.map((ph, idx) => {
               const cleanDial = escapeHtml(ph.replace(/[^0-9+]/g, ''));
               return `
-                <a href="tel:${cleanDial}" onclick="event.stopPropagation();" class="w-full py-2.5 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white flex items-center justify-center gap-2 shadow-sm active:scale-95 transition">
-                  <span class="px-1.5 py-0.5 rounded-md bg-white/15 text-xs font-black shrink-0">${numBadges[idx] || (idx + 1)}</span>
+                <a href="tel:${cleanDial}" onclick="event.stopPropagation();" class="w-full py-2.5 px-3.5 rounded-xl bg-white/8 hover:bg-white/14 border border-white/10 text-white flex items-center justify-center gap-2 active:scale-95 transition">
+                  <span class="px-1.5 py-0.5 rounded-lg bg-white/12 text-xs font-black shrink-0">${numBadges[idx] || (idx + 1)}</span>
                   <span class="text-xl font-bold tracking-wider tabular-nums leading-none">${escapeHtml(ph.trim())}</span>
                 </a>
               `;
             }).join('')}</div>`
           : (prePhones.length === 1 ? `
-              <a href="tel:${escapeHtml(prePhones[0].replace(/[^0-9+]/g, ''))}" onclick="event.stopPropagation();" class="w-full py-2.5 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white flex items-center justify-center gap-2 shadow-sm active:scale-95 transition">
+              <a href="tel:${escapeHtml(prePhones[0].replace(/[^0-9+]/g, ''))}" onclick="event.stopPropagation();" class="w-full py-2.5 px-3.5 rounded-xl bg-white/8 hover:bg-white/14 border border-white/10 text-white flex items-center justify-center gap-2 active:scale-95 transition">
                 <span class="text-sm shrink-0" aria-hidden="true">📞</span>
                 <span class="text-xl font-bold tracking-wider tabular-nums leading-none">${escapeHtml(prePhones[0].trim())}</span>
               </a>
             ` : '');
 
         const radarToggleBtnHtml = (isPickup && isNearOrAtAirport && !forceShowRadarSection) ? `
-          <button type="button" onclick="event.stopPropagation(); toggleForceShowRadar()" class="px-2.5 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/15 text-xs font-black text-amber-200 whitespace-nowrap shrink-0 active:scale-95 transition">
+          <button type="button" onclick="event.stopPropagation(); toggleForceShowRadar()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/16 border border-white/10 text-xs font-black text-amber-200 whitespace-nowrap shrink-0 active:scale-95 transition">
             ✈️ 航班進度 ▾
           </button>
         ` : '';
 
         vehicleCardHtml = `
-          <div class="bg-[#0B1E36]/90 border ${order.driverArrivedPickup ? 'border-emerald-400/50' : (order.driverDeparted ? 'border-amber-400/40' : 'border-white/12')} rounded-2xl p-4 space-y-3">
+          <div class="bg-[#0B1E36]/85 border border-white/10 rounded-2xl p-3.5 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <div class="text-xl font-black text-white leading-tight truncate">${escapeHtml(order.passengerName || '貴賓')}</div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${radarToggleBtnHtml}
                 ${order.driverDeparted || order.driverArrivedPickup ? `
-                  <button type="button" onclick="event.stopPropagation(); resetDriverDeparture('${order.id}')" class="px-3 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/15 text-xs font-black text-white/90 whitespace-nowrap shrink-0 active:scale-95 transition">↩ 取消出發</button>
+                  <button type="button" onclick="event.stopPropagation(); resetDriverDeparture('${order.id}')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/16 border border-white/10 text-xs font-black text-white/90 whitespace-nowrap shrink-0 active:scale-95 transition">↩ 取消出發</button>
                 ` : `
-                  <button type="button" onclick="event.stopPropagation(); triggerDriverDeparture('${order.id}')" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 text-[#0B192C] text-xs font-black shadow-md whitespace-nowrap shrink-0 active:scale-95 transition">🚀 出發接人</button>
+                  <button type="button" onclick="event.stopPropagation(); triggerDriverDeparture('${order.id}')" class="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0B192C] text-xs font-black whitespace-nowrap shrink-0 active:scale-95 transition">🚀 出發接人</button>
                 `}
               </div>
             </div>
@@ -4999,17 +5154,17 @@
           });
 
       card.innerHTML = `
-        <div class="space-y-3">
+        <div class="space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <button type="button" onclick="cyclePinnedTrackerOrder(-1)" class="px-3 py-1.5 rounded-full bg-white/12 text-xs font-black text-white/90 active:scale-95 transition">‹ 上一筆</button>
+            <button type="button" onclick="cyclePinnedTrackerOrder(-1)" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-black text-white/90 active:scale-95 transition">‹ 上一筆</button>
             <div class="text-xs font-black text-amber-300 flex items-center gap-1">
               <span>📌 鎖定任務 (${currentIndex + 1} / ${candidates.length})</span>
             </div>
-            <button type="button" onclick="cyclePinnedTrackerOrder(1)" class="px-3 py-1.5 rounded-full bg-white/12 text-xs font-black text-white/90 active:scale-95 transition">下一筆 ›</button>
+            <button type="button" onclick="cyclePinnedTrackerOrder(1)" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-black text-white/90 active:scale-95 transition">下一筆 ›</button>
           </div>
 
           ${shouldShowTerminalBanner ? `
-            <div class="yellow-card-ink bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] rounded-2xl px-4 py-3 flex items-center justify-between gap-2 shadow-md">
+            <div class="yellow-card-ink bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2">
               <div class="text-base font-black tracking-tight">
                 ${isPickup ? '🛬 接機前往航廈：' : '🛫 送機前往航廈：'}${escapeHtml(terminalBadgeText)}
               </div>
@@ -5019,9 +5174,9 @@
           ${dropoffRelayBannerHtml}
           ${cardAmountWarningHtml}
 
-          <div class="text-lg font-black text-white tracking-wide whitespace-nowrap">${escapeHtml(displayDate)}${escapeHtml(weekStr)}</div>
+          <div class="text-lg font-black text-white tracking-wide whitespace-nowrap px-0.5">${escapeHtml(displayDate)}${escapeHtml(weekStr)}</div>
 
-          <div class="bg-[#0B1E36]/90 border border-white/12 rounded-2xl p-4 space-y-3">
+          <div class="bg-[#0B1E36]/85 border border-white/10 rounded-2xl p-3.5 space-y-2.5">
             <div class="flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="text-5xl leading-none font-mono font-black text-white tabular-nums tracking-tight">${escapeHtml(mainBigTime)}</div>
@@ -5041,23 +5196,24 @@
           ${vehicleCardHtml}
           ${primarySwipeHtml}
 
-          <div class="pt-2.5 border-t border-white/10 grid grid-cols-3 gap-2">
-            <button type="button" onclick="openFlightRadar24('${order.id}')" title="Flightradar24" aria-label="Flightradar24" class="w-full min-h-[44px] py-2.5 px-2.5 sm:px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white/90 inline-flex items-center justify-center gap-1.5 leading-none whitespace-nowrap active:scale-95 transition">
-              <svg class="w-3.5 h-3.5 shrink-0 opacity-85" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 00-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"></path></svg>
-              <span class="truncate">Flightradar24</span>
+          <div class="pt-2 border-t border-white/10 grid grid-cols-3 gap-2">
+            <button type="button" onclick="openFlightRadar24('${order.id}')" title="Flightradar24" aria-label="航班（Flightradar24）" class="w-full min-h-[44px] py-2.5 px-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-bold text-white/90 inline-flex items-center justify-center gap-1.5 leading-none whitespace-nowrap active:scale-95 transition">
+              <svg class="w-4 h-4 shrink-0 opacity-85" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 00-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"></path></svg>
+              <span>航班</span>
             </button>
-            <button type="button" onclick="openOrderDetailModal('${order.id}', true)" title="原始訂單" aria-label="原始訂單" class="w-full min-h-[44px] py-2.5 px-2.5 sm:px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white/90 inline-flex items-center justify-center gap-1.5 leading-none whitespace-nowrap active:scale-95 transition">
-              <svg class="w-3.5 h-3.5 shrink-0 opacity-85" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 7h6m-6 4h4"></path></svg>
-              <span class="truncate">原始訂單</span>
+            <button type="button" onclick="openOrderDetailModal('${order.id}', true)" title="原始訂單" aria-label="原文（原始訂單）" class="w-full min-h-[44px] py-2.5 px-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-bold text-white/90 inline-flex items-center justify-center gap-1.5 leading-none whitespace-nowrap active:scale-95 transition">
+              <svg class="w-4 h-4 shrink-0 opacity-85" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 7h6m-6 4h4"></path></svg>
+              <span>原文</span>
             </button>
-            <button type="button" onclick="openMultiStopOrderedNav('${order.id}')" class="w-full min-h-[44px] py-2.5 px-2.5 sm:px-3 rounded-xl bg-sky-400/20 hover:bg-sky-400/30 border border-sky-400/40 text-xs font-black text-sky-200 inline-flex items-center justify-center gap-1.5 leading-none whitespace-nowrap active:scale-95 transition">
-              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
-              <span class="truncate">${navBtnLabel}</span>
+            <button type="button" onclick="openMultiStopOrderedNav('${order.id}')" title="${escapeHtml(navBtnLabel)}" aria-label="導航" class="w-full min-h-[44px] py-2.5 px-2 rounded-xl bg-sky-400/18 hover:bg-sky-400/28 border border-sky-400/35 text-sm font-black text-sky-200 inline-flex items-center justify-center gap-1.5 leading-none whitespace-nowrap active:scale-95 transition">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+              <span>導航</span>
             </button>
           </div>
         </div>
       `;
       initSwipeConfirmControls(card);
+      initTaskRouteLongPressHandlers(card);
       } catch (err) {
         console.error('renderFlightTracker error:', err);
         card.innerHTML = `
