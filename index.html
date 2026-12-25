@@ -4448,13 +4448,6 @@
         ? (order.passengerBoarded && tripMetrics ? tripMetrics.etaStr : (isPickup && order.flightLandedVerified && order.actualArrivalTime ? order.actualArrivalTime : adjustedTime))
         : adjustedTime;
 
-      const taskTagLabel = isAirportTask
-        ? (isPickup ? `✈ 接機${order.flightNo ? ' • ' + escapeHtml(order.flightNo) : ''}` : `🛫 送機${order.flightNo ? ' • ' + escapeHtml(order.flightNo) : ''}`)
-        : (taskCat === 'charter' ? '🚐 包車服務' : (taskCat === 'commute' ? '🏢 上下班接送' : (taskCat === 'station' ? '🚄 車站接送' : '🚘 專車接送')));
-      const tagBgColor = isAirportTask
-        ? (isPickup ? 'bg-amber-400 text-[#122E50]' : 'bg-sky-400 text-[#122E50]')
-        : (taskCat === 'charter' ? 'bg-violet-400 text-[#0B192C]' : (taskCat === 'commute' ? 'bg-emerald-400 text-[#0B192C]' : (taskCat === 'station' ? 'bg-cyan-400 text-[#0B192C]' : 'bg-sky-500 text-white')));
-
       const numBadges = ['①', '②', '③', '④'];
       const hasMultiStops = pickupStops.length > 1 || dropoffStops.length > 1;
       const routeOriginShort = formatAirportShortLabel(originAddr).replace(/^台灣|^臺灣/, '');
@@ -4732,22 +4725,16 @@
           ${cardAmountWarningHtml}
 
           <div class="space-y-2">
-            <div class="flex items-center gap-2 min-w-0 flex-wrap">
-              <span class="px-3 py-1 rounded-full ${tagBgColor} text-sm font-black whitespace-nowrap">
-                ${taskTagLabel}
-              </span>
-              ${order.flightDelayMin > 0 ? `
-                <span class="px-2.5 py-0.5 rounded-full bg-rose-500/30 border border-rose-400/50 text-rose-200 text-xs font-black whitespace-nowrap">
-                  延誤 ${order.flightDelayMin} 分
-                </span>
-              ` : ''}
-            </div>
             <div class="flex items-center justify-between gap-2">
               <div class="text-lg font-black text-white tracking-wide whitespace-nowrap">${escapeHtml(displayDate)}${escapeHtml(weekStr)}</div>
               ${(() => {
                 const missingFields = getOrderMissingFields(order);
-                return missingFields.length > 0 ? `
+                const delayBadge = order.flightDelayMin > 0
+                  ? `<span class="px-2.5 py-0.5 rounded-full bg-rose-500/30 border border-rose-400/50 text-rose-200 text-xs font-black whitespace-nowrap">延誤 ${order.flightDelayMin} 分</span>`
+                  : '';
+                return (delayBadge || missingFields.length > 0) ? `
                   <div class="flex items-center gap-1 flex-wrap justify-end">
+                    ${delayBadge}
                     ${missingFields.map(m => `<span class="px-2 py-0.5 rounded-md bg-rose-500/25 border border-rose-400/50 text-rose-200 text-[10px] font-black">${m}</span>`).join('')}
                   </div>
                 ` : '';
