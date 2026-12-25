@@ -312,6 +312,61 @@
     .swipe-confirm-thumb:active {
       cursor: grabbing;
     }
+    @keyframes rgbCardGlowSpin {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+    .rgb-card-glow {
+      position: relative;
+      z-index: 0;
+      padding: 3px;
+      border-radius: 1.25rem;
+      overflow: hidden;
+      isolation: isolate;
+      box-shadow:
+        0 0 16px rgba(245, 158, 11, 0.30),
+        0 0 24px rgba(56, 189, 248, 0.18),
+        0 8px 22px rgba(11, 25, 44, 0.24);
+    }
+    .rgb-card-glow::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(220%, 720px);
+      height: max(220%, 720px);
+      z-index: -2;
+      pointer-events: none;
+      background: conic-gradient(
+        from 0deg,
+        #D9536F,
+        #E5B84B,
+        #4BB8B2,
+        #4F86D8,
+        #8B6BD9,
+        #D9536F
+      );
+      animation: rgbCardGlowSpin 6.5s linear infinite;
+    }
+    .rgb-card-glow::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      z-index: -1;
+      border-radius: calc(1.25rem - 3px);
+      background: linear-gradient(135deg, #FBBF24, #FDE047, #FBBF24);
+      pointer-events: none;
+    }
+    .rgb-card-glow-inner {
+      position: relative;
+      z-index: 1;
+      border-radius: calc(1.25rem - 3px);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .rgb-card-glow::before {
+        animation: none;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex justify-center">
@@ -4442,9 +4497,9 @@
 
       const amountMismatches = detectOrderAmountMismatch(order);
       const cardAmountWarningHtml = amountMismatches.length > 0 ? `
-        <div onclick="openOrderDetailModal('${order.id}', true)" class="cursor-pointer bg-rose-600/95 border border-rose-300 text-white rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-md active:scale-[0.99] transition">
+        <div class="bg-rose-600/95 border border-rose-300 text-white rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-md">
           <span class="text-xs font-black leading-snug">⚠️ ${escapeHtml(amountMismatches[0])}</span>
-          <span class="text-[11px] font-black underline shrink-0">點此核對</span>
+          <span class="text-[11px] font-black opacity-90 shrink-0">請至單據明細核對</span>
         </div>
       ` : '';
 
@@ -4677,20 +4732,15 @@
           ${cardAmountWarningHtml}
 
           <div class="space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="px-3 py-1 rounded-full ${tagBgColor} text-sm font-black whitespace-nowrap">
-                  ${taskTagLabel}
+            <div class="flex items-center gap-2 min-w-0 flex-wrap">
+              <span class="px-3 py-1 rounded-full ${tagBgColor} text-sm font-black whitespace-nowrap">
+                ${taskTagLabel}
+              </span>
+              ${order.flightDelayMin > 0 ? `
+                <span class="px-2.5 py-0.5 rounded-full bg-rose-500/30 border border-rose-400/50 text-rose-200 text-xs font-black whitespace-nowrap">
+                  延誤 ${order.flightDelayMin} 分
                 </span>
-                ${order.flightDelayMin > 0 ? `
-                  <span class="px-2.5 py-0.5 rounded-full bg-rose-500/30 border border-rose-400/50 text-rose-200 text-xs font-black whitespace-nowrap">
-                    延誤 ${order.flightDelayMin} 分
-                  </span>
-                ` : ''}
-              </div>
-              <button type="button" onclick="openOrderDetailModal('${order.id}', true)" class="px-3 py-1 rounded-xl bg-white/12 hover:bg-white/20 text-xs font-black text-white/95 whitespace-nowrap shrink-0 active:scale-95 transition inline-flex items-center gap-1">
-                <span>📋 展開詳情</span>
-              </button>
+              ` : ''}
             </div>
             <div class="flex items-center justify-between gap-2">
               <div class="text-lg font-black text-white tracking-wide whitespace-nowrap">${escapeHtml(displayDate)}${escapeHtml(weekStr)}</div>
@@ -4706,7 +4756,7 @@
             ${highRiskCapsulesRowHtml}
           </div>
 
-          <div onclick="openOrderDetailModal('${order.id}', true)" class="bg-[#0B1E36]/90 border border-white/12 rounded-2xl p-4 space-y-3 cursor-pointer active:scale-[0.995] transition">
+          <div class="bg-[#0B1E36]/90 border border-white/12 rounded-2xl p-4 space-y-3">
             <div class="flex items-end justify-between gap-3">
               <div class="min-w-0">
                 <div class="text-xs font-bold text-white/75">${timeBlockTitle}</div>
@@ -6591,24 +6641,26 @@
       footer.className = 'p-4 bg-white border-t border-cream-border shrink-0';
 
       body.innerHTML = `
-        <div class="yellow-card-ink min-h-[50vh] bg-gradient-to-br from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] rounded-2xl p-5 shadow-lg flex flex-col justify-between gap-5">
-          <div class="flex flex-col items-center text-center space-y-2.5 pt-2">
-            <img src="assets/xiaoyouxia-coin.gif" alt="小遊俠金幣貓咪" class="w-28 h-28 object-cover rounded-2xl shadow-md" onerror="this.onerror=null; this.style.display='none';" />
-            <div class="text-lg font-black leading-snug tracking-tight">
-              <div>太棒啦！要到站囉</div>
-              <div class="mt-0.5">開心收錢領金幣喵！🎉</div>
+        <div class="rgb-card-glow my-1">
+          <div class="rgb-card-glow-inner yellow-card-ink min-h-[50vh] bg-gradient-to-br from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] p-5 flex flex-col justify-between gap-5">
+            <div class="flex flex-col items-center text-center space-y-2.5 pt-2">
+              <img src="assets/xiaoyouxia-coin.gif" alt="小遊俠金幣貓咪" class="w-28 h-28 object-cover rounded-2xl shadow-md" onerror="this.onerror=null; this.style.display='none';" />
+              <div class="text-lg font-black leading-snug tracking-tight">
+                <div>太棒啦！要到站囉</div>
+                <div class="mt-0.5">開心收錢領金幣喵！🎉</div>
+              </div>
             </div>
-          </div>
 
-          <div class="text-center bg-black/10 border border-black/15 rounded-2xl py-4 px-3 space-y-1">
-            <div class="text-xs font-black opacity-80">本趟應收金額</div>
-            <div class="text-4xl font-mono font-black tabular-nums tracking-tight">NT$ ${totalAmt.toLocaleString()}</div>
-          </div>
+            <div class="text-center bg-black/10 border border-black/15 rounded-2xl py-4 px-3 space-y-1">
+              <div class="text-xs font-black opacity-80">本趟應收金額</div>
+              <div class="text-4xl font-mono font-black tabular-nums tracking-tight">NT$ ${totalAmt.toLocaleString()}</div>
+            </div>
 
-          <div class="grid grid-cols-3 gap-2.5">
-            <button type="button" onclick="quickSettleOrder('${order.id}', '刷卡'); closeOrderDetailModal();" class="btn-dark-pill py-4 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-md whitespace-nowrap active:scale-95 transition">刷卡</button>
-            <button type="button" onclick="quickSettleOrder('${order.id}', '現金'); closeOrderDetailModal();" class="btn-dark-pill py-4 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-md whitespace-nowrap active:scale-95 transition">現金</button>
-            <button type="button" onclick="quickSettleOrder('${order.id}', '第三方支付'); closeOrderDetailModal();" class="btn-dark-pill py-4 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-md whitespace-nowrap active:scale-95 transition">行動支付</button>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" onclick="quickSettleOrder('${order.id}', '刷卡'); closeOrderDetailModal();" class="btn-dark-pill py-4 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-md whitespace-nowrap active:scale-95 transition">刷卡</button>
+              <button type="button" onclick="quickSettleOrder('${order.id}', '現金'); closeOrderDetailModal();" class="btn-dark-pill py-4 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-md whitespace-nowrap active:scale-95 transition">現金</button>
+              <button type="button" onclick="quickSettleOrder('${order.id}', '第三方支付'); closeOrderDetailModal();" class="btn-dark-pill py-4 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-md whitespace-nowrap active:scale-95 transition">行動支付</button>
+            </div>
           </div>
         </div>
       `;
