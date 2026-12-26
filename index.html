@@ -321,9 +321,9 @@
     .rgb-card-glow {
       position: relative;
       z-index: 0;
-      padding: 4px !important;
+      padding: 3.5px !important;
       border: none !important;
-      border-radius: 1.35rem !important;
+      border-radius: 1.5rem !important;
       overflow: visible !important;
       isolation: isolate;
       background: linear-gradient(
@@ -341,39 +341,40 @@
       background-size: 400% 400% !important;
       animation: rgbBorderFlow 2.2s linear infinite !important;
       box-shadow:
-        0 0 18px rgba(255, 59, 48, 0.36),
-        0 0 28px rgba(251, 191, 36, 0.56),
-        0 0 38px rgba(56, 189, 248, 0.42),
-        0 10px 26px rgba(11, 25, 44, 0.28) !important;
+        0 0 10px rgba(251, 191, 36, 0.36),
+        0 0 16px rgba(56, 189, 248, 0.24),
+        0 4px 14px rgba(11, 25, 44, 0.24) !important;
     }
     #order-detail-modal #order-detail-sheet .rgb-card-glow::after,
     .rgb-card-glow::after {
       content: "";
       position: absolute;
-      inset: -6px;
+      inset: -2px;
       z-index: -1;
-      border-radius: 1.55rem;
+      border-radius: 1.6rem;
       pointer-events: none;
       background: linear-gradient(
         120deg,
-        rgba(255, 59, 48, 0.7),
-        rgba(255, 204, 0, 0.7),
-        rgba(52, 199, 89, 0.7),
-        rgba(0, 199, 190, 0.7),
-        rgba(0, 122, 255, 0.7),
-        rgba(175, 82, 222, 0.7),
-        rgba(255, 45, 85, 0.7)
+        rgba(255, 59, 48, 0.65),
+        rgba(255, 204, 0, 0.65),
+        rgba(52, 199, 89, 0.65),
+        rgba(0, 199, 190, 0.65),
+        rgba(0, 122, 255, 0.65),
+        rgba(175, 82, 222, 0.65),
+        rgba(255, 45, 85, 0.65)
       );
       background-size: 350% 350%;
-      filter: blur(11px);
-      opacity: 0.85;
+      filter: blur(6px);
+      opacity: 0.55;
       animation: rgbBorderFlow 3s linear infinite;
     }
     .rgb-card-glow-frame {
       position: absolute;
       inset: 0;
-      border-radius: inherit;
+      border-radius: 1.5rem;
       overflow: hidden;
+      clip-path: inset(0 round 1.5rem);
+      transform: translateZ(0);
       z-index: 0;
       pointer-events: none;
     }
@@ -382,8 +383,8 @@
       position: absolute;
       top: 50%;
       left: 50%;
-      width: 920px;
-      height: 920px;
+      width: 1200px;
+      height: 1200px;
       pointer-events: none;
       background: conic-gradient(
         from 0deg,
@@ -404,7 +405,8 @@
       position: relative;
       z-index: 2;
       border: none !important;
-      border-radius: calc(1.35rem - 4px) !important;
+      border-radius: calc(1.5rem - 3.5px) !important;
+      overflow: hidden;
       box-shadow: none !important;
     }
     @media (prefers-reduced-motion: reduce) {
@@ -716,6 +718,8 @@
             <h3 class="text-sm font-black text-cream-text">已結案車資明細</h3>
             <span id="finance-trip-count" class="text-xs font-bold text-cream-muted">共 0 趟</span>
           </div>
+          <div id="finance-week-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+          <div id="finance-week-subtotal" class="grid grid-cols-3 gap-2 bg-cream-card border border-cream-border rounded-2xl px-3 py-2 text-center"></div>
           <div class="grid grid-cols-5 gap-1.5 bg-cream-pill p-1 rounded-2xl">
             <button id="fin-pay-all" type="button" data-skip-global-sound="1" onclick="setFinancePaymentFilter('all')" class="py-1.5 rounded-xl text-[11px] font-black bg-[#122E50] text-white shadow-sm transition">全部</button>
             <button id="fin-pay-cash" type="button" data-skip-global-sound="1" onclick="setFinancePaymentFilter('cash')" class="py-1.5 rounded-xl text-[11px] font-black text-cream-text transition">現金</button>
@@ -1203,39 +1207,39 @@
 
     <!-- ==================== 彈窗 5：背景虛化覆蓋式《遊俠地圖補給站》 ==================== -->
     <div id="supply-hub-modal" onclick="if (event.target === this) closeSupplyHubModal();" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
-      <div class="w-full max-w-[380px] bg-cream-card/95 border border-cream-border rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="w-full max-w-[380px] bg-[#0E1726] text-white border border-white/15 rounded-3xl p-5 shadow-2xl space-y-4">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="text-xl">🛣</span>
-            <h3 class="text-base font-black text-cream-text">附近補給</h3>
+            <h3 class="text-base font-black text-white">附近補給</h3>
           </div>
-          <button type="button" onclick="closeSupplyHubModal()" class="w-9 h-9 rounded-full bg-cream-pill font-black text-sm text-cream-text active:scale-95 transition">✕</button>
+          <button type="button" onclick="closeSupplyHubModal()" class="w-9 h-9 rounded-full bg-white/12 hover:bg-white/20 font-black text-sm text-white active:scale-95 transition">✕</button>
         </div>
 
         <div class="grid grid-cols-3 gap-2.5">
-          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('加油站');" class="py-3.5 px-2 rounded-2xl bg-white border border-cream-border flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('加油站');" class="py-3.5 px-2 rounded-2xl bg-[#18253A] hover:bg-[#1E2E47] border border-white/12 flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
             <span class="text-2xl">⛽</span>
-            <span class="text-xs font-black text-cream-text">附近加油站</span>
+            <span class="text-xs font-black text-slate-100">附近加油站</span>
           </button>
-          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('公廁 便利商店');" class="py-3.5 px-2 rounded-2xl bg-white border border-cream-border flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('公廁 便利商店');" class="py-3.5 px-2 rounded-2xl bg-[#18253A] hover:bg-[#1E2E47] border border-white/12 flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
             <span class="text-2xl">🚻</span>
-            <span class="text-xs font-black text-cream-text">廁所 / 超商</span>
+            <span class="text-xs font-black text-slate-100">廁所 / 超商</span>
           </button>
-          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('自助洗車');" class="py-3.5 px-2 rounded-2xl bg-white border border-cream-border flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('自助洗車');" class="py-3.5 px-2 rounded-2xl bg-[#18253A] hover:bg-[#1E2E47] border border-white/12 flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
             <span class="text-2xl">🧽</span>
-            <span class="text-xs font-black text-cream-text">自助洗車</span>
+            <span class="text-xs font-black text-slate-100">自助洗車</span>
           </button>
-          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('停車場');" class="py-3.5 px-2 rounded-2xl bg-white border border-cream-border flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('停車場');" class="py-3.5 px-2 rounded-2xl bg-[#18253A] hover:bg-[#1E2E47] border border-white/12 flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
             <span class="text-2xl">🅿️</span>
-            <span class="text-xs font-black text-cream-text">等單停車場</span>
+            <span class="text-xs font-black text-slate-100">等單停車場</span>
           </button>
-          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('營業中 高評價小吃美食');" class="py-3.5 px-2 rounded-2xl bg-white border border-cream-border flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('營業中 高評價小吃美食');" class="py-3.5 px-2 rounded-2xl bg-[#18253A] hover:bg-[#1E2E47] border border-white/12 flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
             <span class="text-2xl">🍜</span>
-            <span class="text-xs font-black text-cream-text">營業中美食</span>
+            <span class="text-xs font-black text-slate-100">營業中美食</span>
           </button>
-          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('得來速 咖啡');" class="py-3.5 px-2 rounded-2xl bg-white border border-cream-border flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('得來速 咖啡');" class="py-3.5 px-2 rounded-2xl bg-[#18253A] hover:bg-[#1E2E47] border border-white/12 flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
             <span class="text-2xl">☕</span>
-            <span class="text-xs font-black text-cream-text">得來速咖啡</span>
+            <span class="text-xs font-black text-slate-100">得來速咖啡</span>
           </button>
         </div>
       </div>
@@ -7439,6 +7443,24 @@
     }
 
     let financePaymentFilter = 'all';
+    let financeLedgerWeekKey = null;
+
+    function getFinanceWeekInfo(dateInput) {
+      const base = dateInput instanceof Date ? new Date(dateInput.getTime()) : parseLocalDate(dateInput);
+      if (!base || isNaN(base.getTime())) return null;
+      base.setHours(0, 0, 0, 0);
+      const offsetToMon = (base.getDay() + 6) % 7;
+      const mon = new Date(base.getFullYear(), base.getMonth(), base.getDate() - offsetToMon);
+      const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+      const key = `${mon.getFullYear()}-${String(mon.getMonth() + 1).padStart(2, '0')}-${String(mon.getDate()).padStart(2, '0')}`;
+      const rangeLabel = `${mon.getMonth() + 1}/${mon.getDate()}–${sun.getMonth() + 1}/${sun.getDate()}`;
+      return { key, start: mon, end: sun, rangeLabel };
+    }
+
+    function setFinanceLedgerWeek(weekKey) {
+      financeLedgerWeekKey = weekKey || 'all';
+      renderFinanceTab();
+    }
 
     function isAdvanceExpense(exp) {
       if (!exp) return false;
@@ -7605,12 +7627,92 @@
         }
       }
 
-      const filteredDone = done.filter(o => matchesFinancePaymentFilter(o, financePaymentFilter));
+      const allCompletedOrders = orders.filter(o => o.completed);
+      const thisWeekInfo = getFinanceWeekInfo(now);
+      const prevWeekAnchor = new Date(thisWeekInfo.start.getFullYear(), thisWeekInfo.start.getMonth(), thisWeekInfo.start.getDate() - 7);
+      const prevWeekInfo = getFinanceWeekInfo(prevWeekAnchor);
+
+      const dynamicWeekMap = new Map();
+      allCompletedOrders.forEach(o => {
+        const wInfo = getFinanceWeekInfo(o.date);
+        if (wInfo && !dynamicWeekMap.has(wInfo.key)) {
+          dynamicWeekMap.set(wInfo.key, wInfo);
+        }
+      });
+
+      const otherWeekKeys = Array.from(dynamicWeekMap.keys())
+        .filter(k => k !== thisWeekInfo.key && k !== prevWeekInfo.key)
+        .sort((a, b) => b.localeCompare(a));
+
+      const weekTabs = [
+        { key: thisWeekInfo.key, label: `本週 ${thisWeekInfo.rangeLabel}` },
+        { key: prevWeekInfo.key, label: `上週 ${prevWeekInfo.rangeLabel}` },
+        ...otherWeekKeys.map(k => {
+          const info = dynamicWeekMap.get(k);
+          const sameYear = info.start.getFullYear() === now.getFullYear() || info.end.getFullYear() === now.getFullYear();
+          return {
+            key: k,
+            label: sameYear ? info.rangeLabel : `${info.start.getFullYear()}/${info.rangeLabel}`
+          };
+        }),
+        { key: 'all', label: '全部' }
+      ];
+
+      if (!financeLedgerWeekKey || !weekTabs.some(t => t.key === financeLedgerWeekKey)) {
+        financeLedgerWeekKey = thisWeekInfo.key;
+      }
+
+      const weekTabsEl = document.getElementById('finance-week-tabs');
+      if (weekTabsEl) {
+        weekTabsEl.innerHTML = weekTabs.map(tab => {
+          const isActive = tab.key === financeLedgerWeekKey;
+          return `<button type="button" data-skip-global-sound="1" onclick="setFinanceLedgerWeek('${tab.key}')" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition ${isActive ? 'bg-[#122E50] text-white shadow-sm' : 'bg-cream-pill text-cream-text border border-cream-border'}">${escapeHtml(tab.label)}</button>`;
+        }).join('');
+      }
+
+      const weekDone = financeLedgerWeekKey === 'all'
+        ? allCompletedOrders
+        : allCompletedOrders.filter(o => {
+            const wInfo = getFinanceWeekInfo(o.date);
+            return wInfo && wInfo.key === financeLedgerWeekKey;
+          });
+
+      let weekCash = 0, weekCard = 0, weekTotal = 0;
+      weekDone.forEach(o => {
+        const amt = (Number(o.fare) || 0) + (Number(o.adjustAmount) || 0);
+        weekTotal += amt;
+        if (o.paymentMethod === '刷卡') weekCard += amt;
+        else if (o.paymentMethod === '匯款' || o.paymentMethod === '第三方支付' || o.paymentMethod === '行動支付' || o.paymentMethod === '簽單' || o.paymentMethod === '其他' || o.paymentMethod === '') {
+          // 其他／行動支付計入總額
+        } else {
+          weekCash += amt;
+        }
+      });
+
+      const weekSubtotalEl = document.getElementById('finance-week-subtotal');
+      if (weekSubtotalEl) {
+        weekSubtotalEl.innerHTML = `
+          <div>
+            <div class="text-[10px] font-bold text-cream-muted">現金小計</div>
+            <div class="text-xs font-mono font-black text-cream-text tabular-nums">$${weekCash.toLocaleString()}</div>
+          </div>
+          <div class="border-x border-cream-border">
+            <div class="text-[10px] font-bold text-cream-muted">刷卡小計</div>
+            <div class="text-xs font-mono font-black text-cream-text tabular-nums">$${weekCard.toLocaleString()}</div>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold text-cream-muted">${financeLedgerWeekKey === 'all' ? '全部總額' : '該週總額'}</div>
+            <div class="text-xs font-mono font-black text-emerald-700 tabular-nums">$${weekTotal.toLocaleString()}</div>
+          </div>
+        `;
+      }
+
+      const filteredDone = weekDone.filter(o => matchesFinancePaymentFilter(o, financePaymentFilter));
       const filteredSum = filteredDone.reduce((s, o) => s + (Number(o.fare) || 0) + (Number(o.adjustAmount) || 0), 0);
       if (elCount) {
         elCount.textContent = financePaymentFilter === 'all'
-          ? `共 ${done.length} 趟`
-          : `篩選 ${filteredDone.length} / ${done.length} 趟 • $${filteredSum.toLocaleString()}`;
+          ? `共 ${weekDone.length} 趟`
+          : `共 ${filteredDone.length} / ${weekDone.length} 趟 • $${filteredSum.toLocaleString()}`;
       }
 
       const listEl = document.getElementById('finance-ledger-list');
@@ -7620,13 +7722,17 @@
           : filteredDone.map(o => {
               const amt = (Number(o.fare) || 0) + (Number(o.adjustAmount) || 0);
               const payLabel = o.paymentMethod === '第三方支付' ? '行動支付' : (o.paymentMethod === '' ? '未指定' : (o.paymentMethod || '現金'));
+              const pickupDispList = splitMultiLocations(o.pickupLocation).map(s => formatDisplayAddress(s)).filter(Boolean);
+              const dropoffDispList = splitMultiLocations(o.dropoffLocation).map(s => formatDisplayAddress(s)).filter(Boolean);
+              const pickupDisp = pickupDispList.length ? pickupDispList.join(' / ') : formatDisplayAddress(o.pickupLocation);
+              const dropoffDisp = dropoffDispList.length ? dropoffDispList.join(' / ') : formatDisplayAddress(o.dropoffLocation);
               return `
                 <div data-skip-global-sound="1" onclick="playNintendoHookSound('coin'); openFinanceLedgerDetailModal('${o.id}');" class="bg-cream-card border border-cream-border rounded-2xl p-3.5 flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition">
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5 text-xs font-black text-cream-text flex-wrap">
                       <span>${escapeHtml(formatChineseDate(o.date))} ${formatTime24H(o.time)} • ${escapeHtml(o.passengerName)}</span>
                     </div>
-                    <div class="text-xs font-bold text-cream-muted truncate mt-0.5">${escapeHtml(o.pickupLocation)} → ${escapeHtml(o.dropoffLocation)}</div>
+                    <div class="text-xs font-bold text-cream-muted truncate mt-0.5">${escapeHtml(pickupDisp)} → ${escapeHtml(dropoffDisp)}</div>
                   </div>
                   <div class="text-right shrink-0">
                     <div class="text-sm font-mono font-black text-emerald-700 tabular-nums">+$${amt.toLocaleString()}</div>
