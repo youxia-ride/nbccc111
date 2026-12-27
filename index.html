@@ -312,82 +312,37 @@
     .swipe-confirm-thumb:active {
       cursor: grabbing;
     }
-    @keyframes rgbCardGlowSpin {
-      from { transform: translate(-50%, -50%) rotate(0deg); }
-      to { transform: translate(-50%, -50%) rotate(360deg); }
+    @keyframes checkoutScreenGlowPulse {
+      0%, 100% {
+        box-shadow:
+          inset 0 0 14px rgba(255, 59, 48, 0.30),
+          inset 0 0 26px rgba(251, 191, 36, 0.40),
+          inset 0 0 38px rgba(56, 189, 248, 0.28);
+      }
+      50% {
+        box-shadow:
+          inset 0 0 14px rgba(52, 199, 89, 0.30),
+          inset 0 0 26px rgba(0, 122, 255, 0.36),
+          inset 0 0 38px rgba(175, 82, 222, 0.34);
+      }
     }
-    #order-detail-modal #order-detail-sheet .rgb-card-glow,
-    body.dark-mode .rgb-card-glow,
-    .rgb-card-glow {
-      position: relative;
-      z-index: 0;
-      padding: 3.5px !important;
-      border: none !important;
-      border-radius: 1.5rem !important;
-      overflow: visible !important;
+    .checkout-rgb-screen-frame {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+      overflow: hidden;
       isolation: isolate;
-      background: linear-gradient(
-        90deg,
-        #FF3B30,
-        #FF9500,
-        #FFCC00,
-        #34C759,
-        #00C7BE,
-        #007AFF,
-        #AF52DE,
-        #FF2D55,
-        #FF3B30
-      ) !important;
-      background-size: 400% 400% !important;
-      animation: rgbBorderFlow 2.2s linear infinite !important;
-      box-shadow:
-        0 0 10px rgba(251, 191, 36, 0.36),
-        0 0 16px rgba(56, 189, 248, 0.24),
-        0 4px 14px rgba(11, 25, 44, 0.24) !important;
+      transform: translateZ(0);
     }
-    #order-detail-modal #order-detail-sheet .rgb-card-glow::after,
-    .rgb-card-glow::after {
+    .checkout-rgb-screen-frame::before {
       content: "";
       position: absolute;
-      inset: -2px;
-      z-index: -1;
-      border-radius: 1.6rem;
+      inset: 0;
+      padding: 4px;
       pointer-events: none;
       background: linear-gradient(
         120deg,
-        rgba(255, 59, 48, 0.65),
-        rgba(255, 204, 0, 0.65),
-        rgba(52, 199, 89, 0.65),
-        rgba(0, 199, 190, 0.65),
-        rgba(0, 122, 255, 0.65),
-        rgba(175, 82, 222, 0.65),
-        rgba(255, 45, 85, 0.65)
-      );
-      background-size: 350% 350%;
-      filter: blur(6px);
-      opacity: 0.55;
-      animation: rgbBorderFlow 3s linear infinite;
-    }
-    .rgb-card-glow-frame {
-      position: absolute;
-      inset: 0;
-      border-radius: 1.5rem;
-      overflow: hidden;
-      clip-path: inset(0 round 1.5rem);
-      transform: translateZ(0);
-      z-index: 0;
-      pointer-events: none;
-    }
-    .rgb-card-glow-frame::before {
-      content: "";
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 1200px;
-      height: 1200px;
-      pointer-events: none;
-      background: conic-gradient(
-        from 0deg,
         #FF3B30,
         #FF9500,
         #FFCC00,
@@ -398,25 +353,33 @@
         #FF2D55,
         #FF3B30
       );
-      animation: rgbCardGlowSpin 3.6s linear infinite;
+      background-size: 320% 320%;
+      animation: rgbBorderFlow 2.6s linear infinite;
+      -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+      mask-composite: exclude;
     }
-    #order-detail-modal #order-detail-sheet .rgb-card-glow-inner,
-    .rgb-card-glow-inner {
-      position: relative;
-      z-index: 2;
-      border: none !important;
-      border-radius: calc(1.5rem - 3.5px) !important;
-      overflow: hidden;
-      box-shadow: none !important;
+    .checkout-rgb-screen-frame::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      animation: checkoutScreenGlowPulse 3.4s ease-in-out infinite;
     }
     @media (prefers-reduced-motion: reduce) {
-      #order-detail-modal #order-detail-sheet .rgb-card-glow,
-      body.dark-mode .rgb-card-glow,
-      .rgb-card-glow,
-      #order-detail-modal #order-detail-sheet .rgb-card-glow::after,
-      .rgb-card-glow::after,
-      .rgb-card-glow-frame::before {
+      .checkout-rgb-screen-frame::before,
+      .checkout-rgb-screen-frame::after {
         animation: none !important;
+      }
+      .checkout-rgb-screen-frame::after {
+        box-shadow:
+          inset 0 0 14px rgba(251, 191, 36, 0.35),
+          inset 0 0 26px rgba(56, 189, 248, 0.24);
       }
     }
   </style>
@@ -899,6 +862,29 @@
           </div>
         </details>
 
+        <!-- Google 試算表結帳自動同步設定（預設收合） -->
+        <details class="bg-cream-card border border-cream-border rounded-3xl p-4 shadow-sm">
+          <summary class="list-none cursor-pointer select-none flex items-center justify-between gap-2">
+            <span class="text-base font-black text-cream-text">📊 Google 試算表同步</span>
+            <span id="gas-sync-status-badge" class="px-2.5 py-0.5 rounded-full bg-cream-pill text-xs font-black text-cream-text">未設定 ▾</span>
+          </summary>
+          <div class="pt-3 space-y-2.5">
+            <div>
+              <label for="gasWebhookUrl" class="block text-xs font-black text-cream-muted mb-1">GAS Webhook URL（gasWebhookUrl）</label>
+              <input id="gasWebhookUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec（未填則不發送）" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-border font-mono text-xs font-bold text-cream-text focus:outline-none focus:border-[#122E50]" />
+            </div>
+            <div>
+              <label for="gasWebhookToken" class="block text-xs font-black text-cream-muted mb-1">GAS Webhook Token（gasWebhookToken）</label>
+              <input id="gasWebhookToken" type="password" autocomplete="off" placeholder="輸入驗證密鑰（選填）" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-border font-mono text-xs font-bold text-cream-text focus:outline-none focus:border-[#122E50]" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="saveGasWebhookSettings()" class="py-2.5 px-3 rounded-xl bg-[#122E50] text-white text-xs font-black active:scale-95 transition">儲存同步設定</button>
+              <button type="button" onclick="flushSheetSyncQueue(true)" class="py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-black active:scale-95 transition">🔄 立即補傳佇列</button>
+            </div>
+            <div id="gas-sync-queue-hint" class="text-[11px] font-bold text-cream-muted">未填網址時不發送、不報錯；待同步：0 筆</div>
+          </div>
+        </details>
+
         <!-- 底部進階與危險操作（預設收合） -->
         <details class="bg-cream-card border border-cream-border rounded-3xl p-4 shadow-sm">
           <summary class="list-none cursor-pointer select-none flex items-center justify-between gap-2">
@@ -977,6 +963,7 @@
     </div>
 
     <!-- ==================== 彈窗 2：訂車單底部抽屜詳情 / 專屬收款結案 ==================== -->
+    <div id="checkout-rgb-screen-frame" aria-hidden="true" class="hidden fixed inset-0 pointer-events-none z-[60] checkout-rgb-screen-frame"></div>
     <div id="order-detail-modal" onclick="if (event.target === this) closeOrderDetailModal();" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end justify-center p-0 sm:p-3">
       <div id="order-detail-sheet" class="w-full max-w-[480px] bg-[#0E1726] text-white rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-white/15 flex flex-col max-h-[92vh] overflow-hidden">
         <div id="order-detail-handle" class="pt-2.5 pb-1 flex justify-center shrink-0">
@@ -4422,6 +4409,7 @@
       }
 
       saveOrders();
+      enqueueSheetSync(order);
       if (currentFilter === 'completed') renderCompletedOrdersList();
       else renderFlightTracker();
       if (currentTab === 'finance') renderFinanceTab();
@@ -6425,9 +6413,16 @@
     // ==========================================
     // 9. 訂車單詳情檢視
     // ==========================================
+    function setCheckoutScreenRgbFrame(active) {
+      const frame = document.getElementById('checkout-rgb-screen-frame');
+      if (!frame) return;
+      frame.classList.toggle('hidden', !active);
+    }
+
     function closeOrderDetailModal() {
       const modal = document.getElementById('order-detail-modal');
       const body = document.getElementById('order-detail-body');
+      setCheckoutScreenRgbFrame(false);
       if (modal) modal.classList.add('hidden');
       if (body) body.className = 'px-4 pb-4 pt-2 sm:px-5 sm:pb-5 overflow-y-auto flex-1';
       clearRawOrderHoldDeleteState();
@@ -6953,6 +6948,7 @@
       const currServiceType = resolveOrderServiceType(order);
 
       if (isEditMode) {
+        setCheckoutScreenRgbFrame(false);
         if (sheet) {
           sheet.className = 'w-full max-w-[480px] bg-[#0E1726] text-white rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-white/15 flex flex-col max-h-[92vh] overflow-hidden';
         }
@@ -7010,7 +7006,7 @@
         sheet.className = 'w-full max-w-[460px] bg-cream-card rounded-t-3xl sm:rounded-3xl shadow-2xl border border-cream-border flex flex-col max-h-[90vh] overflow-hidden';
       }
       if (handle) handle.classList.add('hidden');
-      body.className = 'p-5 sm:p-6 overflow-y-auto flex-1';
+      body.className = 'p-4 sm:p-5 overflow-y-auto flex-1';
       footer.className = 'p-4 bg-white border-t border-cream-border shrink-0';
 
       const baseFareForCheckout = Number.isFinite(Number(order.baseFare)) ? Number(order.baseFare) : (Number(order.fare) || 0);
@@ -7019,64 +7015,61 @@
       const initFinalAmt = Math.max(0, baseFareForCheckout + initSignedExtra);
 
       body.innerHTML = `
-        <div class="rgb-card-glow">
-          <div class="rgb-card-glow-frame" aria-hidden="true"></div>
-          <div class="rgb-card-glow-inner yellow-card-ink min-h-[50vh] bg-gradient-to-br from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] p-5 flex flex-col justify-between gap-4">
-            <div class="flex flex-col items-center text-center space-y-2.5 pt-1">
-              <img src="assets/xiaoyouxia-coin.gif" alt="小遊俠金幣貓咪" class="w-28 h-28 object-cover rounded-2xl shadow-md" onerror="this.onerror=null; this.style.display='none';" />
-              <div class="text-lg font-black leading-snug tracking-tight">
-                <div>太棒啦！要到站囉</div>
-                <div class="mt-0.5">開心收錢領金幣喵！🎉</div>
-              </div>
+        <div class="yellow-card-ink min-h-[50vh] rounded-3xl bg-gradient-to-br from-amber-400 via-yellow-300 to-amber-400 text-[#0B192C] p-5 shadow-lg border border-amber-300/60 flex flex-col justify-between gap-4">
+          <div class="flex flex-col items-center text-center space-y-2.5 pt-1">
+            <img src="assets/xiaoyouxia-coin.gif" alt="小遊俠金幣貓咪" class="w-28 h-28 object-cover rounded-2xl shadow-md" onerror="this.onerror=null; this.style.display='none';" />
+            <div class="text-lg font-black leading-snug tracking-tight">
+              <div>太棒啦！要到站囉</div>
+              <div class="mt-0.5">開心收錢領金幣喵！🎉</div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="text-center bg-black/10 border border-black/15 rounded-2xl py-3.5 px-3 space-y-1">
+              <div class="text-xs font-black opacity-80">本趟應收金額</div>
+              <div id="checkout-main-amount" class="text-4xl font-mono font-black tabular-nums tracking-tight">NT$ ${initFinalAmt.toLocaleString()}</div>
+              <div id="checkout-main-sub" class="${initSignedExtra === 0 ? 'hidden' : ''} text-[11px] font-black opacity-80 tabular-nums"></div>
             </div>
 
-            <div class="space-y-2.5">
-              <div class="text-center bg-black/10 border border-black/15 rounded-2xl py-3.5 px-3 space-y-1">
-                <div class="text-xs font-black opacity-80">本趟應收金額</div>
-                <div id="checkout-main-amount" class="text-4xl font-mono font-black tabular-nums tracking-tight">NT$ ${initFinalAmt.toLocaleString()}</div>
-                <div id="checkout-main-sub" class="${initSignedExtra === 0 ? 'hidden' : ''} text-[11px] font-black opacity-80 tabular-nums"></div>
-              </div>
-
-              <div class="bg-black/8 border border-black/15 rounded-2xl overflow-hidden">
-                <button id="checkout-extra-toggle-btn" type="button" onclick="toggleCheckoutExtraPanel()" class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-black active:opacity-75 transition">
-                  <span id="checkout-extra-toggle-label">＋ 額外加減（小費／等待／超時）</span>
-                  <span id="checkout-extra-toggle-arrow" class="text-xs font-black">▾</span>
-                </button>
-                <div id="checkout-extra-panel" class="hidden px-3 pb-3 pt-1 space-y-2.5 border-t border-black/10">
-                  <div class="flex flex-wrap gap-1.5">
-                    ${['小費', '等待費', '超時費', '停車/代墊', '折讓'].map((cat, idx) => `
-                      <button id="checkout-extra-chip-${idx}" type="button" onclick="selectCheckoutExtraCategory('${cat}')" class="px-2.5 py-1.5 rounded-xl text-xs font-black transition bg-white/60 border border-black/15">${cat}</button>
-                    `).join('')}
-                  </div>
-
-                  <div class="flex items-center gap-1.5">
-                    <button id="checkout-extra-sign-btn" type="button" onclick="toggleCheckoutExtraSign()" class="btn-dark-pill w-11 h-10 rounded-xl bg-[#122E50] text-white !text-white font-mono text-lg font-black shrink-0 flex items-center justify-center active:scale-95 transition">＋</button>
-                    <div class="flex-1 flex items-center gap-1.5 bg-white/85 border border-black/20 rounded-xl px-2.5 h-10">
-                      <span class="text-xs font-mono font-black opacity-75 shrink-0">NT$</span>
-                      <input id="checkout-extra-amount" type="number" inputmode="numeric" min="0" value="${checkoutExtraState.amount > 0 ? checkoutExtraState.amount : ''}" placeholder="0" oninput="onCheckoutExtraAmountInput(this.value)" class="w-full bg-transparent font-mono text-base font-black tabular-nums focus:outline-none" />
-                    </div>
-                    <button type="button" onclick="clearCheckoutExtraAmount()" class="px-2.5 h-10 rounded-xl bg-black/10 border border-black/15 text-xs font-black shrink-0 active:scale-95 transition">歸零</button>
-                  </div>
-
-                  <div class="grid grid-cols-4 gap-1.5">
-                    <button type="button" onclick="stepCheckoutExtraDelta(-100)" class="py-1.5 rounded-xl bg-white/65 border border-black/15 font-mono text-xs font-black active:scale-95 transition">-100</button>
-                    <button type="button" onclick="stepCheckoutExtraDelta(100)" class="py-1.5 rounded-xl bg-white/65 border border-black/15 font-mono text-xs font-black active:scale-95 transition">+100</button>
-                    <button type="button" onclick="stepCheckoutExtraDelta(200)" class="py-1.5 rounded-xl bg-white/65 border border-black/15 font-mono text-xs font-black active:scale-95 transition">+200</button>
-                    <button type="button" onclick="stepCheckoutExtraDelta(500)" class="py-1.5 rounded-xl bg-white/65 border border-black/15 font-mono text-xs font-black active:scale-95 transition">+500</button>
-                  </div>
-
-                  <input id="checkout-extra-note" type="text" value="${escapeHtml(checkoutExtraState.note)}" oninput="onCheckoutExtraNoteInput(this.value)" placeholder="簡短備註（選填，如：等待20分、機場停車）" class="w-full px-3 py-2 rounded-xl bg-white/85 border border-black/20 text-xs font-bold focus:outline-none" />
-
-                  <div id="checkout-extra-equation" class="bg-black/10 rounded-xl px-3 py-2 text-center font-mono text-xs font-black tabular-nums"></div>
+            <div class="bg-black/8 border border-black/15 rounded-2xl overflow-hidden">
+              <button id="checkout-extra-toggle-btn" type="button" onclick="toggleCheckoutExtraPanel()" class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-black active:opacity-75 transition">
+                <span id="checkout-extra-toggle-label">＋ 額外加減（小費／等待／超時）</span>
+                <span id="checkout-extra-toggle-arrow" class="text-xs font-black">▾</span>
+              </button>
+              <div id="checkout-extra-panel" class="hidden px-3 pb-3 pt-1 space-y-2.5 border-t border-black/10">
+                <div class="flex flex-wrap gap-1.5">
+                  ${['小費', '等待費', '超時費', '停車/代墊', '折讓'].map((cat, idx) => `
+                    <button id="checkout-extra-chip-${idx}" type="button" onclick="selectCheckoutExtraCategory('${cat}')" class="px-2.5 py-1.5 rounded-xl text-xs font-black transition bg-white/60 border border-black/15">${cat}</button>
+                  `).join('')}
                 </div>
+
+                <div class="flex items-center gap-1.5">
+                  <button id="checkout-extra-sign-btn" type="button" onclick="toggleCheckoutExtraSign()" class="btn-dark-pill w-11 h-10 rounded-xl bg-[#122E50] text-white !text-white font-mono text-lg font-black shrink-0 flex items-center justify-center active:scale-95 transition">＋</button>
+                  <div class="flex-1 flex items-center gap-1.5 bg-white/85 border border-black/20 rounded-xl px-2.5 h-10">
+                    <span class="text-xs font-mono font-black opacity-75 shrink-0">NT$</span>
+                    <input id="checkout-extra-amount" type="number" inputmode="numeric" min="0" value="${checkoutExtraState.amount > 0 ? checkoutExtraState.amount : ''}" placeholder="0" oninput="onCheckoutExtraAmountInput(this.value)" class="w-full bg-transparent font-mono text-base font-black tabular-nums focus:outline-none" />
+                  </div>
+                  <button type="button" onclick="clearCheckoutExtraAmount()" class="px-2.5 h-10 rounded-xl bg-black/10 border border-black/15 text-xs font-black shrink-0 active:scale-95 transition">歸零</button>
+                </div>
+
+                <div class="grid grid-cols-4 gap-1.5">
+                  <button type="button" onclick="stepCheckoutExtraDelta(-100)" class="py-1.5 rounded-xl bg-white/65 border border-black/15 font-mono text-xs font-black active:scale-95 transition">-100</button>
+                  <button type="button" onclick="stepCheckoutExtraDelta(100)" class="py-1.5 rounded-xl bg-white/65 border border-black/15 font-mono text-xs font-black active:scale-95 transition">+100</button>
+                  <button type="button" onclick="stepCheckoutExtraDelta(200)" class="py-1.5 rounded-xl bg-white/65 border border-black/15 font-mono text-xs font-black active:scale-95 transition">+200</button>
+                  <button type="button" onclick="stepCheckoutExtraDelta(500)" class="py-1.5 rounded-xl bg-white/65 border border-black/15 font-mono text-xs font-black active:scale-95 transition">+500</button>
+                </div>
+
+                <input id="checkout-extra-note" type="text" value="${escapeHtml(checkoutExtraState.note)}" oninput="onCheckoutExtraNoteInput(this.value)" placeholder="簡短備註（選填，如：等待20分、機場停車）" class="w-full px-3 py-2 rounded-xl bg-white/85 border border-black/20 text-xs font-bold focus:outline-none" />
+
+                <div id="checkout-extra-equation" class="bg-black/10 rounded-xl px-3 py-2 text-center font-mono text-xs font-black tabular-nums"></div>
               </div>
             </div>
+          </div>
 
-            <div class="grid grid-cols-3 gap-2.5">
-              <button type="button" onclick="settleCheckoutOrderWithExtra('${order.id}', '刷卡')" class="btn-dark-pill py-4 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-md whitespace-nowrap active:scale-95 transition">刷卡</button>
-              <button type="button" onclick="settleCheckoutOrderWithExtra('${order.id}', '現金')" class="btn-dark-pill py-4 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-md whitespace-nowrap active:scale-95 transition">現金</button>
-              <button type="button" onclick="settleCheckoutOrderWithExtra('${order.id}', '第三方支付')" class="btn-dark-pill py-4 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-md whitespace-nowrap active:scale-95 transition">行動支付</button>
-            </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <button type="button" onclick="settleCheckoutOrderWithExtra('${order.id}', '刷卡')" class="btn-dark-pill py-4 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-md whitespace-nowrap active:scale-95 transition">刷卡</button>
+            <button type="button" onclick="settleCheckoutOrderWithExtra('${order.id}', '現金')" class="btn-dark-pill py-4 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-md whitespace-nowrap active:scale-95 transition">現金</button>
+            <button type="button" onclick="settleCheckoutOrderWithExtra('${order.id}', '第三方支付')" class="btn-dark-pill py-4 px-2 rounded-2xl bg-[#122E50] text-white !text-white text-base font-black shadow-md whitespace-nowrap active:scale-95 transition">行動支付</button>
           </div>
         </div>
       `;
@@ -7101,6 +7094,7 @@
 
       updateCheckoutExtraUI();
       modal.classList.remove('hidden');
+      setCheckoutScreenRgbFrame(true);
     }
 
     let rawOrderHoldDeleteTimer = null;
@@ -7759,6 +7753,7 @@
     }
 
     function openFinanceLedgerDetailModal(orderId) {
+      setCheckoutScreenRgbFrame(false);
       const order = orders.find(o => o.id === orderId);
       const modal = document.getElementById('order-detail-modal');
       const sheet = document.getElementById('order-detail-sheet');
@@ -8408,6 +8403,189 @@
     }
 
     // ==========================================
+    // 9.5 結帳完成後寫入 Google 試算表同步模組
+    // ==========================================
+    const GAS_WEBHOOK_URL_KEY = 'ranger_gas_webhook_url_v1';
+    const GAS_WEBHOOK_TOKEN_KEY = 'ranger_gas_webhook_token_v1';
+    const SHEET_SYNC_QUEUE_KEY = 'ranger_sheet_sync_queue_v1';
+    let isFlushingSheetSyncQueue = false;
+
+    function getGasWebhookConfig() {
+      try {
+        return {
+          url: String(localStorage.getItem(GAS_WEBHOOK_URL_KEY) || '').trim(),
+          token: String(localStorage.getItem(GAS_WEBHOOK_TOKEN_KEY) || '').trim()
+        };
+      } catch (_) {
+        return { url: '', token: '' };
+      }
+    }
+
+    function loadSheetSyncQueue() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(SHEET_SYNC_QUEUE_KEY) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveSheetSyncQueue(queue) {
+      try {
+        localStorage.setItem(SHEET_SYNC_QUEUE_KEY, JSON.stringify(Array.isArray(queue) ? queue : []));
+      } catch (_) {}
+      updateGasSyncStatusUI();
+    }
+
+    function updateGasSyncStatusUI() {
+      const { url } = getGasWebhookConfig();
+      const pendingCount = loadSheetSyncQueue().length;
+      const badgeEl = document.getElementById('gas-sync-status-badge');
+      const hintEl = document.getElementById('gas-sync-queue-hint');
+      if (badgeEl) {
+        badgeEl.textContent = !url
+          ? '未設定 ▾'
+          : (pendingCount > 0 ? `待同步 ${pendingCount} 筆 ▾` : '已啟用 ▾');
+      }
+      if (hintEl) {
+        hintEl.textContent = !url
+          ? `未填網址時不發送、不報錯；待同步：${pendingCount} 筆`
+          : (pendingCount > 0
+              ? `已啟用同步；尚有 ${pendingCount} 筆待網路恢復或手動補傳`
+              : '已啟用結帳自動同步；目前無待傳佇列');
+      }
+    }
+
+    function applyGasWebhookSettingsUI() {
+      const { url, token } = getGasWebhookConfig();
+      const urlInput = document.getElementById('gasWebhookUrl');
+      const tokenInput = document.getElementById('gasWebhookToken');
+      if (urlInput) urlInput.value = url;
+      if (tokenInput) tokenInput.value = token;
+      updateGasSyncStatusUI();
+    }
+
+    function saveGasWebhookSettings() {
+      const urlInput = document.getElementById('gasWebhookUrl');
+      const tokenInput = document.getElementById('gasWebhookToken');
+      const url = String(urlInput?.value || '').trim();
+      const token = String(tokenInput?.value || '').trim();
+      try {
+        if (url) localStorage.setItem(GAS_WEBHOOK_URL_KEY, url);
+        else localStorage.removeItem(GAS_WEBHOOK_URL_KEY);
+        if (token) localStorage.setItem(GAS_WEBHOOK_TOKEN_KEY, token);
+        else localStorage.removeItem(GAS_WEBHOOK_TOKEN_KEY);
+      } catch (_) {}
+      applyGasWebhookSettingsUI();
+      showBanner(
+        url ? '📊 Google 試算表同步已儲存' : '📊 已停用 Google 試算表同步',
+        url ? '結帳完成後將自動非同步寫入試算表' : '網址留空時將不發送、不報錯',
+        false
+      );
+      if (url) {
+        setTimeout(() => { flushSheetSyncQueue(); }, 0);
+      }
+    }
+
+    function enqueueSheetSync(order) {
+      try {
+        if (!order) return;
+        const { url, token } = getGasWebhookConfig();
+        if (!url) return;
+
+        const baseFare = Number.isFinite(Number(order.baseFare)) ? Number(order.baseFare) : (Number(order.fare) || 0);
+        const extraTotal = Number.isFinite(Number(order.extraTotal)) ? Number(order.extraTotal) : (Number(order.adjustAmount) || 0);
+        const extraItems = Array.isArray(order.extraItems) ? order.extraItems : [];
+        const paidAmount = Math.max(0, (Number(order.fare) || 0) + (Number(order.adjustAmount) || 0));
+        const paymentMethod = order.paymentMethod === '第三方支付' ? '行動支付' : (order.paymentMethod || '現金');
+
+        const payload = {
+          orderId: String(order.id || ''),
+          date: String(order.date || ''),
+          time: String(order.time || ''),
+          passenger: String(order.passengerName || ''),
+          pickup: String(order.pickupLocation || ''),
+          dropoff: String(order.dropoffLocation || ''),
+          baseFare,
+          extraItems,
+          extraTotal,
+          paidAmount,
+          paymentMethod,
+          token
+        };
+
+        const queue = loadSheetSyncQueue();
+        const existingIdx = payload.orderId ? queue.findIndex(item => item && item.orderId === payload.orderId) : -1;
+        if (existingIdx >= 0) queue[existingIdx] = payload;
+        else queue.push(payload);
+        saveSheetSyncQueue(queue);
+
+        setTimeout(() => { flushSheetSyncQueue(); }, 0);
+      } catch (_) {}
+    }
+
+    async function flushSheetSyncQueue(isManual = false) {
+      if (isFlushingSheetSyncQueue) return;
+      const { url, token } = getGasWebhookConfig();
+      if (!url) {
+        if (isManual) {
+          showBanner('📊 尚未設定試算表網址', '請先填寫 gasWebhookUrl 後再補傳', false);
+        }
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        if (isManual) {
+          showBanner('📡 目前離線', '待網路恢復後將自動補傳試算表佇列', false);
+        }
+        return;
+      }
+
+      const queue = loadSheetSyncQueue();
+      if (queue.length === 0) {
+        updateGasSyncStatusUI();
+        if (isManual) {
+          showBanner('📊 目前沒有待同步資料', '所有已結案紀錄皆已送出', false);
+        }
+        return;
+      }
+
+      isFlushingSheetSyncQueue = true;
+      let sentCount = 0;
+      try {
+        while (queue.length > 0) {
+          const item = queue[0];
+          const postPayload = Object.assign({}, item, {
+            token: item && item.token ? item.token : token
+          });
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(postPayload)
+          });
+          queue.shift();
+          sentCount += 1;
+          saveSheetSyncQueue(queue);
+        }
+        if (isManual && sentCount > 0) {
+          showBanner('📊 試算表佇列補傳完成', `已成功送出 ${sentCount} 筆結帳紀錄`, false);
+        }
+      } catch (_) {
+        updateGasSyncStatusUI();
+        if (isManual) {
+          showBanner('⚠️ 部分同步失敗', '剩餘紀錄已保留於待同步佇列，連線恢復將自動重試', false);
+        }
+      } finally {
+        isFlushingSheetSyncQueue = false;
+        updateGasSyncStatusUI();
+      }
+    }
+
+    window.addEventListener('online', () => {
+      flushSheetSyncQueue();
+    });
+
+    // ==========================================
     // 10. 應用程式啟動入口 (window.onload)
     // ==========================================
     window.onload = function () {
@@ -8418,6 +8596,7 @@
       applySoundLevelUI();
       applyReminderPrefsUI();
       applyWakeLockUI();
+      applyGasWebhookSettingsUI();
       setupHiddenApiKeyGesture();
       setupHiddenHomeNavigationGesture();
       const savedKey = loadProtectedKey(AIRLABS_STORAGE_KEY);
@@ -8441,6 +8620,10 @@
       ensureNativeNotificationPermission().then(() => {
         syncAllNativeBackgroundAlarms();
       });
+
+      setTimeout(() => {
+        flushSheetSyncQueue();
+      }, 1500);
 
       setInterval(() => {
         checkUpcomingDepartureAlarms();
