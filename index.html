@@ -870,11 +870,11 @@
           </summary>
           <div class="pt-3 space-y-2.5">
             <div>
-              <label for="gasWebhookUrl" class="block text-xs font-black text-cream-muted mb-1">GAS Webhook URL（gasWebhookUrl）</label>
+              <label for="gasWebhookUrl" class="block text-xs font-black text-cream-muted mb-1">GAS Webhook 網址（gasWebhookUrl）</label>
               <input id="gasWebhookUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec（未填則不發送）" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-border font-mono text-xs font-bold text-cream-text focus:outline-none focus:border-[#122E50]" />
             </div>
             <div>
-              <label for="gasWebhookToken" class="block text-xs font-black text-cream-muted mb-1">GAS Webhook Token（gasWebhookToken）</label>
+              <label for="gasWebhookToken" class="block text-xs font-black text-cream-muted mb-1">驗證密鑰（gasWebhookToken）</label>
               <input id="gasWebhookToken" type="password" autocomplete="off" placeholder="輸入驗證密鑰（選填）" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-border font-mono text-xs font-bold text-cream-text focus:outline-none focus:border-[#122E50]" />
             </div>
             <div class="grid grid-cols-2 gap-2">
@@ -8451,7 +8451,7 @@
         hintEl.textContent = !url
           ? `未填網址時不發送、不報錯；待同步：${pendingCount} 筆`
           : (pendingCount > 0
-              ? `已啟用同步；尚有 ${pendingCount} 筆待網路恢復或手動補傳`
+              ? `已啟用結帳同步；尚有 ${pendingCount} 筆待網路恢復或手動補傳`
               : '已啟用結帳自動同步；目前無待傳佇列');
       }
     }
