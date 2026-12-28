@@ -1192,7 +1192,7 @@
       </div>
     </div>
 
-    <!-- ==================== 彈窗 5：背景虛化覆蓋式《遊俠地圖補給站》 ==================== -->
+    <!-- ==================== 彈窗 5：背景虛化覆蓋式《附近補給站》 ==================== -->
     <div id="supply-hub-modal" onclick="if (event.target === this) closeSupplyHubModal();" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
       <div class="w-full max-w-[380px] bg-[#0E1726] text-white border border-white/15 rounded-3xl p-5 shadow-2xl space-y-4">
         <div class="flex items-center justify-between gap-2">
@@ -4498,6 +4498,84 @@
     let inlineRouteEditState = { orderId: '', field: '', stopIdx: 0 };
     let suppressRouteNavUntil = 0;
 
+    let inlineFlightEditOrderId = '';
+
+    function normalizeFlightCode(val) {
+      return String(val || '').replace(/[\s-]+/g, '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    }
+
+    function extractFlightNoFromRawText(rawText) {
+      const text = String(rawText || '');
+      if (!text) return '';
+
+      const labeledMatch = text.match(/(?:航班(?:編號|號碼)?|班機(?:編號|號碼)?|班次|Flight(?:\s*No\.?)?)\s*[:：#]?\s*([A-Z0-9]{2})[\s-]*(\d{1,4})(?!\d)/i);
+      if (labeledMatch && /[A-Z]/i.test(labeledMatch[1])) {
+        return normalizeFlightCode(`${labeledMatch[1]}${labeledMatch[2]}`);
+      }
+
+      const knownCarrierRe = /(?:^|[^A-Z0-9])(BR|CI|JX|IT|CX|JL|NH|MM|GK|TR|SQ|TG|KE|OZ|LJ|TW|ZE|7C|BX|VN|VJ|PR|5J|AK|D7|MH|OD|HX|UO|CA|MU|CZ|FM|MF|SC|HU|3U|ZH|B7|AE|UA|DL|AA|EK|QR|TK|KL|AF|LH|BA|QF|NZ|AC|NX|HB|FD|VZ|SL|GA|ID|PG)[\s-]?(\d{1,4})(?!\d)/i;
+      const knownMatch = text.match(knownCarrierRe);
+      if (knownMatch) {
+        return normalizeFlightCode(`${knownMatch[1]}${knownMatch[2]}`);
+      }
+
+      const genericRe = /(?:^|[^A-Z0-9])([A-Z]{2})[\s-]?(\d{2,4})(?!\d)/gi;
+      const blockedPrefixes = new Set(['NT', 'NO', 'PM', 'AM', 'KM', 'HR', 'ID', 'TW', 'US', 'OK']);
+      let gm;
+      while ((gm = genericRe.exec(text)) !== null) {
+        const prefix = gm[1].toUpperCase();
+        if (!blockedPrefixes.has(prefix)) {
+          return normalizeFlightCode(`${prefix}${gm[2]}`);
+        }
+      }
+      return '';
+    }
+
+    function resolveOrderFlightNo(order) {
+      if (!order) return '';
+      const direct = normalizeFlightCode(order.flightNo || order.flightNumber || order.flight || '');
+      if (direct) return direct;
+      return extractFlightNoFromRawText(order.rawText || '');
+    }
+
+    function openInlineFlightEdit(orderId, ev) {
+      if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+      inlineFlightEditOrderId = String(orderId || '');
+      renderFlightTracker();
+      setTimeout(() => {
+        const inp = document.getElementById('inline-flight-edit-input');
+        if (inp) {
+          inp.focus();
+          try { inp.select(); } catch (_) {}
+        }
+      }, 30);
+    }
+
+    function cancelInlineFlightEdit(ev) {
+      if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+      inlineFlightEditOrderId = '';
+      renderFlightTracker();
+    }
+
+    function saveInlineFlightEdit(orderId, ev) {
+      if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+      const order = orders.find(o => o.id === orderId);
+      const inp = document.getElementById('inline-flight-edit-input');
+      if (!order || !inp) {
+        inlineFlightEditOrderId = '';
+        renderFlightTracker();
+        return;
+      }
+      const nextFlightNo = normalizeFlightCode(inp.value);
+      order.flightNo = nextFlightNo;
+      if ('flightNumber' in order) order.flightNumber = nextFlightNo;
+      if ('flight' in order) order.flight = nextFlightNo;
+      inlineFlightEditOrderId = '';
+      saveOrders();
+      renderFlightTracker();
+      if (currentTab === 'schedule') renderScheduleTab();
+    }
+
     function handleTaskRouteRowClick(el, ev) {
       if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
       if (Date.now() < suppressRouteNavUntil) return;
@@ -5103,15 +5181,28 @@
       }
       const shouldShowFlightRadar = isAirportTask && isPickup && (!isNearOrAtAirport || forceShowRadarSection);
 
+      const resolvedFlightNo = resolveOrderFlightNo(order);
+      const isEditingFlightNo = inlineFlightEditOrderId === order.id;
+      const radarFlightHeaderHtml = isEditingFlightNo ? `
+        <div class="flex items-center gap-1 min-w-0 flex-1" onclick="event.stopPropagation()">
+          <input id="inline-flight-edit-input" type="text" maxlength="10" value="${escapeHtml(resolvedFlightNo)}" placeholder="如 BR198" onkeydown="if(event.key==='Enter'){event.preventDefault();saveInlineFlightEdit('${order.id}',event);}else if(event.key==='Escape'){event.preventDefault();cancelInlineFlightEdit(event);}" class="w-24 h-7 px-2 py-0 rounded-lg bg-[#081526] border border-amber-300 text-amber-100 font-mono text-xs font-black uppercase focus:outline-none" style="font-size: 13px !important;" />
+          <button type="button" onclick="saveInlineFlightEdit('${order.id}', event)" class="px-2 h-7 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#062016] text-[11px] font-black shrink-0 active:scale-95 transition">儲存</button>
+          <button type="button" onclick="cancelInlineFlightEdit(event)" class="px-1.5 h-7 rounded-lg bg-white/12 hover:bg-white/20 text-white text-[11px] font-black shrink-0 active:scale-95 transition">✕</button>
+        </div>
+      ` : `
+        <div class="flex items-center gap-1.5 min-w-0 flex-1">
+          <span class="shrink-0">📡</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+          <span class="text-xs font-black text-sky-300 truncate min-w-0">全球雷達已同步 ${lastRadarSyncTimeStr ? '• ' + escapeHtml(lastRadarSyncTimeStr) : ''}</span>
+          <button type="button" onclick="openInlineFlightEdit('${order.id}', event)" title="點擊編輯航班號碼" class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-mono font-black tracking-wide whitespace-nowrap active:scale-95 transition ${resolvedFlightNo ? 'bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/60 text-amber-200' : 'bg-white/10 hover:bg-white/18 border border-dashed border-sky-300/60 text-sky-100'}">${resolvedFlightNo ? '✈️ ' + escapeHtml(resolvedFlightNo) : '航班：未填'}</button>
+        </div>
+      `;
+
       const planeLeftPct = order.flightStage === 'landed' ? 82 : ((order.flightStage === 'landing' || order.flightStage === 'eta_reached') ? 66 : (order.flightStage === 'flying' ? 36 : 6));
       const flightRadarSectionHtml = shouldShowFlightRadar ? `
         <div class="bg-[#0B1E36]/90 border border-white/10 rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5 text-xs font-black text-sky-300 truncate">
-              <span>📡</span>
-              <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-              <span class="truncate">全球雷達已同步 ${lastRadarSyncTimeStr ? '• ' + escapeHtml(lastRadarSyncTimeStr) : ''}</span>
-            </div>
+            ${radarFlightHeaderHtml}
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="syncActiveFlightRadar(true)" class="px-2.5 py-1 rounded-xl bg-white/12 hover:bg-white/20 text-[11px] font-black text-white active:scale-95 transition">
                 🔄 同步
@@ -6956,6 +7047,11 @@
         body.className = 'px-4 pb-4 pt-2 sm:px-5 sm:pb-5 overflow-y-auto flex-1';
         footer.className = 'px-4 py-3.5 bg-[#0B1320] border-t border-white/10 shrink-0';
 
+        const detailPickupNav = String(pickupStops[0] || order.pickupLocation || '').trim();
+        const detailDropoffNav = String(dropoffStops[dropoffStops.length - 1] || order.dropoffLocation || '').trim();
+        const detailPickupDisp = formatDisplayAddress(detailPickupNav) || detailPickupNav || '未設定上車點';
+        const detailDropoffDisp = formatDisplayAddress(detailDropoffNav) || detailDropoffNav || '未設定下車點';
+
         body.innerHTML = `
           <div class="space-y-4">
             <div class="flex items-start justify-between gap-2">
@@ -6965,6 +7061,17 @@
               </div>
               <button type="button" onclick="closeOrderDetailModal()" class="w-9 h-9 rounded-full bg-white/12 hover:bg-white/20 text-base font-black text-white flex items-center justify-center shrink-0 active:scale-95 transition">
                 ✕
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-nav-addr="${escapeHtml(detailPickupNav)}" onclick="openExternalMapNav(this.dataset.navAddr)" ${detailPickupNav ? '' : 'disabled'} class="px-3 py-2.5 rounded-2xl bg-[#132238] hover:bg-[#192D4A] border border-white/15 text-left active:scale-[0.98] transition disabled:opacity-40">
+                <div class="text-[11px] font-black text-amber-300">📍 起點導航</div>
+                <div class="text-xs font-bold text-white/90 truncate mt-0.5">${escapeHtml(detailPickupDisp)}</div>
+              </button>
+              <button type="button" data-nav-addr="${escapeHtml(detailDropoffNav)}" onclick="openExternalMapNav(this.dataset.navAddr)" ${detailDropoffNav ? '' : 'disabled'} class="px-3 py-2.5 rounded-2xl bg-[#132238] hover:bg-[#192D4A] border border-white/15 text-left active:scale-[0.98] transition disabled:opacity-40">
+                <div class="text-[11px] font-black text-emerald-300">🏁 終點導航</div>
+                <div class="text-xs font-bold text-white/90 truncate mt-0.5">${escapeHtml(detailDropoffDisp)}</div>
               </button>
             </div>
 
