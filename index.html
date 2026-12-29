@@ -72,6 +72,20 @@
     input, textarea, select {
       font-size: 16px !important;
     }
+    input, textarea, [contenteditable="true"], .copyable-text {
+      -webkit-user-select: text !important;
+      user-select: text !important;
+      -webkit-touch-callout: default !important;
+      touch-action: manipulation;
+    }
+    button, .swipe-confirm-track, .swipe-confirm-thumb {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    button, a {
+      touch-action: manipulation;
+    }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -985,7 +999,7 @@
           <button type="button" id="rawtext-tab-segmented" onclick="setRawTextModalMode('segmented')" class="py-1.5 px-3 rounded-xl text-xs font-black transition">分段檢視</button>
           <button type="button" id="rawtext-tab-full" onclick="setRawTextModalMode('full')" class="py-1.5 px-3 rounded-xl text-xs font-black transition">完整原文</button>
         </div>
-        <div id="rawtext-content-box" class="flex-1 overflow-y-auto bg-black/30 p-3.5 rounded-2xl font-mono text-xs text-white/95 whitespace-pre-wrap leading-relaxed select-all"></div>
+        <div id="rawtext-content-box" class="flex-1 overflow-y-auto bg-black/30 p-3.5 rounded-2xl font-mono text-xs text-white/95 whitespace-pre-wrap leading-relaxed select-text copyable-text"></div>
         <button type="button" id="btn-copy-rawtext" onclick="copyRawTextContent()" class="w-full py-3 rounded-2xl bg-amber-400 text-[#0B192C] text-xs font-black shadow-md active:scale-95 transition">
           📋 複製原文
         </button>
@@ -3021,6 +3035,55 @@
       applyWakeLockUI();
     }
 
+    let pendingBackgroundTrackerRender = false;
+    let deferredTrackerFlushTimer = null;
+
+    function isUserEditingOrSelecting() {
+      try {
+        if (typeof inlineFlightEditOrderId === 'string' && inlineFlightEditOrderId) return true;
+        if (typeof inlineRouteEditState === 'object' && inlineRouteEditState && inlineRouteEditState.orderId) return true;
+        const activeEl = document.activeElement;
+        if (activeEl) {
+          const tag = (activeEl.tagName || '').toUpperCase();
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || activeEl.isContentEditable) {
+            return true;
+          }
+        }
+        if (typeof window.getSelection === 'function') {
+          const sel = window.getSelection();
+          if (sel && !sel.isCollapsed && String(sel.toString() || '').trim().length > 0) {
+            return true;
+          }
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    function renderFlightTrackerIfIdle() {
+      if (isUserEditingOrSelecting()) {
+        pendingBackgroundTrackerRender = true;
+        return false;
+      }
+      pendingBackgroundTrackerRender = false;
+      renderFlightTracker();
+      return true;
+    }
+
+    function scheduleDeferredTrackerFlush() {
+      if (!pendingBackgroundTrackerRender) return;
+      if (deferredTrackerFlushTimer) clearTimeout(deferredTrackerFlushTimer);
+      deferredTrackerFlushTimer = setTimeout(() => {
+        deferredTrackerFlushTimer = null;
+        if (pendingBackgroundTrackerRender && currentFilter !== 'completed' && !isUserEditingOrSelecting()) {
+          pendingBackgroundTrackerRender = false;
+          renderFlightTracker();
+        }
+      }, 150);
+    }
+
+    document.addEventListener('focusout', scheduleDeferredTrackerFlush, { passive: true });
+    document.addEventListener('selectionchange', scheduleDeferredTrackerFlush, { passive: true });
+
     function startDriverGpsWatcher() {
       if (!('geolocation' in navigator) || driverGpsWatchId !== null) return;
       try {
@@ -3044,7 +3107,7 @@
                 }
               }
             }
-            if (currentFilter !== 'completed') renderFlightTracker();
+            if (currentFilter !== 'completed') renderFlightTrackerIfIdle();
           },
           () => {},
           { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
@@ -3298,7 +3361,8 @@
       if (!apiKey) {
         autoAdvanceFlightTimeline(target);
         lastRadarSyncTimeStr = formatTime24H(`${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')}`);
-        renderFlightTracker();
+        if (isManual) renderFlightTracker();
+        else renderFlightTrackerIfIdle();
         if (isManual) showBanner('🛰 智慧時間軸已校準', '尚未設定 AirLabs 雷達金鑰，目前已區分為「預估時間」狀態', false);
         return;
       }
@@ -3358,7 +3422,8 @@
         if (isManual) showBanner('⚠️ 雷達連線逾時或失敗', '已保留預估狀態，不會誤判為已降落', false);
       } finally {
         isRadarSyncing = false;
-        renderFlightTracker();
+        if (isManual) renderFlightTracker();
+        else renderFlightTrackerIfIdle();
       }
     }
 
@@ -3447,7 +3512,7 @@
             targetImg.style.display = 'block';
             targetImg.src = `assets/xiaoyouxia-driving.gif`;
           }
-          renderFlightTracker();
+          renderFlightTrackerIfIdle();
         }
       }, 20000);
     }
@@ -3985,12 +4050,12 @@
                   📋 複製此段
                 </button>
               </div>
-              <div class="font-mono text-xs text-white/95 whitespace-pre-wrap leading-relaxed select-all">${escapeHtml(seg)}</div>
+              <div class="font-mono text-xs text-white/95 whitespace-pre-wrap leading-relaxed select-text copyable-text">${escapeHtml(seg)}</div>
             </div>
           `;
         }).join('');
       } else {
-        box.className = 'flex-1 overflow-y-auto bg-black/30 p-3.5 rounded-2xl font-mono text-xs text-white/95 whitespace-pre-wrap leading-relaxed select-all';
+        box.className = 'flex-1 overflow-y-auto bg-black/30 p-3.5 rounded-2xl font-mono text-xs text-white/95 whitespace-pre-wrap leading-relaxed select-text copyable-text';
         box.textContent = currentRawModalText || '此筆訂單未保留原始文字';
       }
     }
@@ -4685,17 +4750,17 @@
             }
             openInlineRouteEdit(orderId, field, stopIdx);
           }, 550);
-        });
+        }, { passive: true });
 
         row.addEventListener('pointermove', (e) => {
           if (!lpTimer) return;
           if (Math.hypot(e.clientX - startX, e.clientY - startY) > 10) {
             clearLp();
           }
-        });
+        }, { passive: true });
 
-        row.addEventListener('pointerup', clearLp);
-        row.addEventListener('pointercancel', clearLp);
+        row.addEventListener('pointerup', clearLp, { passive: true });
+        row.addEventListener('pointercancel', clearLp, { passive: true });
         row.addEventListener('contextmenu', (e) => e.preventDefault());
       });
     }
@@ -6495,7 +6560,7 @@
             const eff = fuelSettings.avgEfficiency || 11;
             ord.fuelCost = Math.round(osrmKm * (pricePerL / eff));
             saveOrders();
-            renderFlightTracker();
+            renderFlightTrackerIfIdle();
           }
         })();
       }
@@ -7082,7 +7147,7 @@
                   📋 複製原文
                 </button>
               </div>
-              <div class="min-h-[36vh] max-h-[58vh] overflow-y-auto bg-black/35 p-4 rounded-xl font-mono text-base sm:text-lg text-white whitespace-pre-wrap leading-8 tracking-wide select-all">${escapeHtml(order.rawText || '此筆訂單未保留原始文字')}</div>
+              <div class="min-h-[36vh] max-h-[58vh] overflow-y-auto bg-black/35 p-4 rounded-xl font-mono text-base sm:text-lg text-white whitespace-pre-wrap leading-8 tracking-wide select-text copyable-text">${escapeHtml(order.rawText || '此筆訂單未保留原始文字')}</div>
             </div>
           </div>
         `;
@@ -7235,7 +7300,6 @@
 
       const startHold = (e) => {
         if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
-        e.preventDefault();
         clearRawOrderHoldDeleteState();
         fill.style.transition = 'none';
         fill.style.width = '0%';
@@ -7253,10 +7317,10 @@
         }, 2000);
       };
 
-      btn.addEventListener('pointerdown', startHold);
-      btn.addEventListener('pointerup', cancelHold);
-      btn.addEventListener('pointercancel', cancelHold);
-      btn.addEventListener('pointerleave', cancelHold);
+      btn.addEventListener('pointerdown', startHold, { passive: true });
+      btn.addEventListener('pointerup', cancelHold, { passive: true });
+      btn.addEventListener('pointercancel', cancelHold, { passive: true });
+      btn.addEventListener('pointerleave', cancelHold, { passive: true });
       btn.addEventListener('contextmenu', (e) => e.preventDefault());
     }
 
@@ -8002,7 +8066,7 @@
                   📋 複製原文
                 </button>
               </div>
-              <div class="max-h-52 overflow-y-auto bg-black/35 p-3.5 rounded-xl font-mono text-sm text-white/95 whitespace-pre-wrap leading-7 select-all">${escapeHtml(order.rawText || '此筆訂單未保留原始文字')}</div>
+              <div class="max-h-52 overflow-y-auto bg-black/35 p-3.5 rounded-xl font-mono text-sm text-white/95 whitespace-pre-wrap leading-7 select-text copyable-text">${escapeHtml(order.rawText || '此筆訂單未保留原始文字')}</div>
             </div>
           </details>
         </div>
@@ -8362,7 +8426,7 @@
       btn.addEventListener('touchstart', startHold, { passive: true });
       btn.addEventListener('mouseup', cancelHold);
       btn.addEventListener('mouseleave', cancelHold);
-      btn.addEventListener('touchend', cancelHold);
+      btn.addEventListener('touchend', cancelHold, { passive: true });
     }
 
     const TDX_API_KEY_STORAGE_KEY = 'ranger_tdx_api_key_v1';
@@ -8735,7 +8799,7 @@
       setInterval(() => {
         checkUpcomingDepartureAlarms();
         if (currentFilter !== 'completed') {
-          renderFlightTracker();
+          renderFlightTrackerIfIdle();
         }
       }, 30000);
 
