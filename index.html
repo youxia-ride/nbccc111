@@ -576,6 +576,69 @@
     body.dark-mode .yx-header-bell-dot {
       border-color: var(--yx-navy-dark);
     }
+    .yx-supply-modal-card {
+      background-color: var(--yx-card-light);
+      color: var(--yx-navy);
+      border: 1px solid rgba(10, 42, 74, 0.12);
+    }
+    html.dark-mode .yx-supply-modal-card,
+    body.dark-mode .yx-supply-modal-card {
+      background-color: var(--yx-navy-card);
+      color: var(--yx-bg-light);
+      border-color: rgba(244, 247, 251, 0.14);
+    }
+    .yx-supply-tile {
+      background-color: var(--yx-bg-light);
+      color: var(--yx-navy);
+      border: 1px solid rgba(10, 42, 74, 0.12);
+      transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+    }
+    .yx-supply-tile .yx-supply-icon {
+      color: var(--yx-navy);
+      transition: color 0.2s ease;
+    }
+    .yx-supply-tile:hover,
+    .yx-supply-tile:active {
+      border-color: var(--yx-orange);
+    }
+    .yx-supply-tile:hover .yx-supply-icon,
+    .yx-supply-tile:active .yx-supply-icon {
+      color: var(--yx-orange);
+    }
+    html.dark-mode .yx-supply-tile,
+    body.dark-mode .yx-supply-tile {
+      background-color: var(--yx-navy);
+      color: var(--yx-bg-light);
+      border-color: rgba(244, 247, 251, 0.14);
+    }
+    html.dark-mode .yx-supply-tile .yx-supply-icon,
+    body.dark-mode .yx-supply-tile .yx-supply-icon {
+      color: #E2E8F0;
+    }
+    html.dark-mode .yx-supply-tile:hover,
+    html.dark-mode .yx-supply-tile:active,
+    body.dark-mode .yx-supply-tile:hover,
+    body.dark-mode .yx-supply-tile:active {
+      border-color: var(--yx-orange);
+    }
+    html.dark-mode .yx-supply-tile:hover .yx-supply-icon,
+    html.dark-mode .yx-supply-tile:active .yx-supply-icon,
+    body.dark-mode .yx-supply-tile:hover .yx-supply-icon,
+    body.dark-mode .yx-supply-tile:active .yx-supply-icon {
+      color: var(--yx-orange);
+    }
+    .yx-quick-line-btn {
+      background-color: var(--yx-bg-light);
+      border: 1px solid rgba(10, 42, 74, 0.24);
+      color: var(--yx-navy);
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+    html.dark-mode .yx-quick-line-btn,
+    body.dark-mode .yx-quick-line-btn {
+      background-color: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+    }
     .sheet-dark-input {
       background-color: #0B1422 !important;
       border: 1.5px solid rgba(148, 163, 184, 0.28) !important;
@@ -769,11 +832,13 @@
         <!-- 底部快捷浮動列：LINE / 補給站彈窗 / 快捷相機 / 螢幕常亮防休眠 -->
         <div class="px-3 pt-1 pb-2.5 flex items-center justify-center w-full">
           <div class="inline-flex items-center gap-2.5 sm:gap-3 px-3 py-2 rounded-full bg-[#0b1f33]/90 border border-white/10 shadow-sm max-w-full">
-            <a href="https://line.me/R/" target="_blank" rel="noopener noreferrer" title="LINE" aria-label="LINE" class="w-11 h-11 rounded-full bg-[#06C755] text-white text-xs font-black border border-white/20 shadow-sm inline-flex items-center justify-center shrink-0 active:scale-95 transition">
+            <a id="quick-line-btn" href="https://line.me/R/" target="_blank" rel="noopener noreferrer" title="LINE" aria-label="LINE" class="yx-quick-line-btn w-11 h-11 rounded-full text-[11px] font-bold tracking-wider shadow-sm inline-flex items-center justify-center shrink-0 active:scale-95">
               LINE
             </a>
-            <button id="supply-hub-toggle-btn" type="button" onclick="openSupplyHubModal()" title="補給站" aria-label="補給站" class="w-11 h-11 rounded-full bg-[#122E50] text-amber-300 border border-amber-400/50 text-lg font-black shadow-sm inline-flex items-center justify-center shrink-0 active:scale-95 transition">
-              ⚡
+            <button id="supply-hub-toggle-btn" type="button" onclick="openSupplyHubModal()" title="補給站" aria-label="補給站" style="background-color: var(--yx-navy); border-color: rgba(255, 107, 53, 0.55); color: var(--yx-orange);" class="w-11 h-11 rounded-full border shadow-sm inline-flex items-center justify-center shrink-0 active:scale-95 transition">
+              <svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="13 2 4 14 12 14 11 22 20 10 12 10 13 2"></polygon>
+              </svg>
             </button>
             <button id="quick-camera-btn" type="button" onclick="triggerQuickCameraCapture()" title="快捷拍照" aria-label="快捷拍照" class="w-11 h-11 rounded-full bg-[#122E50] text-white !text-white border border-white/25 shadow-sm inline-flex items-center justify-center shrink-0 active:scale-95 transition">
               <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -792,35 +857,58 @@
         <div id="idle-supply-hub" class="hidden px-3 pb-4">
           <div class="bg-cream-card border border-cream-border rounded-3xl p-4 shadow-md space-y-3">
             <div class="flex items-center justify-between">
-              <div class="flex items-center gap-1.5">
-                <span class="text-base">🛣</span>
-                <span class="text-sm font-black text-cream-text">附近補給</span>
-              </div>
+              <span class="text-sm font-black text-cream-text">附近補給</span>
             </div>
             <div class="grid grid-cols-3 gap-2">
-              <button type="button" onclick="openNearbySupplySearch('加油站')" class="py-3 px-2 rounded-2xl bg-cream-bg border border-cream-border flex flex-col items-center justify-center gap-1 active:scale-95 transition">
-                <span class="text-xl">⛽</span>
-                <span class="text-xs font-black text-cream-text">附近加油站</span>
+              <button type="button" onclick="openNearbySupplySearch('加油站')" class="yx-supply-tile py-3 px-2 rounded-2xl flex flex-col items-center justify-center gap-1.5 active:scale-95">
+                <svg class="yx-supply-icon w-[25px] h-[25px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14"></path>
+                  <path d="M3 20h12"></path>
+                  <path d="M7 8h4v4H7z"></path>
+                  <path d="M14 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0v-7l-2.5-2.5"></path>
+                </svg>
+                <span class="text-xs font-black">加油站</span>
               </button>
-              <button type="button" onclick="openNearbySupplySearch('公廁 便利商店')" class="py-3 px-2 rounded-2xl bg-cream-bg border border-cream-border flex flex-col items-center justify-center gap-1 active:scale-95 transition">
-                <span class="text-xl">🚻</span>
-                <span class="text-xs font-black text-cream-text">廁所 / 超商</span>
+              <button type="button" onclick="openNearbySupplySearch('公廁 便利商店')" class="yx-supply-tile py-3 px-2 rounded-2xl flex flex-col items-center justify-center gap-1.5 active:scale-95">
+                <svg class="yx-supply-icon w-[25px] h-[25px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="8" cy="5.5" r="2"></circle>
+                  <path d="M5.5 19.5v-5H5a1.5 1.5 0 0 1-1.5-1.5v-2.5A2 2 0 0 1 5.5 8.5h5a2 2 0 0 1 2 2V13a1.5 1.5 0 0 1-1.5 1.5h-.5v5"></path>
+                  <circle cx="17" cy="5.5" r="2"></circle>
+                  <path d="M15 19.5v-4.5h-1.2l1.6-5.2a1.6 1.6 0 0 1 3.2 0l1.6 5.2H19v4.5"></path>
+                </svg>
+                <span class="text-xs font-black">廁所 / 超商</span>
               </button>
-              <button type="button" onclick="openNearbySupplySearch('自助洗車')" class="py-3 px-2 rounded-2xl bg-cream-bg border border-cream-border flex flex-col items-center justify-center gap-1 active:scale-95 transition">
-                <span class="text-xl">🧽</span>
-                <span class="text-xs font-black text-cream-text">自助洗車</span>
+              <button type="button" onclick="openNearbySupplySearch('自助洗車')" class="yx-supply-tile py-3 px-2 rounded-2xl flex flex-col items-center justify-center gap-1.5 active:scale-95">
+                <svg class="yx-supply-icon w-[25px] h-[25px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3.5c-2.8 4-5.5 7-5.5 10.5a5.5 5.5 0 0 0 11 0c0-3.5-2.7-6.5-5.5-10.5Z"></path>
+                  <path d="M18.5 5v3M17 6.5h3"></path>
+                  <path d="M5.5 6.5v2M4.5 7.5h2"></path>
+                </svg>
+                <span class="text-xs font-black">自助洗車</span>
               </button>
-              <button type="button" onclick="openNearbySupplySearch('停車場')" class="py-3 px-2 rounded-2xl bg-cream-bg border border-cream-border flex flex-col items-center justify-center gap-1 active:scale-95 transition">
-                <span class="text-xl">🅿️</span>
-                <span class="text-xs font-black text-cream-text">等單停車場</span>
+              <button type="button" onclick="openNearbySupplySearch('停車場')" class="yx-supply-tile py-3 px-2 rounded-2xl flex flex-col items-center justify-center gap-1.5 active:scale-95">
+                <svg class="yx-supply-icon w-[25px] h-[25px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="4" y="4" width="16" height="16" rx="3.5"></rect>
+                  <path d="M9.5 16V8h3.2a2.4 2.4 0 0 1 0 4.8H9.5"></path>
+                </svg>
+                <span class="text-xs font-black">等單停車場</span>
               </button>
-              <button type="button" onclick="openNearbySupplySearch('營業中 高評價小吃美食')" class="py-3 px-2 rounded-2xl bg-cream-bg border border-cream-border flex flex-col items-center justify-center gap-1 active:scale-95 transition">
-                <span class="text-xl">🍜</span>
-                <span class="text-xs font-black text-cream-text">營業中美食</span>
+              <button type="button" onclick="openNearbySupplySearch('營業中 高評價小吃美食')" class="yx-supply-tile py-3 px-2 rounded-2xl flex flex-col items-center justify-center gap-1.5 active:scale-95">
+                <svg class="yx-supply-icon w-[25px] h-[25px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 3.5v6a2.5 2.5 0 0 0 2.5 2.5H9v8.5"></path>
+                  <path d="M8.5 3.5v4.5M11 3.5v6a2.5 2.5 0 0 1-2.5 2.5"></path>
+                  <path d="M16 3.5v17"></path>
+                  <path d="M16 3.5c2.2 0 3.5 1.8 3.5 4.8V12H16"></path>
+                </svg>
+                <span class="text-xs font-black">營業中美食</span>
               </button>
-              <button type="button" onclick="openNearbySupplySearch('得來速 咖啡')" class="py-3 px-2 rounded-2xl bg-cream-bg border border-cream-border flex flex-col items-center justify-center gap-1 active:scale-95 transition">
-                <span class="text-xl">☕</span>
-                <span class="text-xs font-black text-cream-text">得來速咖啡</span>
+              <button type="button" onclick="openNearbySupplySearch('得來速 咖啡')" class="yx-supply-tile py-3 px-2 rounded-2xl flex flex-col items-center justify-center gap-1.5 active:scale-95">
+                <svg class="yx-supply-icon w-[25px] h-[25px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4.5 9.5h11.5v5a5 5 0 0 1-5 5H9.5a5 5 0 0 1-5-5v-5Z"></path>
+                  <path d="M16 11h1.8a2.2 2.2 0 0 1 0 4.4H16"></path>
+                  <path d="M8 5.5c0-1 .8-1.5.8-2.5M12 5.5c0-1 .8-1.5.8-2.5"></path>
+                </svg>
+                <span class="text-xs font-black">得來速咖啡</span>
               </button>
             </div>
           </div>
@@ -1369,31 +1457,35 @@
     </nav>
 
     <!-- ==================== 彈窗 1：一鍵匯入 LINE 訂車單 ==================== -->
-    <div id="import-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-      <div class="w-full max-w-[450px] bg-cream-card rounded-3xl p-5 shadow-2xl border border-cream-border space-y-3.5 max-h-[90vh] overflow-y-auto">
-        <div class="flex items-center justify-between">
-          <h3 class="text-lg font-black text-cream-text">📥 貼上 LINE 訂車單智慧匯入</h3>
-          <button type="button" onclick="closeImportModal()" class="w-9 h-9 rounded-full bg-cream-pill font-black text-sm">✕</button>
-        </div>
+    <div id="import-modal" onclick="if (event.target === this) closeImportModal();" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+      <div class="w-full max-w-[450px] bg-cream-card rounded-3xl p-5 shadow-2xl border border-cream-border space-y-3.5 max-h-[90vh] overflow-y-auto no-scrollbar">
         <div class="flex items-center justify-between gap-2">
-          <p class="text-xs font-bold text-cream-muted">貼上派單全文後，先點「🔍 預覽解析」核對再確立任務。</p>
+          <h3 class="text-lg font-black text-cream-text">貼上 LINE 訂車單智慧匯入</h3>
+          <button type="button" onclick="closeImportModal()" aria-label="關閉" class="w-9 h-9 rounded-full bg-cream-pill border border-cream-border text-cream-text font-black text-sm flex items-center justify-center shrink-0 active:scale-95 transition">✕</button>
         </div>
-        <textarea id="import-raw-text" rows="6" oninput="clearImportPreview()" placeholder="請長按此處貼上派單群組或客戶傳來的訂車單全文..." class="w-full p-3.5 rounded-2xl bg-white border border-cream-border text-sm font-medium text-cream-text focus:outline-none focus:border-[#122E50]"></textarea>
+        <textarea id="import-raw-text" rows="6" oninput="clearImportPreview()" placeholder="請貼上訂車單全文..." class="yx-subtle-scroll w-full p-3.5 rounded-2xl bg-white border border-cream-border text-sm font-medium text-cream-text focus:outline-none focus:border-[#0A2A4A]"></textarea>
 
         <div id="import-preview-box" class="hidden space-y-2.5 bg-white border border-cream-border rounded-2xl p-3.5">
-          <div class="flex items-center justify-between">
-            <span id="import-preview-engine-badge" class="text-xs font-black text-[#122E50]">🔍 辨識預覽結果</span>
-            <span id="import-preview-count" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-black">共 1 筆</span>
+          <div class="flex items-center justify-between gap-2">
+            <span id="import-preview-engine-badge" class="text-xs font-black text-cream-text">辨識預覽結果</span>
+            <span id="import-preview-count" class="yx-ledger-method-pill px-2.5 py-0.5 rounded-full text-[11px] font-black">共 1 筆</span>
           </div>
           <div id="import-preview-list" class="space-y-2"></div>
         </div>
 
         <div class="flex items-center gap-2">
-          <button id="btn-preview-parse" type="button" onclick="previewParsedOrders()" class="px-4 py-3.5 rounded-2xl bg-amber-400 text-[#1E1B16] text-sm font-black shrink-0 shadow-sm active:scale-95 transition">
-            🔍 預覽解析
+          <button id="btn-preview-parse" type="button" onclick="previewParsedOrders()" style="background-color: var(--yx-orange); color: var(--yx-card-light);" class="inline-flex items-center justify-center gap-1.5 px-4 py-3.5 rounded-2xl text-sm font-black shrink-0 shadow-sm active:scale-95 transition">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-3.5-3.5"></path>
+            </svg>
+            <span data-preview-label>預覽解析</span>
           </button>
-          <button id="btn-confirm-import" type="button" onclick="confirmAndImportOrders()" class="flex-1 py-3.5 rounded-2xl bg-[#122E50] text-white text-sm font-black shadow-md active:scale-95 transition">
-            ✅ 確認確立任務
+          <button id="btn-confirm-import" type="button" onclick="confirmAndImportOrders()" style="background-color: var(--yx-navy); color: var(--yx-card-light);" class="flex-1 inline-flex items-center justify-center gap-1.5 py-3.5 rounded-2xl border border-white/18 text-sm font-black shadow-md active:scale-95 transition">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>確認確立任務</span>
           </button>
         </div>
       </div>
@@ -1632,39 +1724,62 @@
 
     <!-- ==================== 彈窗 5：背景虛化覆蓋式《附近補給站》 ==================== -->
     <div id="supply-hub-modal" onclick="if (event.target === this) closeSupplyHubModal();" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
-      <div class="w-full max-w-[380px] bg-[#0E1726] text-white border border-white/15 rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="yx-supply-modal-card w-full max-w-[380px] rounded-3xl p-5 shadow-2xl space-y-4">
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span class="text-xl">🛣</span>
-            <h3 class="text-base font-black text-white">附近補給</h3>
-          </div>
-          <button type="button" onclick="closeSupplyHubModal()" class="w-9 h-9 rounded-full bg-white/12 hover:bg-white/20 font-black text-sm text-white active:scale-95 transition">✕</button>
+          <h3 class="text-base font-black text-cream-text">附近補給</h3>
+          <button type="button" onclick="closeSupplyHubModal()" aria-label="關閉" class="w-9 h-9 rounded-full bg-cream-pill border border-cream-border font-black text-sm text-cream-text flex items-center justify-center active:scale-95 transition">✕</button>
         </div>
 
         <div class="grid grid-cols-3 gap-2.5">
-          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('加油站');" class="py-3.5 px-2 rounded-2xl bg-[#18253A] hover:bg-[#1E2E47] border border-white/12 flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
-            <span class="text-2xl">⛽</span>
-            <span class="text-xs font-black text-slate-100">附近加油站</span>
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('加油站');" class="yx-supply-tile py-3.5 px-2 rounded-2xl flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95">
+            <svg class="yx-supply-icon w-[25px] h-[25px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14"></path>
+              <path d="M3 20h12"></path>
+              <path d="M7 8h4v4H7z"></path>
+              <path d="M14 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0v-7l-2.5-2.5"></path>
+            </svg>
+            <span class="text-xs font-black">加油站</span>
           </button>
-          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('公廁 便利商店');" class="py-3.5 px-2 rounded-2xl bg-[#18253A] hover:bg-[#1E2E47] border border-white/12 flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
-            <span class="text-2xl">🚻</span>
-            <span class="text-xs font-black text-slate-100">廁所 / 超商</span>
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('公廁 便利商店');" class="yx-supply-tile py-3.5 px-2 rounded-2xl flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95">
+            <svg class="yx-supply-icon w-[25px] h-[25px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="8" cy="5.5" r="2"></circle>
+              <path d="M5.5 19.5v-5H5a1.5 1.5 0 0 1-1.5-1.5v-2.5A2 2 0 0 1 5.5 8.5h5a2 2 0 0 1 2 2V13a1.5 1.5 0 0 1-1.5 1.5h-.5v5"></path>
+              <circle cx="17" cy="5.5" r="2"></circle>
+              <path d="M15 19.5v-4.5h-1.2l1.6-5.2a1.6 1.6 0 0 1 3.2 0l1.6 5.2H19v4.5"></path>
+            </svg>
+            <span class="text-xs font-black">廁所 / 超商</span>
           </button>
-          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('自助洗車');" class="py-3.5 px-2 rounded-2xl bg-[#18253A] hover:bg-[#1E2E47] border border-white/12 flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
-            <span class="text-2xl">🧽</span>
-            <span class="text-xs font-black text-slate-100">自助洗車</span>
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('自助洗車');" class="yx-supply-tile py-3.5 px-2 rounded-2xl flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95">
+            <svg class="yx-supply-icon w-[25px] h-[25px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3.5c-2.8 4-5.5 7-5.5 10.5a5.5 5.5 0 0 0 11 0c0-3.5-2.7-6.5-5.5-10.5Z"></path>
+              <path d="M18.5 5v3M17 6.5h3"></path>
+              <path d="M5.5 6.5v2M4.5 7.5h2"></path>
+            </svg>
+            <span class="text-xs font-black">自助洗車</span>
           </button>
-          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('停車場');" class="py-3.5 px-2 rounded-2xl bg-[#18253A] hover:bg-[#1E2E47] border border-white/12 flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
-            <span class="text-2xl">🅿️</span>
-            <span class="text-xs font-black text-slate-100">等單停車場</span>
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('停車場');" class="yx-supply-tile py-3.5 px-2 rounded-2xl flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95">
+            <svg class="yx-supply-icon w-[25px] h-[25px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="4" width="16" height="16" rx="3.5"></rect>
+              <path d="M9.5 16V8h3.2a2.4 2.4 0 0 1 0 4.8H9.5"></path>
+            </svg>
+            <span class="text-xs font-black">等單停車場</span>
           </button>
-          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('營業中 高評價小吃美食');" class="py-3.5 px-2 rounded-2xl bg-[#18253A] hover:bg-[#1E2E47] border border-white/12 flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
-            <span class="text-2xl">🍜</span>
-            <span class="text-xs font-black text-slate-100">營業中美食</span>
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('營業中 高評價小吃美食');" class="yx-supply-tile py-3.5 px-2 rounded-2xl flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95">
+            <svg class="yx-supply-icon w-[25px] h-[25px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 3.5v6a2.5 2.5 0 0 0 2.5 2.5H9v8.5"></path>
+              <path d="M8.5 3.5v4.5M11 3.5v6a2.5 2.5 0 0 1-2.5 2.5"></path>
+              <path d="M16 3.5v17"></path>
+              <path d="M16 3.5c2.2 0 3.5 1.8 3.5 4.8V12H16"></path>
+            </svg>
+            <span class="text-xs font-black">營業中美食</span>
           </button>
-          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('得來速 咖啡');" class="py-3.5 px-2 rounded-2xl bg-[#18253A] hover:bg-[#1E2E47] border border-white/12 flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
-            <span class="text-2xl">☕</span>
-            <span class="text-xs font-black text-slate-100">得來速咖啡</span>
+          <button type="button" onclick="closeSupplyHubModal(); openNearbySupplySearch('得來速 咖啡');" class="yx-supply-tile py-3.5 px-2 rounded-2xl flex flex-col items-center justify-center gap-1.5 shadow-sm active:scale-95">
+            <svg class="yx-supply-icon w-[25px] h-[25px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.5 9.5h11.5v5a5 5 0 0 1-5 5H9.5a5 5 0 0 1-5-5v-5Z"></path>
+              <path d="M16 11h1.8a2.2 2.2 0 0 1 0 4.4H16"></path>
+              <path d="M8 5.5c0-1 .8-1.5.8-2.5M12 5.5c0-1 .8-1.5.8-2.5"></path>
+            </svg>
+            <span class="text-xs font-black">得來速咖啡</span>
           </button>
         </div>
       </div>
@@ -6737,7 +6852,9 @@
         return;
       }
       const btn = document.getElementById('btn-preview-parse');
-      if (btn) btn.textContent = '⏳ 解析中...';
+      const btnLabel = btn ? btn.querySelector('[data-preview-label]') : null;
+      if (btnLabel) btnLabel.textContent = '解析中...';
+      else if (btn) btn.textContent = '解析中...';
       try {
         const result = await parseOrdersSmart(raw);
         lastPreviewedOrders = result.orders;
@@ -6746,18 +6863,21 @@
         const badge = document.getElementById('import-preview-engine-badge');
         const cnt = document.getElementById('import-preview-count');
         if (badge) {
-          badge.textContent = result.engine === 'ai' ? '🤖 Gemini AI 語意解析結果' : '⚡ 本地軍規雙引擎解析預覽';
+          badge.textContent = result.engine === 'ai' ? 'Gemini AI 語意解析結果' : '本地雙引擎解析預覽';
         }
         if (cnt) cnt.textContent = `共 ${result.orders.length} 筆`;
         if (list) {
           list.innerHTML = result.orders.map(o => {
             const isDup = isDuplicateCandidateOrder(o);
             return `
-              <div class="p-3 rounded-xl ${isDup ? 'bg-amber-50 border-2 border-amber-400' : 'bg-cream-bg border border-cream-border'} space-y-1 text-xs">
-                ${isDup ? `<div class="text-[11px] font-black text-amber-800">⚠️ 偵測到疑似重複訂單（同日期時間與貴賓/航班已存在）</div>` : ''}
-                <div class="flex items-center justify-between font-black">
-                  <span class="${o.type === 'pickup' ? 'text-amber-700' : 'text-sky-700'}">${o.type === 'pickup' ? '🛬 接機' : '🛫 送機'} ${escapeHtml(o.flightNo)}</span>
-                  <span class="font-mono text-emerald-700 text-sm">NT$ ${o.fare.toLocaleString()}</span>
+              <div class="p-3 rounded-xl bg-cream-bg border ${isDup ? '' : 'border-cream-border'} space-y-1 text-xs" ${isDup ? 'style="border-color: var(--yx-orange);"' : ''}>
+                ${isDup ? `<div class="text-[11px] font-black" style="color: var(--yx-orange);">偵測到疑似重複訂單（同日期時間與貴賓/航班已存在）</div>` : ''}
+                <div class="flex items-center justify-between gap-2 font-black">
+                  <span class="inline-flex items-center gap-1.5 min-w-0">
+                    <span class="yx-ledger-method-pill px-2 py-0.5 rounded-md text-[11px] font-black shrink-0">${o.type === 'pickup' ? '接機' : '送機'}</span>
+                    ${o.flightNo ? `<span class="text-cream-muted font-mono truncate">${escapeHtml(o.flightNo)}</span>` : ''}
+                  </span>
+                  <span style="color: var(--yx-orange);" class="font-mono text-sm tabular-nums shrink-0">NT$ ${o.fare.toLocaleString()}</span>
                 </div>
                 <div class="font-black text-cream-text">${escapeHtml(formatChineseDate(o.date))} ${formatTime24H(o.time)} • ${escapeHtml(o.passengerName)} ${escapeHtml(o.passengerPhone)}</div>
                 <div class="font-bold text-cream-muted">${escapeHtml(o.pickupLocation)} → ${escapeHtml(o.dropoffLocation)}</div>
@@ -6768,7 +6888,8 @@
         if (box) box.classList.remove('hidden');
         playNintendoHookSound('coin');
       } finally {
-        if (btn) btn.textContent = '🔍 預覽解析';
+        if (btnLabel) btnLabel.textContent = '預覽解析';
+        else if (btn) btn.textContent = '預覽解析';
       }
     }
 
