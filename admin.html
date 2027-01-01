@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>遊俠接送 Youxia - 授權名單與共用金鑰管理後台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --yx-navy: #0A2A4A;        /* 主色：深海軍藍 */
+      --yx-navy-dark: #071A2F;   /* 夜間模式背景：深海藍黑 */
+      --yx-navy-card: #0E2845;   /* 夜間模式卡片底色 */
+      --yx-orange: #FF6B35;      /* 強調色：活力珊瑚橘 */
+      --yx-bg-light: #F4F7FB;    /* 日間模式背景：霧白底 */
+      --yx-card-light: #FFFFFF;  /* 日間模式卡片底色 */
+      --yx-dot-yellow: #F4C430;  /* 軌跡圓點 1：亮黃 */
+      --yx-dot-green: #2EAF7D;   /* 軌跡圓點 2：薄荷綠 */
+      --yx-dot-blue: #2F9CEB;    /* 軌跡圓點 3：天空藍 */
+      --yx-dot-purple: #8B72E8;  /* 軌跡圓點 4：柔紫 */
+      --yx-dot-pink: #E86AA5;    /* 軌跡圓點 5：粉紅 */
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--yx-navy-dark);
+      color: var(--yx-bg-light);
+      font-family: "Noto Sans TC", "Inter", sans-serif;
+    }
+    .yx-card {
+      background-color: var(--yx-navy-card);
+      border: 1px solid rgba(244, 247, 251, 0.12);
+    }
+    .yx-surface {
+      background-color: var(--yx-navy);
+      border: 1px solid rgba(244, 247, 251, 0.14);
+    }
+    .yx-input {
+      background-color: var(--yx-navy-dark);
+      border: 1px solid rgba(244, 247, 251, 0.18);
+      color: var(--yx-bg-light);
+      transition: border-color 0.2s ease;
+    }
+    .yx-input:focus {
+      outline: none;
+      border-color: var(--yx-orange);
+    }
+    .yx-btn-primary {
+      background-color: var(--yx-orange);
+      color: var(--yx-card-light);
+    }
+    .yx-btn-primary:hover {
+      filter: brightness(1.06);
+    }
+    .yx-btn-secondary {
+      background-color: var(--yx-navy);
+      border: 1px solid rgba(244, 247, 251, 0.18);
+      color: var(--yx-bg-light);
+    }
+    .yx-btn-secondary:hover {
+      background-color: rgba(244, 247, 251, 0.1);
+    }
+    .yx-filter-active {
+      background-color: var(--yx-card-light);
+      color: var(--yx-navy);
+    }
+    .yx-filter-idle {
+      background-color: var(--yx-navy);
+      color: rgba(244, 247, 251, 0.75);
+      border: 1px solid rgba(244, 247, 251, 0.12);
+    }
+    .yx-subtle-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(244, 247, 251, 0.18) transparent;
+    }
+    .yx-subtle-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .yx-subtle-scroll::-webkit-scrollbar-track { background: transparent; }
+    .yx-subtle-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(244, 247, 251, 0.18);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- 頁首 -->
+    <header class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/10">
+      <div class="flex items-center gap-3">
+        <div class="text-2xl font-black tracking-wider text-white">Youxia</div>
+        <span class="px-2.5 py-1 rounded-lg text-xs font-black bg-white/10 border border-white/15 text-slate-200">授權管理後台</span>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <span id="conn-badge" class="px-3 py-1.5 rounded-xl text-xs font-black bg-white/8 border border-white/14 text-slate-300">尚未連線</span>
+        <button type="button" onclick="refreshAllData()" class="yx-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black active:scale-95 transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+            <path d="M16 16h5v5"></path>
+          </svg>
+          <span>重新整理</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Firebase 未設定警告條（填入 YOUXIA_FIREBASE_CONFIG 後自動隱藏） -->
+    <div id="config-warning-box" class="hidden rounded-2xl p-4 border text-sm font-bold flex flex-wrap items-center justify-between gap-2" style="background-color: rgba(255, 107, 53, 0.12); border-color: rgba(255, 107, 53, 0.45); color: #F4F7FB;">
+      <div>尚未填入 Firebase 設定：請開啟 <code class="font-mono px-1.5 py-0.5 rounded bg-black/30">admin.html</code> 與 <code class="font-mono px-1.5 py-0.5 rounded bg-black/30">www/index.html</code> 的 <code class="font-mono px-1.5 py-0.5 rounded bg-black/30">YOUXIA_FIREBASE_CONFIG</code>。</div>
+    </div>
+
+    <!-- 內嵌狀態回饋條（取代彈出視窗） -->
+    <div id="admin-status-line" class="hidden rounded-2xl px-4 py-2.5 text-xs font-black border"></div>
+
+    <!-- 統計摘要 4 格 -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="yx-card rounded-2xl p-4">
+        <div class="text-xs font-bold text-slate-300">名單總數</div>
+        <div id="kpi-total" class="text-2xl font-mono font-black text-white tabular-nums mt-1">0</div>
+      </div>
+      <div class="yx-card rounded-2xl p-4">
+        <div class="text-xs font-bold text-slate-300">開通中</div>
+        <div id="kpi-active" class="text-2xl font-mono font-black text-white tabular-nums mt-1">0</div>
+      </div>
+      <div class="yx-card rounded-2xl p-4">
+        <div class="text-xs font-bold text-slate-300">已到期</div>
+        <div id="kpi-expired" style="color: var(--yx-orange);" class="text-2xl font-mono font-black tabular-nums mt-1">0</div>
+      </div>
+      <div class="yx-card rounded-2xl p-4">
+        <div class="text-xs font-bold text-slate-300">已停權</div>
+        <div id="kpi-suspended" class="text-2xl font-mono font-black text-slate-300 tabular-nums mt-1">0</div>
+      </div>
+    </section>
+
+    <!-- 1. 授權名單管理：新增 / 續約表單 -->
+    <section class="yx-card rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-base font-black text-white">授權名單管理</h2>
+        <span id="form-mode-tag" class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-white/8 border border-white/12 text-slate-300">新增 / 修改司機</span>
+      </div>
+
+      <form id="license-form" onsubmit="handleSaveLicense(event)" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="lic-phone" class="block text-xs font-bold text-slate-300 mb-1.5">手機號碼（純數字）</label>
+            <input id="lic-phone" type="tel" inputmode="numeric" required placeholder="0912345678" class="yx-input w-full px-3.5 py-2.5 rounded-xl font-mono text-sm font-black tracking-wider" />
+          </div>
+          <div>
+            <label for="lic-name" class="block text-xs font-bold text-slate-300 mb-1.5">姓名 / 備註</label>
+            <input id="lic-name" type="text" placeholder="王小明（車號 / LINE 暱稱）" class="yx-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold" />
+          </div>
+          <div>
+            <label for="lic-expire" class="block text-xs font-bold text-slate-300 mb-1.5">到期日（YYYY-MM-DD）</label>
+            <input id="lic-expire" type="date" required class="yx-input w-full px-3.5 py-2.5 rounded-xl font-mono text-sm font-black" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="extendExpireInputDays(30)" class="yx-btn-secondary px-3.5 py-2 rounded-xl text-xs font-black active:scale-95 transition">+30天</button>
+            <button type="button" onclick="extendExpireInputDays(365)" class="yx-btn-secondary px-3.5 py-2 rounded-xl text-xs font-black active:scale-95 transition">+365天</button>
+            <select id="lic-status" class="yx-input px-3 py-2 rounded-xl text-xs font-black">
+              <option value="active">狀態：開通中 (active)</option>
+              <option value="suspended">狀態：已停權 (suspended)</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="resetLicenseForm()" class="yx-btn-secondary px-4 py-2.5 rounded-xl text-xs font-black active:scale-95 transition">清除</button>
+            <button id="btn-save-license" type="submit" class="yx-btn-primary px-5 py-2.5 rounded-xl text-xs font-black shadow-sm active:scale-95 transition">儲存授權</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- 2. 授權名單清單 -->
+    <section class="yx-card rounded-3xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="flt-all" type="button" onclick="setListFilter('all')" class="yx-filter-active px-3 py-1.5 rounded-xl text-xs font-black transition">全部</button>
+          <button id="flt-active" type="button" onclick="setListFilter('active')" class="yx-filter-idle px-3 py-1.5 rounded-xl text-xs font-black transition">開通中</button>
+          <button id="flt-expired" type="button" onclick="setListFilter('expired')" class="yx-filter-idle px-3 py-1.5 rounded-xl text-xs font-black transition">已到期</button>
+          <button id="flt-suspended" type="button" onclick="setListFilter('suspended')" class="yx-filter-idle px-3 py-1.5 rounded-xl text-xs font-black transition">已停權</button>
+        </div>
+        <input id="lic-search" type="text" oninput="renderLicenseTable()" placeholder="搜尋手機或姓名..." class="yx-input w-full sm:w-60 px-3.5 py-2 rounded-xl text-xs font-bold" />
+      </div>
+
+      <div class="overflow-x-auto yx-subtle-scroll">
+        <table class="w-full text-left border-collapse min-w-[680px]">
+          <thead>
+            <tr style="background-color: var(--yx-navy);" class="border-b border-white/12 text-xs font-black text-white/85">
+              <th class="py-3 pl-5 pr-3">手機號碼</th>
+              <th class="py-3 px-3">姓名 / 備註</th>
+              <th class="py-3 px-3">到期日</th>
+              <th class="py-3 px-3">剩餘天數</th>
+              <th class="py-3 px-3">狀態</th>
+              <th class="py-3 pl-3 pr-5 text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody id="license-tbody" class="divide-y divide-white/10 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. 共用 API Key 管理（Firestore: config/shared_keys） -->
+    <section class="yx-card rounded-3xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-black text-white">共用 API Key 設定（config/shared_keys）</h2>
+        <span id="shared-keys-updated" class="text-xs font-mono font-bold text-slate-400">尚未同步</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="shared-gemini-key" class="block text-xs font-bold text-slate-300 mb-1.5">共用 Gemini API Key</label>
+          <div class="flex items-center gap-1.5">
+            <input id="shared-gemini-key" type="password" autocomplete="off" placeholder="填入後，已授權司機免手動填寫" class="yx-input flex-1 px-3.5 py-2.5 rounded-xl font-mono text-xs font-bold" />
+            <button type="button" onclick="toggleInputMask('shared-gemini-key', this)" class="yx-btn-secondary px-3 py-2.5 rounded-xl text-xs font-black shrink-0">顯示</button>
+          </div>
+        </div>
+        <div>
+          <label for="shared-airlabs-key" class="block text-xs font-bold text-slate-300 mb-1.5">共用 AirLabs API Key</label>
+          <div class="flex items-center gap-1.5">
+            <input id="shared-airlabs-key" type="password" autocomplete="off" placeholder="填入後，已授權司機自動啟用航班雷達" class="yx-input flex-1 px-3.5 py-2.5 rounded-xl font-mono text-xs font-bold" />
+            <button type="button" onclick="toggleInputMask('shared-airlabs-key', this)" class="yx-btn-secondary px-3 py-2.5 rounded-xl text-xs font-black shrink-0">顯示</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button id="btn-save-shared-keys" type="button" onclick="handleSaveSharedKeys()" class="yx-btn-primary px-5 py-2.5 rounded-xl text-xs font-black shadow-sm active:scale-95 transition">儲存共用金鑰</button>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // YOUXIA_FIREBASE_CONFIG（集中設定區：請填入您的 Firebase 專案設定）
+    // 請與 www/index.html 內的 YOUXIA_FIREBASE_CONFIG 保持一致
+    // =========================================================================
+    const YOUXIA_FIREBASE_CONFIG = {
+      apiKey: 'AIzaSyBaFHPdB8oLY_HC6YADXU8Yx6JscQ6VzRI',
+      authDomain: 'youxia-app2.firebaseapp.com',
+      projectId: 'youxia-app2',
+      storageBucket: 'youxia-app2.firebasestorage.app',
+      messagingSenderId: '290958314749',
+      appId: '1:290958314749:web:eb3d92c2c6543dba244294'
+    };
+
+    let licenseRecords = [];
+    let currentListFilter = 'all';
+
+    function isFirebaseConfigured() {
+      const pid = String(YOUXIA_FIREBASE_CONFIG.projectId || '').trim();
+      const key = String(YOUXIA_FIREBASE_CONFIG.apiKey || '').trim();
+      return Boolean(pid && key && !pid.startsWith('YOUR_') && !key.startsWith('YOUR_'));
+    }
+
+    function firestoreDocUrl(docPath) {
+      const pid = encodeURIComponent(YOUXIA_FIREBASE_CONFIG.projectId.trim());
+      const key = encodeURIComponent(YOUXIA_FIREBASE_CONFIG.apiKey.trim());
+      const cleanPath = String(docPath || '').replace(/^\/+/, '');
+      return `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents/${cleanPath}?key=${key}`;
+    }
+
+    function firestoreCollectionUrl(collectionName) {
+      const pid = encodeURIComponent(YOUXIA_FIREBASE_CONFIG.projectId.trim());
+      const key = encodeURIComponent(YOUXIA_FIREBASE_CONFIG.apiKey.trim());
+      return `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents/${encodeURIComponent(collectionName)}?pageSize=500&key=${key}`;
+    }
+
+    function toFirestoreFields(obj) {
+      const fields = {};
+      Object.entries(obj).forEach(([k, v]) => {
+        fields[k] = { stringValue: String(v ?? '') };
+      });
+      return { fields };
+    }
+
+    function fromFirestoreDoc(doc) {
+      const id = String(doc?.name || '').split('/').pop() || '';
+      const f = doc?.fields || {};
+      const readStr = (key) => (f[key] && typeof f[key].stringValue === 'string') ? f[key].stringValue : '';
+      return {
+        phone: id,
+        name: readStr('name'),
+        expireAt: readStr('expireAt'),
+        status: readStr('status') === 'suspended' ? 'suspended' : 'active',
+        updatedAt: readStr('updatedAt')
+      };
+    }
+
+    function normalizePhone(raw) {
+      return String(raw || '').replace(/\D/g, '');
+    }
+
+    function getLocalTodayStr() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function parseLocalYmd(ymd) {
+      const m = String(ymd || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return null;
+      return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+    }
+
+    function formatDateYmd(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function calcRemainingDays(expireAt) {
+      const exp = parseLocalYmd(expireAt);
+      const today = parseLocalYmd(getLocalTodayStr());
+      if (!exp || !today) return null;
+      return Math.round((exp.getTime() - today.getTime()) / 86400000);
+    }
+
+    function resolveLicenseDisplayState(rec) {
+      if (rec.status === 'suspended') return 'suspended';
+      const today = getLocalTodayStr();
+      if (!rec.expireAt || today > rec.expireAt) return 'expired';
+      return 'active';
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showAdminStatus(msg, isError = false) {
+      const el = document.getElementById('admin-status-line');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (isError) {
+        el.style.backgroundColor = 'rgba(255, 107, 53, 0.14)';
+        el.style.borderColor = 'rgba(255, 107, 53, 0.45)';
+        el.style.color = '#FF6B35';
+      } else {
+        el.style.backgroundColor = 'rgba(244, 247, 251, 0.08)';
+        el.style.borderColor = 'rgba(244, 247, 251, 0.18)';
+        el.style.color = '#F4F7FB';
+      }
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 4000);
+    }
+
+    function toggleInputMask(inputId, btnEl) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      if (btnEl) btnEl.textContent = show ? '隱藏' : '顯示';
+    }
+
+    function extendExpireInputDays(days) {
+      const inp = document.getElementById('lic-expire');
+      if (!inp) return;
+      const today = parseLocalYmd(getLocalTodayStr());
+      const cur = parseLocalYmd(inp.value);
+      const base = (cur && cur.getTime() >= today.getTime()) ? cur : today;
+      const next = new Date(base.getFullYear(), base.getMonth(), base.getDate() + Number(days || 0));
+      inp.value = formatDateYmd(next);
+    }
+
+    function resetLicenseForm() {
+      const phoneEl = document.getElementById('lic-phone');
+      const nameEl = document.getElementById('lic-name');
+      const expEl = document.getElementById('lic-expire');
+      const stEl = document.getElementById('lic-status');
+      const tagEl = document.getElementById('form-mode-tag');
+      if (phoneEl) { phoneEl.value = ''; phoneEl.readOnly = false; }
+      if (nameEl) nameEl.value = '';
+      if (expEl) {
+        const d = parseLocalYmd(getLocalTodayStr());
+        d.setDate(d.getDate() + 30);
+        expEl.value = formatDateYmd(d);
+      }
+      if (stEl) stEl.value = 'active';
+      if (tagEl) tagEl.textContent = '新增 / 修改司機';
+    }
+
+    function fillLicenseFormForEdit(phone) {
+      const rec = licenseRecords.find(r => r.phone === phone);
+      if (!rec) return;
+      const phoneEl = document.getElementById('lic-phone');
+      const nameEl = document.getElementById('lic-name');
+      const expEl = document.getElementById('lic-expire');
+      const stEl = document.getElementById('lic-status');
+      const tagEl = document.getElementById('form-mode-tag');
+      if (phoneEl) phoneEl.value = rec.phone;
+      if (nameEl) nameEl.value = rec.name || '';
+      if (expEl) expEl.value = rec.expireAt || getLocalTodayStr();
+      if (stEl) stEl.value = rec.status === 'suspended' ? 'suspended' : 'active';
+      if (tagEl) tagEl.textContent = `編輯中：${rec.phone}`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setListFilter(filterKey) {
+      currentListFilter = filterKey;
+      ['all', 'active', 'expired', 'suspended'].forEach(k => {
+        const btn = document.getElementById(`flt-${k}`);
+        if (!btn) return;
+        btn.className = `${k === filterKey ? 'yx-filter-active' : 'yx-filter-idle'} px-3 py-1.5 rounded-xl text-xs font-black transition`;
+      });
+      renderLicenseTable();
+    }
+
+    async function fetchLicenses() {
+      if (!isFirebaseConfigured()) {
+        licenseRecords = [];
+        renderLicenseTable();
+        return;
+      }
+      const res = await fetch(firestoreCollectionUrl('licenses'));
+      if (!res.ok) throw new Error(`讀取 licenses 失敗（HTTP ${res.status}）`);
+      const data = await res.json();
+      const docs = Array.isArray(data.documents) ? data.documents : [];
+      licenseRecords = docs.map(fromFirestoreDoc).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+      renderLicenseTable();
+    }
+
+    async function fetchSharedKeys() {
+      if (!isFirebaseConfigured()) return;
+      const res = await fetch(firestoreDocUrl('config/shared_keys'));
+      if (res.status === 404) {
+        document.getElementById('shared-keys-updated').textContent = '尚未建立 config/shared_keys';
+        return;
+      }
+      if (!res.ok) throw new Error(`讀取共用金鑰失敗（HTTP ${res.status}）`);
+      const doc = await res.json();
+      const f = doc?.fields || {};
+      const readStr = (key) => (f[key] && typeof f[key].stringValue === 'string') ? f[key].stringValue : '';
+      const gEl = document.getElementById('shared-gemini-key');
+      const aEl = document.getElementById('shared-airlabs-key');
+      const uEl = document.getElementById('shared-keys-updated');
+      if (gEl) gEl.value = readStr('geminiApiKey');
+      if (aEl) aEl.value = readStr('airlabsApiKey');
+      const upd = readStr('updatedAt');
+      if (uEl) uEl.textContent = upd ? `更新時間：${upd.slice(0, 19).replace('T', ' ')}` : '已同步';
+    }
+
+    async function refreshAllData() {
+      const warnBox = document.getElementById('config-warning-box');
+      const connBadge = document.getElementById('conn-badge');
+      if (!isFirebaseConfigured()) {
+        if (warnBox) warnBox.classList.remove('hidden');
+        if (connBadge) connBadge.textContent = '未設定 Firebase';
+        renderLicenseTable();
+        return;
+      }
+      if (warnBox) warnBox.classList.add('hidden');
+      if (connBadge) connBadge.textContent = '同步中...';
+      try {
+        await Promise.all([fetchLicenses(), fetchSharedKeys()]);
+        if (connBadge) connBadge.textContent = `已連線：${YOUXIA_FIREBASE_CONFIG.projectId}`;
+      } catch (err) {
+        if (connBadge) connBadge.textContent = '連線失敗';
+        showAdminStatus(err.message || '讀取 Firestore 失敗', true);
+      }
+    }
+
+    async function handleSaveLicense(ev) {
+      ev.preventDefault();
+      if (!isFirebaseConfigured()) {
+        showAdminStatus('請先於 admin.html 填入 YOUXIA_FIREBASE_CONFIG', true);
+        return;
+      }
+      const phone = normalizePhone(document.getElementById('lic-phone')?.value);
+      const name = String(document.getElementById('lic-name')?.value || '').trim();
+      const expireAt = String(document.getElementById('lic-expire')?.value || '').trim();
+      const status = document.getElementById('lic-status')?.value === 'suspended' ? 'suspended' : 'active';
+
+      if (!phone || phone.length < 8) {
+        showAdminStatus('請輸入有效的手機號碼（純數字，至少 8 碼）', true);
+        return;
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(expireAt)) {
+        showAdminStatus('請選擇有效的到期日（YYYY-MM-DD）', true);
+        return;
+      }
+
+      const btn = document.getElementById('btn-save-license');
+      if (btn) btn.disabled = true;
+      try {
+        const payload = toFirestoreFields({
+          name,
+          expireAt,
+          status,
+          updatedAt: new Date().toISOString()
+        });
+        const res = await fetch(firestoreDocUrl(`licenses/${encodeURIComponent(phone)}`), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`儲存失敗（HTTP ${res.status}）`);
+        showAdminStatus(`已儲存 ${phone}（到期日 ${expireAt}）`);
+        resetLicenseForm();
+        await fetchLicenses();
+      } catch (err) {
+        showAdminStatus(err.message || '儲存失敗', true);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function toggleLicenseStatus(phone) {
+      if (!isFirebaseConfigured()) return;
+      const rec = licenseRecords.find(r => r.phone === phone);
+      if (!rec) return;
+      const nextStatus = rec.status === 'suspended' ? 'active' : 'suspended';
+      try {
+        const payload = toFirestoreFields({
+          name: rec.name || '',
+          expireAt: rec.expireAt || getLocalTodayStr(),
+          status: nextStatus,
+          updatedAt: new Date().toISOString()
+        });
+        const res = await fetch(firestoreDocUrl(`licenses/${encodeURIComponent(phone)}`), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`更新狀態失敗（HTTP ${res.status}）`);
+        showAdminStatus(`${phone} 已切換為「${nextStatus === 'active' ? '開通中' : '已停權'}」`);
+        await fetchLicenses();
+      } catch (err) {
+        showAdminStatus(err.message || '狀態更新失敗', true);
+      }
+    }
+
+    async function deleteLicenseRecord(phone) {
+      if (!isFirebaseConfigured()) return;
+      if (!confirm(`確定刪除授權號碼 ${phone}？刪除後該司機將無法登入。`)) return;
+      try {
+        const res = await fetch(firestoreDocUrl(`licenses/${encodeURIComponent(phone)}`), {
+          method: 'DELETE'
+        });
+        if (!res.ok) throw new Error(`刪除失敗（HTTP ${res.status}）`);
+        showAdminStatus(`已刪除 ${phone}`);
+        await fetchLicenses();
+      } catch (err) {
+        showAdminStatus(err.message || '刪除失敗', true);
+      }
+    }
+
+    async function handleSaveSharedKeys() {
+      if (!isFirebaseConfigured()) {
+        showAdminStatus('請先於 admin.html 填入 YOUXIA_FIREBASE_CONFIG', true);
+        return;
+      }
+      const geminiApiKey = String(document.getElementById('shared-gemini-key')?.value || '').trim();
+      const airlabsApiKey = String(document.getElementById('shared-airlabs-key')?.value || '').trim();
+      const btn = document.getElementById('btn-save-shared-keys');
+      if (btn) btn.disabled = true;
+      try {
+        const nowIso = new Date().toISOString();
+        const payload = toFirestoreFields({
+          geminiApiKey,
+          airlabsApiKey,
+          updatedAt: nowIso
+        });
+        const res = await fetch(firestoreDocUrl('config/shared_keys'), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`儲存共用金鑰失敗（HTTP ${res.status}）`);
+        const uEl = document.getElementById('shared-keys-updated');
+        if (uEl) uEl.textContent = `更新時間：${nowIso.slice(0, 19).replace('T', ' ')}`;
+        showAdminStatus('已儲存共用 API Key 至 config/shared_keys');
+      } catch (err) {
+        showAdminStatus(err.message || '儲存共用金鑰失敗', true);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function renderLicenseTable() {
+      let activeCnt = 0, expiredCnt = 0, suspendedCnt = 0;
+      licenseRecords.forEach(r => {
+        const st = resolveLicenseDisplayState(r);
+        if (st === 'active') activeCnt++;
+        else if (st === 'expired') expiredCnt++;
+        else suspendedCnt++;
+      });
+      document.getElementById('kpi-total').textContent = String(licenseRecords.length);
+      document.getElementById('kpi-active').textContent = String(activeCnt);
+      document.getElementById('kpi-expired').textContent = String(expiredCnt);
+      document.getElementById('kpi-suspended').textContent = String(suspendedCnt);
+
+      const q = String(document.getElementById('lic-search')?.value || '').trim().toLowerCase();
+      const filtered = licenseRecords.filter(r => {
+        const st = resolveLicenseDisplayState(r);
+        if (currentListFilter !== 'all' && st !== currentListFilter) return false;
+        if (q && !r.phone.toLowerCase().includes(q) && !(r.name || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('license-tbody');
+      if (!tbody) return;
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-10 px-4 text-center text-xs font-bold text-slate-400">
+              ${isFirebaseConfigured() ? '目前沒有符合條件的授權紀錄' : '尚未填入 Firebase 設定，填入 YOUXIA_FIREBASE_CONFIG 後即可管理名單'}
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const state = resolveLicenseDisplayState(r);
+        const rem = calcRemainingDays(r.expireAt);
+        let remText = '--';
+        if (rem !== null) {
+          remText = rem > 0 ? `剩餘 ${rem} 天` : (rem === 0 ? '今日到期' : `已過期 ${Math.abs(rem)} 天`);
+        }
+
+        let badgeHtml = '';
+        if (state === 'active') {
+          badgeHtml = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black bg-white/12 border border-white/20 text-white">開通中</span>`;
+        } else if (state === 'expired') {
+          badgeHtml = `<span style="background-color: rgba(255, 107, 53, 0.14); border-color: rgba(255, 107, 53, 0.45); color: var(--yx-orange);" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black border">已到期</span>`;
+        } else {
+          badgeHtml = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black bg-white/6 border border-white/12 text-slate-400">已停權</span>`;
+        }
+
+        const isSuspended = r.status === 'suspended';
+        return `
+          <tr class="hover:bg-white/[0.03] transition">
+            <td class="py-3.5 pl-5 pr-3 font-mono font-black text-white tabular-nums">${escapeHtml(r.phone)}</td>
+            <td class="py-3.5 px-3 font-bold text-slate-200">${escapeHtml(r.name || '—')}</td>
+            <td class="py-3.5 px-3 font-mono font-bold text-slate-200 tabular-nums">${escapeHtml(r.expireAt || '—')}</td>
+            <td class="py-3.5 px-3 font-mono text-xs font-black tabular-nums ${rem !== null && rem < 0 ? 'text-slate-400' : 'text-slate-200'}">${escapeHtml(remText)}</td>
+            <td class="py-3.5 px-3">${badgeHtml}</td>
+            <td class="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button" onclick="fillLicenseFormForEdit('${escapeHtml(r.phone)}')" class="yx-btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-black active:scale-95 transition">編輯</button>
+                <button type="button" onclick="toggleLicenseStatus('${escapeHtml(r.phone)}')" ${isSuspended ? 'style="background-color: var(--yx-orange); color: var(--yx-card-light);"' : ''} class="${isSuspended ? 'px-2.5 py-1.5 rounded-lg text-xs font-black' : 'yx-btn-secondary px-2.5 py-1.5 rounded-lg text-xs font-black'} active:scale-95 transition">${isSuspended ? '啟用' : '停權'}</button>
+                <button type="button" onclick="deleteLicenseRecord('${escapeHtml(r.phone)}')" style="border-color: rgba(255, 107, 53, 0.36); color: var(--yx-orange);" class="px-2.5 py-1.5 rounded-lg border bg-transparent hover:bg-white/5 text-xs font-black active:scale-95 transition">刪除</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      resetLicenseForm();
+      refreshAllData();
+    });
+  </script>
+</body>
+</html>
