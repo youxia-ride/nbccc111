@@ -1536,34 +1536,6 @@
           </div>
         </details>
 
-        <!-- Google 試算表結帳自動同步設定（預設收合） -->
-        <details id="profile-gas-details" ontoggle="updateGasSyncStatusUI()" class="bg-cream-card border border-cream-border rounded-3xl p-4 shadow-sm">
-          <summary class="list-none cursor-pointer select-none flex items-center justify-between gap-2">
-            <span class="inline-flex items-center gap-1.5 text-base font-black text-cream-text">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-                <path d="M3 9h18M3 15h18M9 3v18"></path>
-              </svg>
-              <span>Google 試算表同步</span>
-            </span>
-            <span id="gas-sync-status-badge" class="px-2.5 py-0.5 rounded-full bg-cream-pill text-xs font-black text-cream-text">未設定 ▾</span>
-          </summary>
-          <div class="pt-3 space-y-2.5">
-            <div>
-              <label for="gasWebhookUrl" class="block text-xs font-black text-cream-muted mb-1">GAS Webhook 網址（gasWebhookUrl）</label>
-              <input id="gasWebhookUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec（未填則不發送）" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-border font-mono text-xs font-bold text-cream-text focus:outline-none focus:border-[#0A2A4A]" />
-            </div>
-            <div>
-              <label for="gasWebhookToken" class="block text-xs font-black text-cream-muted mb-1">驗證密鑰（gasWebhookToken）</label>
-              <input id="gasWebhookToken" type="password" autocomplete="off" placeholder="輸入驗證密鑰（選填）" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-border font-mono text-xs font-bold text-cream-text focus:outline-none focus:border-[#0A2A4A]" />
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="saveGasWebhookSettings()" class="yx-btn-navy py-2.5 px-3 rounded-xl text-xs font-black active:scale-95 transition">儲存同步設定</button>
-              <button type="button" onclick="flushSheetSyncQueue(true)" style="background-color: var(--yx-orange); color: var(--yx-card-light);" class="py-2.5 px-3 rounded-xl text-xs font-black active:scale-95 transition">立即補傳佇列</button>
-            </div>
-          </div>
-        </details>
-
         <!-- 底部進階與危險操作（預設收合） -->
         <details id="profile-danger-details" ontoggle="syncProfileDetailsToggleBadge(this)" class="bg-cream-card border border-cream-border rounded-3xl p-4 shadow-sm">
           <summary class="list-none cursor-pointer select-none flex items-center justify-between gap-2">
@@ -1658,7 +1630,7 @@
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
-            <span>確認確立任務</span>
+            <span>確認</span>
           </button>
         </div>
       </div>
@@ -1718,7 +1690,7 @@
 
     <!-- ==================== 彈窗 3：提醒與語音鬧鐘設定 ==================== -->
     <div id="reminder-modal" onclick="if (event.target === this) closeReminderModal();" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="w-full max-w-[380px] bg-cream-card rounded-3xl p-5 shadow-2xl border border-cream-border space-y-4">
+      <div class="w-full max-w-[380px] max-h-[88vh] overflow-y-auto yx-subtle-scroll bg-cream-card rounded-3xl p-5 shadow-2xl border border-cream-border space-y-4">
         <div class="flex items-center justify-between">
           <h3 class="text-base font-black text-cream-text">行前提醒</h3>
           <button type="button" onclick="closeReminderModal()" aria-label="關閉" class="w-9 h-9 rounded-full bg-cream-pill border border-cream-border text-cream-text font-black text-sm flex items-center justify-center active:scale-95 transition">✕</button>
@@ -1744,7 +1716,7 @@
           </div>
         </div>
 
-        <div class="pt-1">
+        <div class="pt-1 space-y-2.5">
           <button type="button" onclick="exportAllOrdersToICS()" class="yx-ledger-method-pill w-full py-2.5 px-4 rounded-xl inline-flex items-center justify-center gap-1.5 text-xs font-black active:scale-95 transition">
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="4.5" width="18" height="16.5" rx="2.5"></rect>
@@ -1752,6 +1724,7 @@
             </svg>
             <span>匯入全部訂單</span>
           </button>
+          <div id="reminder-android-cal-panel" class="hidden space-y-2"></div>
         </div>
       </div>
     </div>
@@ -3278,16 +3251,35 @@
       }
     };
 
+    function buildGoogleCalendarTemplateUrl(order) {
+      if (!order) return '';
+      const startTs = getOrderTimestamp(order);
+      const toGCalUTC = (d) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      let datesParam = '';
+      if (!isNaN(startTs)) {
+        const startDt = new Date(startTs);
+        const endDt = new Date(startTs + 60 * 60000);
+        datesParam = `${toGCalUTC(startDt)}/${toGCalUTC(endDt)}`;
+      } else {
+        const dateStr = String(order.date || '').replace(/[\/\-\.]/g, '');
+        const timeStr = String(order.time || '08:00').replace(':', '') + '00';
+        datesParam = `${dateStr}T${timeStr}/${dateStr}T${timeStr}`;
+      }
+      const firstPickup = splitMultiLocations(order.pickupLocation)[0] || order.pickupLocation || '';
+      const locationStr = order.type === 'pickup'
+        ? `${order.terminal || '桃園機場'} ${firstPickup}`.trim()
+        : firstPickup;
+      const summary = `【遊俠接送】${order.type === 'pickup' ? '接機' : '送機'} ${order.flightNo || ''} ${order.passengerName || '貴賓'}`.trim();
+      const totalAmt = (Number(order.fare) || 0) + (Number(order.adjustAmount) || 0);
+      const desc = `時間：${order.date} ${formatTime24H(order.time)}\n上車：${order.pickupLocation || ''}\n下車：${order.dropoffLocation || ''}\n航班：${order.flightNo || '無'}\n聯絡：${order.passengerPhone || '無'}\n車資：NT$${totalAmt}`;
+      return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(summary)}&dates=${encodeURIComponent(datesParam)}&details=${encodeURIComponent(desc)}&location=${encodeURIComponent(locationStr)}`;
+    }
+
     function importOrderToGoogleCalendar(orderId) {
       const order = orders.find(o => o.id === orderId);
       if (!order) return;
-      const desc = `接送專車: ${order.passengerName || '貴賓'} (${order.passengerPhone || ''})\n上車: ${order.pickupLocation}\n下車: ${order.dropoffLocation}\n航班: ${order.flightNo || '無'}\n車資: NT$ ${order.fare}`;
-      const title = encodeURIComponent(`接送: ${order.passengerName || '貴賓'} (${order.pickupLocation} ➔ ${order.dropoffLocation})`);
-      const details = encodeURIComponent(desc);
-      const dateStr = order.date.replace(/[\/\-\.]/g, '');
-      const timeStr = (order.time || '08:00').replace(':', '') + '00';
-      const startDateTime = `${dateStr}T${timeStr}`;
-      const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&details=${details}&location=${encodeURIComponent(order.pickupLocation)}&dates=${startDateTime}/${startDateTime}`;
+      const url = buildGoogleCalendarTemplateUrl(order);
+      if (!url) return;
       window.open(url, '_blank', 'noopener,noreferrer');
       showBanner('📅 已開啟 Google 日曆新增行程', '已自動帶入行程時間與上下車地點', true);
     }
@@ -7397,15 +7389,17 @@
       }
     }
 
-    function exportAllOrdersToICS() {
+    function getCalendarExportTargetOrders() {
       const upcoming = orders
         .filter(o => !o.completed)
         .sort((a, b) => getOrderTimestamp(a) - getOrderTimestamp(b));
+      return upcoming.length > 0 ? upcoming : [...orders].sort((a, b) => getOrderTimestamp(a) - getOrderTimestamp(b));
+    }
 
-      const targets = upcoming.length > 0 ? upcoming : orders;
+    function downloadAllOrdersICSFile(targetsArg) {
+      const targets = Array.isArray(targetsArg) && targetsArg.length > 0 ? targetsArg : getCalendarExportTargetOrders();
       if (targets.length === 0) {
         playNintendoHookSound('invalid');
-        showBanner('📅 目前無任何行程可匯出', '請先匯入訂車單後再匯入 iPhone 行事曆', false);
         return;
       }
 
@@ -7475,6 +7469,90 @@
       } catch (e) {
         showBanner('⚠️ 匯出失敗', '請確認瀏覽器允許開啟行事曆檔案', false);
       }
+    }
+
+    function openAndroidGoogleCalendarOrder(orderId, btnEl) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      const url = buildGoogleCalendarTemplateUrl(order);
+      if (!url) return;
+      window.open(url, '_blank', 'noopener,noreferrer');
+      playNintendoHookSound('unlock');
+      if (btnEl) {
+        btnEl.textContent = '已開啟';
+        btnEl.style.backgroundColor = '';
+        btnEl.style.color = '';
+        btnEl.className = 'yx-ledger-method-pill px-3 py-1.5 rounded-xl text-xs font-black shrink-0 active:scale-95 transition';
+      }
+    }
+
+    function renderAndroidCalendarImportPanel(targets, openedFirst) {
+      const panel = document.getElementById('reminder-android-cal-panel');
+      if (!panel) return;
+      const rowsHtml = targets.map((o, idx) => {
+        const pickupShort = formatDisplayAddress(splitMultiLocations(o.pickupLocation)[0] || o.pickupLocation || '');
+        const dropoffShort = formatDisplayAddress(splitMultiLocations(o.dropoffLocation)[0] || o.dropoffLocation || '');
+        const routeText = [pickupShort, dropoffShort].filter(Boolean).join(' → ');
+        const isFirstOpened = openedFirst && idx === 0;
+        const btnStyle = isFirstOpened ? '' : 'style="background-color: var(--yx-orange); color: var(--yx-card-light);"';
+        const btnClass = isFirstOpened
+          ? 'yx-ledger-method-pill px-3 py-1.5 rounded-xl text-xs font-black shrink-0 active:scale-95 transition'
+          : 'px-3 py-1.5 rounded-xl text-xs font-black shrink-0 shadow-sm active:scale-95 transition';
+        return `
+          <div class="flex items-center justify-between gap-2 bg-white border border-cream-border rounded-xl px-3 py-2">
+            <div class="min-w-0">
+              <div class="text-xs font-black text-cream-text truncate">${escapeHtml(formatChineseDate(o.date))} ${escapeHtml(formatTime24H(o.time))} · ${escapeHtml(o.passengerName || '貴賓')}</div>
+              <div class="text-[11px] font-bold text-cream-muted truncate mt-0.5">${escapeHtml(routeText || o.pickupLocation || '')}</div>
+            </div>
+            <button type="button" onclick="openAndroidGoogleCalendarOrder('${escapeHtml(o.id)}', this)" ${btnStyle} class="${btnClass}">${isFirstOpened ? '已開啟' : '加入日曆'}</button>
+          </div>
+        `;
+      }).join('');
+
+      panel.innerHTML = `
+        <div class="rounded-2xl border border-cream-border bg-cream-pill/60 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-black text-cream-text">Google 日曆匯入（共 ${targets.length} 筆）</span>
+            <span class="text-[11px] font-bold text-cream-muted">逐筆點選加入</span>
+          </div>
+          <div class="max-h-[34vh] overflow-y-auto yx-subtle-scroll space-y-1.5">
+            ${rowsHtml}
+          </div>
+          <button type="button" onclick="downloadAllOrdersICSFile()" class="w-full py-2 px-3 rounded-xl bg-white border border-cream-border text-xs font-black text-cream-muted active:scale-95 transition">下載 .ics 檔案（備援）</button>
+        </div>
+      `;
+      panel.classList.remove('hidden');
+    }
+
+    function exportAllOrdersToICS() {
+      const targets = getCalendarExportTargetOrders();
+      if (targets.length === 0) {
+        playNintendoHookSound('invalid');
+        const panel = document.getElementById('reminder-android-cal-panel');
+        if (panel) {
+          panel.innerHTML = `<div class="rounded-xl border border-cream-border bg-white px-3 py-2.5 text-center text-xs font-bold text-cream-muted">目前尚無可匯入的訂單</div>`;
+          panel.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const isAndroid = /Android/i.test(navigator.userAgent || '');
+      if (isAndroid) {
+        if (targets.length === 1) {
+          const url = buildGoogleCalendarTemplateUrl(targets[0]);
+          if (url) {
+            window.open(url, '_blank', 'noopener,noreferrer');
+            playNintendoHookSound('unlock');
+          }
+          renderAndroidCalendarImportPanel(targets, true);
+        } else {
+          playNintendoHookSound('unlock');
+          renderAndroidCalendarImportPanel(targets, false);
+        }
+        return;
+      }
+
+      downloadAllOrdersICSFile(targets);
     }
 
     async function confirmAndImportOrders() {
@@ -9718,12 +9796,22 @@
       copyText(`【遊俠接送班表總覽】\n` + lines.join('\n'), '全部班表已複製');
     }
 
+    function resetReminderAndroidCalPanel() {
+      const panel = document.getElementById('reminder-android-cal-panel');
+      if (panel) {
+        panel.innerHTML = '';
+        panel.classList.add('hidden');
+      }
+    }
+
     function openReminderModal() {
+      resetReminderAndroidCalPanel();
       const m = document.getElementById('reminder-modal');
       if (m) m.classList.remove('hidden');
     }
 
     function closeReminderModal() {
+      resetReminderAndroidCalPanel();
       const m = document.getElementById('reminder-modal');
       if (m) m.classList.add('hidden');
     }
