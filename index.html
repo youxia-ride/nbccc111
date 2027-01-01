@@ -322,6 +322,74 @@
       border-radius: 9999px;
       transition: transform 0.35s ease, opacity 0.35s ease, box-shadow 0.35s ease;
     }
+    @keyframes yxRunwayDotWaveDay {
+      0%, 100% {
+        opacity: 0.78;
+        transform: scale(0.95);
+        box-shadow: 0 0 3px currentColor;
+      }
+      45% {
+        opacity: 1;
+        transform: scale(1.06);
+        box-shadow: 0 0 6px currentColor;
+      }
+    }
+    @keyframes yxRunwayDotWaveNight {
+      0%, 100% {
+        opacity: 0.75;
+        transform: scale(0.94);
+        box-shadow: 0 0 5px currentColor;
+      }
+      45% {
+        opacity: 1;
+        transform: scale(1.1);
+        box-shadow: 0 0 11px currentColor, 0 0 4px currentColor;
+      }
+    }
+    .yx-flight-dot-lit {
+      background-color: currentColor;
+      animation: yxRunwayDotWaveDay 2.8s ease-in-out infinite;
+      will-change: opacity, transform, box-shadow;
+    }
+    html.dark-mode .yx-flight-dot-lit,
+    body.dark-mode .yx-flight-dot-lit {
+      animation-name: yxRunwayDotWaveNight;
+    }
+    @keyframes yxPlaneBreathDay {
+      0%, 100% {
+        filter: drop-shadow(0 0 3px rgba(255, 107, 53, 0.35));
+      }
+      50% {
+        filter: drop-shadow(0 0 6px rgba(255, 107, 53, 0.52));
+      }
+    }
+    @keyframes yxPlaneBreathNight {
+      0%, 100% {
+        filter: drop-shadow(0 0 4px rgba(255, 107, 53, 0.48));
+      }
+      50% {
+        filter: drop-shadow(0 0 10px rgba(255, 107, 53, 0.72));
+      }
+    }
+    .yx-plane-glow {
+      animation: yxPlaneBreathDay 2.8s ease-in-out infinite;
+      will-change: filter;
+    }
+    html.dark-mode .yx-plane-glow,
+    body.dark-mode .yx-plane-glow {
+      animation-name: yxPlaneBreathNight;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .yx-flight-dot-lit {
+        animation: none !important;
+        opacity: 1;
+        box-shadow: 0 0 6px currentColor;
+      }
+      .yx-plane-glow {
+        animation: none !important;
+        filter: drop-shadow(0 0 6px rgba(255, 107, 53, 0.55));
+      }
+    }
     .yx-flight-dot-unreached {
       background-color: rgba(244, 247, 251, 0.16);
       transform: scale(0.82);
@@ -638,6 +706,54 @@
       background-color: rgba(255, 255, 255, 0.06);
       border-color: rgba(255, 255, 255, 0.18);
       color: #FFFFFF;
+    }
+    .yx-quick-wake-btn {
+      background-color: var(--yx-bg-light);
+      border: 1px solid rgba(10, 42, 74, 0.24);
+      color: rgba(10, 42, 74, 0.72);
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+    }
+    .yx-quick-wake-btn.yx-quick-wake-active {
+      background-color: var(--yx-navy);
+      border-color: var(--yx-dot-yellow);
+      color: var(--yx-dot-yellow);
+      box-shadow: 0 0 10px rgba(244, 196, 48, 0.24);
+    }
+    html.dark-mode .yx-quick-wake-btn,
+    body.dark-mode .yx-quick-wake-btn {
+      background-color: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: #94A3B8;
+    }
+    html.dark-mode .yx-quick-wake-btn.yx-quick-wake-active,
+    body.dark-mode .yx-quick-wake-btn.yx-quick-wake-active {
+      background-color: rgba(255, 255, 255, 0.06);
+      border-color: var(--yx-dot-yellow);
+      color: var(--yx-dot-yellow);
+      box-shadow: 0 0 10px rgba(244, 196, 48, 0.22);
+    }
+    @keyframes yxDepartSummaryReveal {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .yx-depart-summary-card {
+      background-color: var(--yx-navy-card);
+      border: 1px solid rgba(244, 247, 251, 0.14);
+      max-height: 160px;
+      opacity: 1;
+      overflow: hidden;
+      animation: yxDepartSummaryReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: max-height 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, padding 0.24s ease, margin 0.24s ease, border-width 0.2s ease;
+    }
+    .yx-depart-summary-card.yx-depart-summary-closed {
+      max-height: 0 !important;
+      opacity: 0 !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      margin-top: 0 !important;
+      margin-bottom: 0 !important;
+      border-width: 0 !important;
+      pointer-events: none;
     }
     .sheet-dark-input {
       background-color: #0B1422 !important;
@@ -3456,7 +3572,7 @@
     function buildModernAirplaneSvg(stage = 'scheduled') {
       const pitchDeg = stage === 'flying' ? -6 : ((stage === 'landing' || stage === 'eta_reached') ? 10 : 0);
       return `
-        <svg class="w-11 h-11 shrink-0 overflow-visible transition-transform duration-500" style="transform: rotate(${pitchDeg}deg); filter: drop-shadow(0 0 10px rgba(255, 107, 53, 0.6));" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <svg class="yx-plane-glow w-11 h-11 shrink-0 overflow-visible transition-transform duration-500" style="transform: rotate(${pitchDeg}deg);" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M21.5 11.15c0-.64-.56-1.15-1.25-1.15h-5.35l-4.25-6.6A.85.85 0 0 0 9.93 3H8.35a.5.5 0 0 0-.47.67L10.1 10H5.4L3.85 7.95a.6.6 0 0 0-.48-.24H2.3a.35.35 0 0 0-.33.47L3.1 11.5 1.97 14.82a.35.35 0 0 0 .33.47h1.07c.19 0 .37-.09.48-.24L5.4 13h4.7l-2.22 6.33a.5.5 0 0 0 .47.67h1.58c.29 0 .56-.15.72-.4l4.25-6.6h5.35c.69 0 1.25-.51 1.25-1.15v-.7z" fill="var(--yx-orange)" />
         </svg>
       `;
@@ -3646,11 +3762,8 @@
     function applyWakeLockUI() {
       const btn = document.getElementById('wake-lock-btn');
       if (!btn) return;
-      if (isWakeLockActive) {
-        btn.className = 'w-11 h-11 rounded-full bg-emerald-500 text-[#072218] border-2 border-amber-300 shadow-md inline-flex items-center justify-center shrink-0 active:scale-95 transition';
-      } else {
-        btn.className = 'w-11 h-11 rounded-full bg-white/10 border border-white/20 text-slate-200 shadow-sm inline-flex items-center justify-center shrink-0 active:scale-95 transition';
-      }
+      btn.className = `yx-quick-wake-btn ${isWakeLockActive ? 'yx-quick-wake-active' : ''} w-11 h-11 rounded-full shadow-sm inline-flex items-center justify-center shrink-0 active:scale-95`;
+      btn.setAttribute('aria-pressed', isWakeLockActive ? 'true' : 'false');
     }
 
     async function toggleScreenWakeLock() {
@@ -4895,10 +5008,53 @@
       renderFlightTracker();
     }
 
+    let departedSummaryVisibleOrderId = '';
+    let departedSummaryAutoHideTimer = null;
+    let departedSummaryCollapseRemoveTimer = null;
+
+    function clearDepartedSummaryTimers() {
+      if (departedSummaryAutoHideTimer) {
+        clearTimeout(departedSummaryAutoHideTimer);
+        departedSummaryAutoHideTimer = null;
+      }
+      if (departedSummaryCollapseRemoveTimer) {
+        clearTimeout(departedSummaryCollapseRemoveTimer);
+        departedSummaryCollapseRemoveTimer = null;
+      }
+    }
+
+    function hideDepartedSummarySmoothly(orderId = '') {
+      clearDepartedSummaryTimers();
+      if (orderId && departedSummaryVisibleOrderId && departedSummaryVisibleOrderId !== orderId) {
+        return;
+      }
+      departedSummaryVisibleOrderId = '';
+      const summaryEl = document.getElementById('departed-trip-summary-card');
+      if (summaryEl) {
+        summaryEl.classList.add('yx-depart-summary-closed');
+        departedSummaryCollapseRemoveTimer = setTimeout(() => {
+          departedSummaryCollapseRemoveTimer = null;
+          renderFlightTracker();
+        }, 240);
+      } else {
+        renderFlightTracker();
+      }
+    }
+
+    function scheduleDepartedSummaryAutoHide(orderId) {
+      clearDepartedSummaryTimers();
+      departedSummaryVisibleOrderId = orderId;
+      departedSummaryAutoHideTimer = setTimeout(() => {
+        departedSummaryAutoHideTimer = null;
+        hideDepartedSummarySmoothly(orderId);
+      }, 5000);
+    }
+
     async function triggerDriverDeparture(orderId) {
       const order = orders.find(o => o.id === orderId);
       if (!order) return;
       order.driverDeparted = true;
+      scheduleDepartedSummaryAutoHide(orderId);
       updateDrivingFocusHeader(true);
       playNintendoHookSound('depart');
       if (!isWakeLockActive) toggleScreenWakeLock();
@@ -4910,34 +5066,47 @@
       const pickupStops = splitMultiLocations(order.pickupLocation);
       const dropoffStops = splitMultiLocations(order.dropoffLocation);
       const startCoord = driverCurrentCoords || { lat: 24.9075, lng: 121.1458 };
-
-      let osrmKm = await fetchOsrmRouteDistanceKm(startCoord, pickupStops, dropoffStops);
-      let mileage = osrmKm !== null ? osrmKm : calcChainedRouteDistanceKm(startCoord, pickupStops, dropoffStops);
-
       const fuelSettings = loadFuelSettings();
       const pricePerL = fuelSettings.fuelPrice || 30.7;
       const eff = fuelSettings.avgEfficiency || 11;
-      const fuelCost = Math.round(mileage * (pricePerL / eff));
 
+      const quickMileage = calcChainedRouteDistanceKm(startCoord, pickupStops, dropoffStops);
       const tolls = estimateTollFee(startCoord, pickupStops, dropoffStops, order.note || '');
-
-      order.mileage = mileage;
-      order.fuelCost = fuelCost;
+      order.mileage = quickMileage;
+      order.fuelCost = Math.round(quickMileage * (pricePerL / eff));
       order.tolls = tolls;
-
       saveOrders();
       renderFlightTracker();
-      showBanner('🚀 專車已出發！', `已依目前 GPS 位置與${osrmKm !== null ? ' OSRM 路網' : ' 預估'}里程計算: ${order.mileage}km, 油費: $${order.fuelCost}`, true);
+
+      let osrmKm = await fetchOsrmRouteDistanceKm(startCoord, pickupStops, dropoffStops);
+      if (osrmKm !== null && order.driverDeparted) {
+        order.mileage = osrmKm;
+        order.fuelCost = Math.round(osrmKm * (pricePerL / eff));
+        saveOrders();
+        renderFlightTracker();
+      }
     }
 
     function resetDriverDeparture(orderId) {
       const order = orders.find(o => o.id === orderId);
       if (!order) return;
+      clearDepartedSummaryTimers();
+      departedSummaryVisibleOrderId = '';
       order.driverDeparted = false;
       order.driverArrivedPickup = false;
       clearXiaoyouxiaDrivingTimer();
       saveOrders();
-      renderFlightTracker();
+      updateDrivingFocusHeader(false);
+      const summaryEl = document.getElementById('departed-trip-summary-card');
+      if (summaryEl) {
+        summaryEl.classList.add('yx-depart-summary-closed');
+        departedSummaryCollapseRemoveTimer = setTimeout(() => {
+          departedSummaryCollapseRemoveTimer = null;
+          renderFlightTracker();
+        }, 240);
+      } else {
+        renderFlightTracker();
+      }
     }
 
     function markDriverArrivedPickup(orderId, isAutoGps = false) {
@@ -5903,7 +6072,8 @@
           return `<div class="relative h-12 flex items-center justify-center overflow-visible"><div class="relative z-10 flex items-center justify-center pointer-events-none">${buildModernAirplaneSvg(currentStage)}</div></div>`;
         }
         if (idx < planeSlotIdx && slotColor) {
-          return `<div class="h-12 flex items-center justify-center"><span class="yx-flight-dot" style="width:9px;height:9px;background-color:${slotColor};box-shadow:0 0 8px ${slotColor};"></span></div>`;
+          const delaySec = (idx * 0.12).toFixed(2);
+          return `<div class="h-12 flex items-center justify-center"><span class="yx-flight-dot yx-flight-dot-lit" style="width:9px;height:9px;color:${slotColor};animation-delay:${delaySec}s;"></span></div>`;
         }
         return `<div class="h-12 flex items-center justify-center"><span class="yx-flight-dot yx-flight-dot-unreached" style="width:6px;height:6px;"></span></div>`;
       }).join('');
@@ -6018,6 +6188,30 @@
         `;
       }
 
+      const isDepartedSummaryVisible = Boolean((order.driverDeparted || order.driverArrivedPickup) && departedSummaryVisibleOrderId === order.id);
+      let departedSummaryCardHtml = '';
+      if (isDepartedSummaryVisible) {
+        const estMileage = Number(order.mileage) || 0;
+        const estFuel = Number(order.fuelCost) || 0;
+        const estTolls = Number(order.tolls) || 0;
+        const estFuelTolls = estFuel + estTolls;
+
+        departedSummaryCardHtml = `
+          <div id="departed-trip-summary-card" class="yx-depart-summary-card rounded-2xl p-3.5">
+            <div class="grid grid-cols-2 divide-x divide-white/12 text-center">
+              <div class="px-2">
+                <div class="text-[11px] font-bold text-slate-300">預估里程</div>
+                <div class="text-lg font-mono font-black text-white tabular-nums mt-0.5">${estMileage > 0 ? `${estMileage} km` : '--'}</div>
+              </div>
+              <div class="px-2">
+                <div class="text-[11px] font-bold text-slate-300">油資 / 過路</div>
+                <div style="color: var(--yx-orange);" class="text-lg font-mono font-black tabular-nums mt-0.5">$${estFuelTolls.toLocaleString()}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
       const hasMultiDropoffs = dropoffStops.length > 1;
       const isIntermediateDropoff = hasMultiDropoffs && order.passengerBoarded && (currDropIdx + 1 < dropoffStops.length);
 
@@ -6110,6 +6304,7 @@
 
           ${flightRadarSectionHtml}
           ${vehicleCardHtml}
+          ${departedSummaryCardHtml}
           ${primarySwipeHtml}
 
           <div class="pt-2 border-t border-white/10 grid grid-cols-3 gap-2">
@@ -6122,7 +6317,7 @@
               <span>原文</span>
             </button>
             <button type="button" onclick="openMultiStopOrderedNav('${order.id}')" title="${escapeHtml(navBtnLabel)}" aria-label="導航" style="background-color: var(--yx-orange); border-color: var(--yx-orange);" class="w-full min-h-[44px] py-2.5 px-2 rounded-xl border text-sm font-black text-white inline-flex items-center justify-center gap-1.5 leading-none whitespace-nowrap shadow-sm active:scale-95 transition">
-              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
               <span>導航</span>
             </button>
           </div>
