@@ -1002,9 +1002,9 @@
           <div id="completed-orders-list" class="space-y-2.5"></div>
         </div>
 
-        <!-- 底部快捷浮動列：LINE / 補給站彈窗 / 快捷相機 / 螢幕常亮防休眠 -->
+        <!-- 底部快捷浮動列：LINE / 補給站彈窗 / 螢幕常亮防休眠 -->
         <div class="px-3 pt-1 pb-2.5 flex items-center justify-center w-full">
-          <div class="inline-flex items-center gap-2.5 sm:gap-3 px-3 py-2 rounded-full bg-[#0b1f33]/90 border border-white/10 shadow-sm max-w-full">
+          <div class="inline-flex items-center justify-center gap-4 sm:gap-5 px-4 py-2 rounded-full bg-[#0b1f33]/90 border border-white/10 shadow-sm max-w-full">
             <a id="quick-line-btn" href="https://line.me/R/" target="_blank" rel="noopener noreferrer" title="LINE" aria-label="LINE" class="yx-quick-line-btn w-11 h-11 rounded-full text-[11px] font-bold tracking-wider shadow-sm inline-flex items-center justify-center shrink-0 active:scale-95">
               LINE
             </a>
@@ -1013,13 +1013,6 @@
                 <polygon points="13 2 4 14 12 14 11 22 20 10 12 10 13 2"></polygon>
               </svg>
             </button>
-            <button id="quick-camera-btn" type="button" onclick="triggerQuickCameraCapture()" title="快捷拍照" aria-label="快捷拍照" class="w-11 h-11 rounded-full bg-[#122E50] text-white !text-white border border-white/25 shadow-sm inline-flex items-center justify-center shrink-0 active:scale-95 transition">
-              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 8.5A2.5 2.5 0 015.5 6h1.379a1.5 1.5 0 001.186-.58l.72-.936A1.5 1.5 0 019.971 3.9h4.058a1.5 1.5 0 011.186.584l.72.936A1.5 1.5 0 0017.121 6H18.5A2.5 2.5 0 0121 8.5v9A2.5 2.5 0 0118.5 20h-13A2.5 2.5 0 013 17.5v-9z"></path>
-                <circle cx="12" cy="13" r="3.5" stroke-linecap="round" stroke-linejoin="round"></circle>
-              </svg>
-            </button>
-            <input id="quick-camera-input" type="file" accept="image/*" capture="environment" class="sr-only" tabindex="-1" aria-hidden="true" onchange="handleQuickCameraCapture(event)" />
             <button id="wake-lock-btn" type="button" onclick="toggleScreenWakeLock()" title="螢幕常亮" aria-label="螢幕常亮" class="w-11 h-11 rounded-full border shadow-sm inline-flex items-center justify-center shrink-0 active:scale-95 transition">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
             </button>
@@ -1092,13 +1085,6 @@
       <section id="tab-schedule" class="hidden px-5 safe-pt-header pb-4 space-y-4">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-xl font-black text-cream-text">行程總覽與行事曆</h2>
-          <button type="button" onclick="exportAllUpcomingICS()" class="yx-btn-navy inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black shadow-sm whitespace-nowrap shrink-0 active:scale-95 transition">
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
-            <span>匯出全部鬧鐘</span>
-          </button>
         </div>
 
         <div class="bg-cream-card border border-cream-border rounded-3xl p-4 shadow-sm">
@@ -1332,7 +1318,6 @@
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 flex-wrap">
                 <h2 id="profile-name-display" class="text-xl font-black text-white">司機夥伴</h2>
-                <span class="px-2.5 py-0.5 rounded-full bg-white/12 border border-white/18 text-white/85 text-xs font-bold">VIP 專車駕駛</span>
                 <button type="button" onclick="openEditProfileModal()" class="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/12 text-white text-[11px] font-black transition">
                   <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M12 20h9"></path>
@@ -1341,21 +1326,21 @@
                   <span>編輯名片</span>
                 </button>
               </div>
-              <div id="profile-subtitle-display" class="text-xs font-bold text-white/75 mt-1">遊俠接送 • 桃園機場及全台商務接送</div>
-              <div id="profile-plate-display" class="text-xs font-mono font-bold text-white/85 tracking-wider mt-1">專屬車牌：RFR2527</div>
+              <div id="profile-subtitle-display" class="text-xs font-bold text-white/75 mt-1">遊俠接送 · 你的派單好幫手</div>
+              <div id="profile-plate-display" class="hidden text-xs font-mono font-bold text-white/85 tracking-wider mt-1"></div>
             </div>
           </div>
           <div class="mt-4 pt-3.5 border-t border-white/15 grid grid-cols-3 gap-2 text-center">
             <div class="bg-white/10 rounded-2xl p-2.5">
-              <div class="text-[11px] font-bold text-white/75">進行中任務</div>
-              <div id="profile-stat-active" class="text-base font-mono font-black text-white tabular-nums mt-0.5">0 趟</div>
+              <div class="text-[11px] font-bold text-white/75">單日最高營收</div>
+              <div id="profile-stat-best-day" class="text-base font-mono font-black text-white tabular-nums mt-0.5">$0</div>
             </div>
             <div class="bg-white/10 rounded-2xl p-2.5">
-              <div class="text-[11px] font-bold text-white/75">已完成趟次</div>
+              <div class="text-[11px] font-bold text-white/75">累計完成趟次</div>
               <div id="profile-stat-done" class="text-base font-mono font-black text-white tabular-nums mt-0.5">0 趟</div>
             </div>
             <div class="bg-white/10 rounded-2xl p-2.5">
-              <div class="text-[11px] font-bold text-white/75">累計實收</div>
+              <div class="text-[11px] font-bold text-white/75">累計營收</div>
               <div id="profile-stat-income" style="color: var(--yx-orange);" class="text-base font-mono font-black tabular-nums mt-0.5">$0</div>
             </div>
           </div>
@@ -1390,18 +1375,6 @@
               <button id="vol-btn-2" type="button" onclick="setSoundFeedbackLevel(2)" class="px-2.5 py-1.5 rounded-lg text-xs font-black transition">中</button>
               <button id="vol-btn-3" type="button" onclick="setSoundFeedbackLevel(3)" class="px-2.5 py-1.5 rounded-lg text-xs font-black transition">大</button>
             </div>
-          </div>
-          <div class="pt-2.5 border-t border-cream-border flex items-center justify-between gap-2">
-            <div class="inline-flex items-center gap-1.5 text-sm font-black text-cream-text">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="9" y="9" width="11" height="11" rx="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
-              <span>一鍵匯出班表</span>
-            </div>
-            <button type="button" onclick="copyAllOrdersSummary()" class="yx-btn-navy px-3.5 py-2 rounded-xl text-xs font-black shrink-0 active:scale-95 transition">
-              複製班表
-            </button>
           </div>
         </div>
 
@@ -1663,28 +1636,6 @@
         <button type="button" id="btn-copy-rawtext" onclick="copyRawTextContent()" class="w-full py-3 rounded-2xl bg-amber-400 text-[#0B192C] text-xs font-black shadow-md active:scale-95 transition">
           📋 複製原文
         </button>
-      </div>
-    </div>
-
-    <!-- ==================== 彈窗 7：快捷拍照暫時預覽 Modal ==================== -->
-    <div id="camera-preview-modal" onclick="if (event.target === this) closeCameraPreviewModal();" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="w-full max-w-[420px] bg-cream-card rounded-3xl p-4 shadow-2xl border border-cream-border space-y-3 max-h-[88vh] flex flex-col">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="text-base font-black text-cream-text">📷 照片預覽</h3>
-          <button type="button" onclick="closeCameraPreviewModal()" class="w-8 h-8 rounded-full bg-cream-pill font-black text-sm text-cream-text flex items-center justify-center active:scale-95 transition">✕</button>
-        </div>
-        <div class="flex-1 min-h-0 overflow-hidden rounded-2xl bg-black/90 flex items-center justify-center">
-          <img id="camera-preview-img" src="" alt="拍攝照片預覽" class="w-full max-h-[58vh] object-contain" />
-        </div>
-        <div class="text-[11px] font-bold text-cream-muted text-center">可點擊下方按鈕下載，或長按上方圖片儲存至手機</div>
-        <div class="grid grid-cols-2 gap-2">
-          <a id="camera-preview-download" href="#" download="youxia_photo.jpg" class="w-full py-3 rounded-2xl bg-emerald-600 text-white !text-white text-sm font-black shadow-sm text-center inline-flex items-center justify-center active:scale-95 transition">
-            ⬇ 存到手機／下載
-          </a>
-          <button type="button" onclick="closeCameraPreviewModal()" class="w-full py-3 rounded-2xl bg-[#122E50] text-white !text-white text-sm font-black shadow-sm active:scale-95 transition">
-            關閉
-          </button>
-        </div>
       </div>
     </div>
 
@@ -2856,17 +2807,27 @@
 
     function applyDriverPlateUI() {
       const savedPlate = normalizeDriverPlateFormat(localStorage.getItem(PLATE_STORAGE_KEY) || '');
-      const displayPlate = savedPlate || 'RFR2527';
       const badge = document.getElementById('header-plate-badge');
       const input = document.getElementById('driver-plate-input');
       const profDisp = document.getElementById('profile-plate-display');
-      if (input && !input.value) input.value = savedPlate;
+      if (input) input.value = savedPlate;
       if (badge) {
-        badge.textContent = displayPlate;
-        badge.classList.remove('hidden');
+        if (savedPlate) {
+          badge.textContent = savedPlate;
+          badge.classList.remove('hidden');
+        } else {
+          badge.textContent = '';
+          badge.classList.add('hidden');
+        }
       }
       if (profDisp) {
-        profDisp.textContent = `專屬車牌：${displayPlate}`;
+        if (savedPlate) {
+          profDisp.textContent = `專屬車牌：${savedPlate}`;
+          profDisp.classList.remove('hidden');
+        } else {
+          profDisp.textContent = '';
+          profDisp.classList.add('hidden');
+        }
       }
     }
 
@@ -3133,10 +3094,13 @@
     const DRIVER_NAME_KEY = 'ranger_driver_name_v1';
     const DRIVER_SUBTITLE_KEY = 'ranger_driver_subtitle_v1';
     const DRIVER_AVATAR_KEY = 'ranger_driver_avatar_v1';
+    const DEFAULT_DRIVER_SUBTITLE = '遊俠接送 · 你的派單好幫手';
 
     function loadDriverProfile() {
       const name = localStorage.getItem(DRIVER_NAME_KEY) || '司機夥伴';
-      const subtitle = localStorage.getItem(DRIVER_SUBTITLE_KEY) || '遊俠接送 • 桃園機場及全台商務接送';
+      const rawSub = (localStorage.getItem(DRIVER_SUBTITLE_KEY) || '').trim();
+      const isLegacyDefaultSub = rawSub === '遊俠接送 • 桃園機場及全台商務接送' || rawSub === '遊俠接送 · 桃園機場及全台商務接送';
+      const subtitle = (!rawSub || isLegacyDefaultSub) ? DEFAULT_DRIVER_SUBTITLE : rawSub;
       const avatar = localStorage.getItem(DRIVER_AVATAR_KEY) || '';
       return { name, subtitle, avatar };
     }
@@ -3185,7 +3149,7 @@
       const subInput = document.getElementById('edit-profile-subtitle');
       const plateInput = document.getElementById('edit-profile-plate');
       if (nameInput) localStorage.setItem(DRIVER_NAME_KEY, nameInput.value.trim() || '司機夥伴');
-      if (subInput) localStorage.setItem(DRIVER_SUBTITLE_KEY, subInput.value.trim() || '遊俠接送 • 桃園機場及全台商務接送');
+      if (subInput) localStorage.setItem(DRIVER_SUBTITLE_KEY, subInput.value.trim() || DEFAULT_DRIVER_SUBTITLE);
       if (plateInput) {
         const plateVal = normalizeDriverPlateFormat(plateInput.value);
         localStorage.setItem(PLATE_STORAGE_KEY, plateVal);
@@ -3528,14 +3492,25 @@
     }
 
     function updateProfileStatsUI() {
-      const activeCount = orders.filter(o => !o.completed).length;
       const doneOrders = orders.filter(o => o.completed);
       const totalIncome = doneOrders.reduce((sum, o) => sum + (Number(o.fare) || 0) + (Number(o.adjustAmount) || 0), 0);
 
-      const elAct = document.getElementById('profile-stat-active');
+      const dailyTotals = Object.create(null);
+      for (const o of doneOrders) {
+        const dt = parseLocalDate(o.date || '');
+        const dateKey = !isNaN(dt.getTime())
+          ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
+          : String(o.date || '').trim();
+        if (!dateKey) continue;
+        const amt = (Number(o.fare) || 0) + (Number(o.adjustAmount) || 0);
+        dailyTotals[dateKey] = (dailyTotals[dateKey] || 0) + amt;
+      }
+      const bestDayIncome = Object.values(dailyTotals).reduce((max, val) => (val > max ? val : max), 0);
+
+      const elBestDay = document.getElementById('profile-stat-best-day');
       const elDone = document.getElementById('profile-stat-done');
       const elInc = document.getElementById('profile-stat-income');
-      if (elAct) elAct.textContent = `${activeCount} 趟`;
+      if (elBestDay) elBestDay.textContent = `$${bestDayIncome.toLocaleString()}`;
       if (elDone) elDone.textContent = `${doneOrders.length} 趟`;
       if (elInc) elInc.textContent = `$${totalIncome.toLocaleString()}`;
     }
@@ -3853,10 +3828,47 @@
       if (tempEl) tempEl.textContent = String(headerWeatherState.temp);
     }
 
+    function resolveLocalWeatherCoords() {
+      const fallback = { lat: 25.0797, lng: 121.2342 };
+      if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
+        return Promise.resolve(fallback);
+      }
+      return new Promise((resolve) => {
+        let settled = false;
+        const finish = (coords) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(guardTimer);
+          resolve(coords);
+        };
+        const guardTimer = setTimeout(() => finish(fallback), 5500);
+        try {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              const lat = Number(pos?.coords?.latitude);
+              const lng = Number(pos?.coords?.longitude);
+              if (Number.isFinite(lat) && Number.isFinite(lng)) {
+                finish({ lat, lng });
+              } else {
+                finish(fallback);
+              }
+            },
+            () => finish(fallback),
+            { enableHighAccuracy: false, timeout: 5000, maximumAge: 300000 }
+          );
+        } catch (_) {
+          finish(fallback);
+        }
+      });
+    }
+
     async function fetchLocalWeather() {
       renderHeaderWeatherWidget();
       try {
-        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=25.0797&longitude=121.2342&current_weather=true');
+        const coords = await resolveLocalWeatherCoords();
+        const lat = Number(coords.lat).toFixed(4);
+        const lng = Number(coords.lng).toFixed(4);
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current_weather=true`);
         const data = await res.json();
         const temp = Math.round(data?.current_weather?.temperature);
         const code = Number(data?.current_weather?.weathercode);
@@ -4192,59 +4204,6 @@
     function closeSupplyHubModal() {
       const modal = document.getElementById('supply-hub-modal');
       if (modal) modal.classList.add('hidden');
-    }
-
-    let activeCameraPreviewUrl = null;
-
-    function buildCameraPhotoFilename() {
-      const now = new Date();
-      const pad = (n) => String(n).padStart(2, '0');
-      const datePart = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
-      const timePart = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-      return `youxia_${datePart}_${timePart}.jpg`;
-    }
-
-    function triggerQuickCameraCapture() {
-      const input = document.getElementById('quick-camera-input');
-      if (!input) return;
-      input.value = '';
-      input.click();
-    }
-
-    function closeCameraPreviewModal() {
-      const modal = document.getElementById('camera-preview-modal');
-      const img = document.getElementById('camera-preview-img');
-      const dl = document.getElementById('camera-preview-download');
-      if (modal) modal.classList.add('hidden');
-      if (img) img.removeAttribute('src');
-      if (dl) dl.setAttribute('href', '#');
-      if (activeCameraPreviewUrl) {
-        URL.revokeObjectURL(activeCameraPreviewUrl);
-        activeCameraPreviewUrl = null;
-      }
-    }
-
-    function handleQuickCameraCapture(event) {
-      const file = event?.target?.files?.[0];
-      if (!file) return;
-      if (activeCameraPreviewUrl) {
-        URL.revokeObjectURL(activeCameraPreviewUrl);
-        activeCameraPreviewUrl = null;
-      }
-      const objectUrl = URL.createObjectURL(file);
-      activeCameraPreviewUrl = objectUrl;
-
-      const modal = document.getElementById('camera-preview-modal');
-      const img = document.getElementById('camera-preview-img');
-      const dl = document.getElementById('camera-preview-download');
-      const fileName = buildCameraPhotoFilename();
-
-      if (img) img.src = objectUrl;
-      if (dl) {
-        dl.href = objectUrl;
-        dl.setAttribute('download', fileName);
-      }
-      if (modal) modal.classList.remove('hidden');
     }
 
     function setIdleSupplyHubVisible(isVisible) {
