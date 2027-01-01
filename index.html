@@ -755,6 +755,60 @@
       border-width: 0 !important;
       pointer-events: none;
     }
+    .yx-license-gate {
+      background-color: var(--yx-bg-light);
+      color: var(--yx-navy);
+    }
+    .yx-license-card {
+      background-color: var(--yx-card-light);
+      border: 1px solid rgba(10, 42, 74, 0.12);
+      color: var(--yx-navy);
+    }
+    .yx-license-input {
+      background-color: var(--yx-bg-light);
+      border: 1.5px solid rgba(10, 42, 74, 0.18);
+      color: var(--yx-navy);
+      transition: border-color 0.2s ease;
+    }
+    .yx-license-input:focus {
+      outline: none;
+      border-color: var(--yx-orange);
+    }
+    .yx-license-muted {
+      color: rgba(10, 42, 74, 0.65);
+    }
+    .yx-license-secondary-btn {
+      background-color: var(--yx-bg-light);
+      border: 1px solid rgba(10, 42, 74, 0.18);
+      color: var(--yx-navy);
+    }
+    html.dark-mode .yx-license-gate,
+    body.dark-mode .yx-license-gate {
+      background-color: var(--yx-navy-dark);
+      color: var(--yx-bg-light);
+    }
+    html.dark-mode .yx-license-card,
+    body.dark-mode .yx-license-card {
+      background-color: var(--yx-navy-card);
+      border-color: rgba(244, 247, 251, 0.14);
+      color: var(--yx-bg-light);
+    }
+    html.dark-mode .yx-license-input,
+    body.dark-mode .yx-license-input {
+      background-color: var(--yx-navy-dark);
+      border-color: rgba(244, 247, 251, 0.2);
+      color: var(--yx-bg-light);
+    }
+    html.dark-mode .yx-license-muted,
+    body.dark-mode .yx-license-muted {
+      color: #94A3B8;
+    }
+    html.dark-mode .yx-license-secondary-btn,
+    body.dark-mode .yx-license-secondary-btn {
+      background-color: var(--yx-navy);
+      border-color: rgba(244, 247, 251, 0.18);
+      color: var(--yx-bg-light);
+    }
     .sheet-dark-input {
       background-color: #0B1422 !important;
       border: 1.5px solid rgba(148, 163, 184, 0.28) !important;
@@ -1901,9 +1955,76 @@
       </div>
     </div>
 
+    <!-- ==================== 全螢幕授權驗證遮罩（MVP 種子司機授權名單） ==================== -->
+    <div id="license-gate-overlay" class="hidden yx-license-gate fixed inset-0 z-[90] flex items-center justify-center p-5">
+      <div class="yx-license-card w-full max-w-[380px] rounded-3xl p-6 shadow-2xl space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-2xl font-black tracking-wider">Youxia</div>
+          <span class="yx-license-secondary-btn px-2.5 py-1 rounded-xl text-xs font-black">授權驗證</span>
+        </div>
+
+        <!-- 輸入手機號碼畫面 -->
+        <div id="license-gate-input-panel" class="space-y-3.5">
+          <div>
+            <input id="license-phone-input" type="tel" inputmode="numeric" maxlength="15" autocomplete="tel" placeholder="請輸入手機號碼（例：0912345678）" onkeydown="if(event.key==='Enter'){event.preventDefault();submitLicenseGatePhone();}" class="yx-license-input w-full px-4 py-3.5 rounded-2xl font-mono text-base font-black tracking-wider tabular-nums" />
+          </div>
+          <div id="license-input-error" class="hidden text-xs font-black" style="color: var(--yx-orange);"></div>
+          <button id="license-verify-btn" type="button" onclick="submitLicenseGatePhone()" style="background-color: var(--yx-orange); color: var(--yx-card-light);" class="w-full py-3.5 rounded-2xl text-sm font-black shadow-md active:scale-[0.98] transition">
+            驗證並進入
+          </button>
+        </div>
+
+        <!-- 鎖定 / 未開通 / 已到期畫面 -->
+        <div id="license-gate-locked-panel" class="hidden space-y-4">
+          <div class="space-y-1.5">
+            <div class="text-lg font-black" style="color: var(--yx-orange);">授權未開通或已到期</div>
+            <div id="license-locked-detail" class="yx-license-muted text-xs font-mono font-bold tabular-nums"></div>
+          </div>
+          <div class="space-y-2.5">
+            <button id="license-recheck-btn" type="button" onclick="recheckCurrentLicense()" style="background-color: var(--yx-orange); color: var(--yx-card-light);" class="w-full py-3.5 rounded-2xl text-sm font-black shadow-md active:scale-[0.98] transition">
+              重新驗證
+            </button>
+            <button type="button" onclick="showLicensePhoneInputMode()" class="yx-license-secondary-btn w-full py-3 rounded-2xl text-xs font-black active:scale-[0.98] transition">
+              更換手機號碼
+            </button>
+          </div>
+          <div class="pt-3 border-t border-current/10 space-y-1">
+            <div class="yx-license-muted text-[11px] font-black">聯絡管理員</div>
+            <div id="license-admin-contact-content" class="text-xs font-bold"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <script>
+    // =========================================================================
+    // 0. Firebase 授權系統集中設定區（請填入您的 Firebase 專案設定）
+    // 請與專案根目錄 admin.html 內的 YOUXIA_FIREBASE_CONFIG 保持一致
+    // =========================================================================
+    const YOUXIA_FIREBASE_CONFIG = {
+      apiKey: 'AIzaSyBaFHPdB8oLY_HC6YADXU8Yx6JscQ6VzRI',
+      authDomain: 'youxia-app2.firebaseapp.com',
+      projectId: 'youxia-app2',
+      storageBucket: 'youxia-app2.firebasestorage.app',
+      messagingSenderId: '290958314749',
+      appId: '1:290958314749:web:eb3d92c2c6543dba244294'
+    };
+
+    // 鎖定畫面「聯絡管理員」設定（之後可直接填入 LINE ID 或官方帳號連結）
+    const YOUXIA_ADMIN_CONTACT = {
+      text: '請透過 LINE 聯絡管理員開通',
+      lineId: '',
+      lineUrl: ''
+    };
+
+    const LICENSE_PHONE_STORAGE_KEY = 'yx_license_phone';
+    const LICENSE_CACHE_STORAGE_KEY = 'yx_license_cache_v1';
+    const SHARED_KEYS_CACHE_STORAGE_KEY = 'yx_shared_keys_v1';
+    let youxiaSharedApiKeys = { geminiApiKey: '', airlabsApiKey: '' };
+    let isLicenseBackgroundChecking = false;
+
     // ==========================================
     // 1. 全域狀態與本地儲存鍵值
     // ==========================================
@@ -4171,7 +4292,7 @@
         return;
       }
 
-      const apiKey = loadProtectedKey(AIRLABS_STORAGE_KEY);
+      const apiKey = resolveRuntimeApiKey(AIRLABS_STORAGE_KEY);
       if (!apiKey) {
         autoAdvanceFlightTimeline(target);
         lastRadarSyncTimeStr = formatTime24H(`${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')}`);
@@ -6816,7 +6937,7 @@
     }
 
     async function parseOrdersSmart(rawText) {
-      const userGeminiKey = loadProtectedKey(GEMINI_STORAGE_KEY);
+      const userGeminiKey = resolveRuntimeApiKey(GEMINI_STORAGE_KEY);
       if (!userGeminiKey || userGeminiKey.length < 16) {
         return { orders: parseOrdersByLocalRules(rawText), engine: 'local' };
       }
@@ -7438,7 +7559,7 @@
     }
 
     function syncModalScrollLock() {
-      const modals = document.querySelectorAll('[id$="-modal"]');
+      const modals = document.querySelectorAll('[id$="-modal"], #license-gate-overlay');
       let hasOpenModal = false;
       modals.forEach(el => {
         if (!el.classList.contains('hidden')) hasOpenModal = true;
@@ -7455,7 +7576,7 @@
       const observer = new MutationObserver(() => {
         syncModalScrollLock();
       });
-      document.querySelectorAll('[id$="-modal"]').forEach(el => {
+      document.querySelectorAll('[id$="-modal"], #license-gate-overlay').forEach(el => {
         observer.observe(el, { attributes: true, attributeFilter: ['class'] });
       });
       syncModalScrollLock();
@@ -9968,6 +10089,348 @@
     });
 
     // ==========================================
+    // 9.9 Firebase 授權名單驗證與共用金鑰模組（licenses + config/shared_keys）
+    // ==========================================
+    function isYouxiaFirebaseConfigured() {
+      const pid = String(YOUXIA_FIREBASE_CONFIG.projectId || '').trim();
+      const key = String(YOUXIA_FIREBASE_CONFIG.apiKey || '').trim();
+      return Boolean(pid && key && !pid.startsWith('YOUR_') && !key.startsWith('YOUR_'));
+    }
+
+    function normalizeLicensePhone(raw) {
+      return String(raw || '').replace(/\D/g, '');
+    }
+
+    function buildFirestoreDocRestUrl(docPath) {
+      const pid = encodeURIComponent(YOUXIA_FIREBASE_CONFIG.projectId.trim());
+      const key = encodeURIComponent(YOUXIA_FIREBASE_CONFIG.apiKey.trim());
+      const cleanPath = String(docPath || '').replace(/^\/+/, '');
+      return `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents/${cleanPath}?key=${key}`;
+    }
+
+    function encodeSharedKeysPayload(obj) {
+      try {
+        return 'yxk1:' + btoa(encodeURIComponent(JSON.stringify(obj)).split('').reverse().join(''));
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function decodeSharedKeysPayload(raw) {
+      const s = String(raw || '').trim();
+      if (!s.startsWith('yxk1:')) return null;
+      try {
+        const parsed = JSON.parse(decodeURIComponent(atob(s.slice(5)).split('').reverse().join('')));
+        return {
+          geminiApiKey: String(parsed?.geminiApiKey || '').trim(),
+          airlabsApiKey: String(parsed?.airlabsApiKey || '').trim()
+        };
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function hydrateCachedSharedApiKeys() {
+      try {
+        const decoded = decodeSharedKeysPayload(localStorage.getItem(SHARED_KEYS_CACHE_STORAGE_KEY));
+        if (decoded) {
+          youxiaSharedApiKeys = decoded;
+          return;
+        }
+      } catch (_) {}
+      youxiaSharedApiKeys = { geminiApiKey: '', airlabsApiKey: '' };
+    }
+
+    function clearSharedApiKeysCache() {
+      youxiaSharedApiKeys = { geminiApiKey: '', airlabsApiKey: '' };
+      try { localStorage.removeItem(SHARED_KEYS_CACHE_STORAGE_KEY); } catch (_) {}
+    }
+
+    function resolveRuntimeApiKey(storageKey) {
+      const manualKey = loadProtectedKey(storageKey);
+      if (manualKey) return manualKey;
+      if (storageKey === GEMINI_STORAGE_KEY) return String(youxiaSharedApiKeys.geminiApiKey || '').trim();
+      if (storageKey === AIRLABS_STORAGE_KEY) return String(youxiaSharedApiKeys.airlabsApiKey || '').trim();
+      return '';
+    }
+
+    function loadLocalLicenseCache() {
+      try {
+        const raw = localStorage.getItem(LICENSE_CACHE_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return null;
+        return {
+          phone: normalizeLicensePhone(parsed.phone),
+          name: String(parsed.name || ''),
+          expireAt: String(parsed.expireAt || '').trim(),
+          status: String(parsed.status || '').trim()
+        };
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveLocalLicenseCache(record) {
+      try {
+        localStorage.setItem(LICENSE_CACHE_STORAGE_KEY, JSON.stringify({
+          phone: record.phone,
+          name: record.name || '',
+          expireAt: record.expireAt || '',
+          status: record.status || 'active',
+          verifiedAt: new Date().toISOString()
+        }));
+      } catch (_) {}
+    }
+
+    function clearLocalLicenseCache() {
+      try { localStorage.removeItem(LICENSE_CACHE_STORAGE_KEY); } catch (_) {}
+    }
+
+    function isLicenseRecordCurrentlyValid(rec) {
+      if (!rec || rec.status !== 'active') return false;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(rec.expireAt || ''))) return false;
+      return getLocalTodayDateStr() <= rec.expireAt;
+    }
+
+    async function fetchWithTimeout(url, timeoutMs = 6500) {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      try {
+        return await fetch(url, controller ? { signal: controller.signal } : undefined);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    async function fetchSharedApiKeysFromFirestore() {
+      if (!isYouxiaFirebaseConfigured()) return;
+      try {
+        const res = await fetchWithTimeout(buildFirestoreDocRestUrl('config/shared_keys'), 6500);
+        if (!res.ok) return;
+        const doc = await res.json();
+        const f = doc?.fields || {};
+        const readStr = (k) => (f[k] && typeof f[k].stringValue === 'string') ? f[k].stringValue.trim() : '';
+        const nextKeys = {
+          geminiApiKey: readStr('geminiApiKey'),
+          airlabsApiKey: readStr('airlabsApiKey')
+        };
+        youxiaSharedApiKeys = nextKeys;
+        const encoded = encodeSharedKeysPayload(nextKeys);
+        if (encoded) {
+          try { localStorage.setItem(SHARED_KEYS_CACHE_STORAGE_KEY, encoded); } catch (_) {}
+        }
+      } catch (_) {}
+    }
+
+    async function queryDriverLicenseFromFirestore(phone) {
+      if (!isYouxiaFirebaseConfigured()) {
+        return { ok: false, configMissing: true, networkError: false, exists: false, record: null };
+      }
+      try {
+        const res = await fetchWithTimeout(buildFirestoreDocRestUrl(`licenses/${encodeURIComponent(phone)}`), 6500);
+        if (res.status === 404) {
+          return { ok: true, networkError: false, exists: false, record: null };
+        }
+        if (!res.ok) {
+          return { ok: false, networkError: true, exists: false, record: null, status: res.status };
+        }
+        const doc = await res.json();
+        const f = doc?.fields || {};
+        const readStr = (k) => (f[k] && typeof f[k].stringValue === 'string') ? f[k].stringValue.trim() : '';
+        return {
+          ok: true,
+          networkError: false,
+          exists: true,
+          record: {
+            phone,
+            name: readStr('name'),
+            expireAt: readStr('expireAt'),
+            status: readStr('status') || 'suspended',
+            updatedAt: readStr('updatedAt')
+          }
+        };
+      } catch (_) {
+        return { ok: false, networkError: true, exists: false, record: null };
+      }
+    }
+
+    function renderLicenseAdminContact() {
+      const box = document.getElementById('license-admin-contact-content');
+      if (!box) return;
+      const text = escapeHtml(YOUXIA_ADMIN_CONTACT.text || '請透過 LINE 聯絡管理員開通');
+      const lineId = String(YOUXIA_ADMIN_CONTACT.lineId || '').trim();
+      const lineUrl = String(YOUXIA_ADMIN_CONTACT.lineUrl || '').trim();
+      let html = `<div>${text}</div>`;
+      if (lineId) {
+        html += `<div class="font-mono font-black mt-1">LINE ID：${escapeHtml(lineId)}</div>`;
+      }
+      if (lineUrl) {
+        html += `<a href="${escapeHtml(lineUrl)}" target="_blank" rel="noopener noreferrer" style="color: var(--yx-orange);" class="inline-block mt-1 font-black underline">前往 LINE 聯絡管理員</a>`;
+      }
+      box.innerHTML = html;
+    }
+
+    function openLicenseGateOverlay(mode, detailText = '') {
+      const overlay = document.getElementById('license-gate-overlay');
+      const inputPanel = document.getElementById('license-gate-input-panel');
+      const lockedPanel = document.getElementById('license-gate-locked-panel');
+      const errEl = document.getElementById('license-input-error');
+      const detailEl = document.getElementById('license-locked-detail');
+      if (!overlay) return;
+
+      renderLicenseAdminContact();
+      const isLocked = mode === 'locked';
+      if (inputPanel) inputPanel.classList.toggle('hidden', isLocked);
+      if (lockedPanel) lockedPanel.classList.toggle('hidden', !isLocked);
+      if (errEl) {
+        if (!isLocked && detailText) {
+          errEl.textContent = detailText;
+          errEl.classList.remove('hidden');
+        } else {
+          errEl.textContent = '';
+          errEl.classList.add('hidden');
+        }
+      }
+      if (detailEl && isLocked) {
+        detailEl.textContent = detailText || '';
+      }
+      overlay.classList.remove('hidden');
+      syncModalScrollLock();
+    }
+
+    function closeLicenseGateOverlay() {
+      const overlay = document.getElementById('license-gate-overlay');
+      if (overlay) overlay.classList.add('hidden');
+      syncModalScrollLock();
+    }
+
+    function showLicensePhoneInputMode() {
+      const savedPhone = normalizeLicensePhone(localStorage.getItem(LICENSE_PHONE_STORAGE_KEY));
+      const inp = document.getElementById('license-phone-input');
+      if (inp && savedPhone) inp.value = savedPhone;
+      openLicenseGateOverlay('input', '');
+      if (inp) setTimeout(() => { try { inp.focus(); } catch (_) {} }, 50);
+    }
+
+    async function verifyYouxiaLicense(phone, options = {}) {
+      const silentBackground = Boolean(options.silentBackground);
+      const cleanPhone = normalizeLicensePhone(phone);
+      if (!cleanPhone || cleanPhone.length < 8) {
+        if (!silentBackground) openLicenseGateOverlay('input', '請輸入有效的手機號碼');
+        return false;
+      }
+
+      if (silentBackground && isLicenseBackgroundChecking) return false;
+      if (silentBackground) isLicenseBackgroundChecking = true;
+
+      const verifyBtn = document.getElementById('license-verify-btn');
+      const recheckBtn = document.getElementById('license-recheck-btn');
+      if (!silentBackground) {
+        if (verifyBtn) { verifyBtn.disabled = true; verifyBtn.textContent = '驗證中...'; }
+        if (recheckBtn) { recheckBtn.disabled = true; recheckBtn.textContent = '驗證中...'; }
+      }
+
+      try {
+        const res = await queryDriverLicenseFromFirestore(cleanPhone);
+
+        if (res.configMissing) {
+          if (!silentBackground) {
+            openLicenseGateOverlay('input', '尚未完成 Firebase 設定（請填入 YOUXIA_FIREBASE_CONFIG）');
+          }
+          return false;
+        }
+
+        if (res.networkError) {
+          const cached = loadLocalLicenseCache();
+          if (cached && cached.phone === cleanPhone && isLicenseRecordCurrentlyValid(cached)) {
+            hydrateCachedSharedApiKeys();
+            closeLicenseGateOverlay();
+            return true;
+          }
+          if (!silentBackground) {
+            openLicenseGateOverlay('locked', `號碼 ${cleanPhone}・網路連線異常，請確認連線後重試`);
+          }
+          return false;
+        }
+
+        if (res.exists && isLicenseRecordCurrentlyValid(res.record)) {
+          try { localStorage.setItem(LICENSE_PHONE_STORAGE_KEY, cleanPhone); } catch (_) {}
+          saveLocalLicenseCache(res.record);
+          closeLicenseGateOverlay();
+          fetchSharedApiKeysFromFirestore();
+          return true;
+        }
+
+        try { localStorage.setItem(LICENSE_PHONE_STORAGE_KEY, cleanPhone); } catch (_) {}
+        clearLocalLicenseCache();
+        clearSharedApiKeysCache();
+        let reason = `號碼 ${cleanPhone}・查無授權紀錄`;
+        if (res.exists && res.record) {
+          if (res.record.status === 'suspended') {
+            reason = `號碼 ${cleanPhone}・帳號已停權`;
+          } else if (res.record.expireAt) {
+            reason = `號碼 ${cleanPhone}・到期日 ${res.record.expireAt}`;
+          }
+        }
+        openLicenseGateOverlay('locked', reason);
+        return false;
+      } finally {
+        if (silentBackground) isLicenseBackgroundChecking = false;
+        if (!silentBackground) {
+          if (verifyBtn) { verifyBtn.disabled = false; verifyBtn.textContent = '驗證並進入'; }
+          if (recheckBtn) { recheckBtn.disabled = false; recheckBtn.textContent = '重新驗證'; }
+        }
+      }
+    }
+
+    function submitLicenseGatePhone() {
+      const inp = document.getElementById('license-phone-input');
+      const phone = normalizeLicensePhone(inp ? inp.value : '');
+      if (inp) inp.value = phone;
+      verifyYouxiaLicense(phone, { silentBackground: false });
+    }
+
+    function recheckCurrentLicense() {
+      const savedPhone = normalizeLicensePhone(localStorage.getItem(LICENSE_PHONE_STORAGE_KEY));
+      if (!savedPhone) {
+        showLicensePhoneInputMode();
+        return;
+      }
+      verifyYouxiaLicense(savedPhone, { silentBackground: false });
+    }
+
+    function initYouxiaLicenseGate() {
+      if (!window.__yxLicenseOnlineListenerBound) {
+        window.__yxLicenseOnlineListenerBound = true;
+        window.addEventListener('online', () => {
+          const curPhone = normalizeLicensePhone(localStorage.getItem(LICENSE_PHONE_STORAGE_KEY));
+          if (curPhone) {
+            verifyYouxiaLicense(curPhone, { silentBackground: true });
+          }
+        });
+      }
+
+      const savedPhone = normalizeLicensePhone(localStorage.getItem(LICENSE_PHONE_STORAGE_KEY));
+      if (!savedPhone) {
+        openLicenseGateOverlay('input', '');
+        return;
+      }
+
+      const cached = loadLocalLicenseCache();
+      if (cached && cached.phone === savedPhone && isLicenseRecordCurrentlyValid(cached)) {
+        hydrateCachedSharedApiKeys();
+        closeLicenseGateOverlay();
+        if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+          verifyYouxiaLicense(savedPhone, { silentBackground: true });
+        }
+      } else {
+        openLicenseGateOverlay('locked', `號碼 ${savedPhone}・正在確認授權狀態...`);
+        verifyYouxiaLicense(savedPhone, { silentBackground: false });
+      }
+    }
+
+    // ==========================================
     // 10. 應用程式啟動入口 (window.onload)
     // ==========================================
     window.onload = function () {
@@ -9998,6 +10461,7 @@
       setupHoldToClearButton();
       setupMiniGameSwipeControls();
       initGlobalModalScrollLockObserver();
+      initYouxiaLicenseGate();
       startDriverGpsWatcher();
 
       ensureNativeNotificationPermission().then(() => {
