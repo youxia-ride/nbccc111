@@ -10488,6 +10488,10 @@
       setInterval(() => {
         syncActiveFlightRadar(false);
       }, 180000);
+
+      if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      }
     };
   </script>
 </body>
