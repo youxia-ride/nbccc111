@@ -4455,17 +4455,27 @@
       return false;
     }
 
-    function getFlightOverdueLandingMinutes(order) {
-      if (!order || order.completed || order.type !== 'pickup') return 0;
-      if (!isOrderToday(order)) return 0;
-      if (isOrderLandedLocked(order) || order.flightStage === 'landed') return 0;
-      let estTs = getOrderTimestamp(order) + (Number(order.flightDelayMin) || 0) * 60000;
+    function getEstimatedFlightLandingTimestamp(order) {
+      if (!order) return NaN;
+      const baseTs = getOrderTimestamp(order) + (Number(order.flightDelayMin) || 0) * 60000;
       if (order.actualArrivalTime && /^\d{1,2}:\d{2}/.test(String(order.actualArrivalTime).trim())) {
         const parsedEst = parseLocalDate(order.date || getLocalTodayDateStr(), formatTime24H(order.actualArrivalTime));
-        if (!isNaN(parsedEst.getTime())) estTs = parsedEst.getTime();
+        if (!isNaN(parsedEst.getTime())) {
+          let estTs = parsedEst.getTime();
+          if (Number.isFinite(baseTs)) {
+            if (estTs - baseTs < -12 * 3600000) estTs += 24 * 3600000;
+            else if (estTs - baseTs > 12 * 3600000) estTs -= 24 * 3600000;
+          }
+          return estTs;
+        }
       }
-      const diffMin = Math.floor((Date.now() - estTs) / 60000);
-      return diffMin > 0 ? diffMin : 0;
+      return baseTs;
+    }
+
+    function isFlightLandingTimeReached(order) {
+      if (!order || order.completed || order.type !== 'pickup') return false;
+      const estTs = getEstimatedFlightLandingTimestamp(order);
+      return Number.isFinite(estTs) && Date.now() >= estTs;
     }
 
     function autoAdvanceFlightTimeline(order) {
@@ -4477,6 +4487,12 @@
         }
         return;
       }
+      const estTs = getEstimatedFlightLandingTimestamp(order);
+      if (Number.isFinite(estTs) && Date.now() >= estTs) {
+        lockOrderFlightAsLanded(order, true);
+        saveOrders();
+        return;
+      }
       if (!isOrderToday(order)) {
         if (!order.flightLandedVerified && order.flightStage !== 'scheduled') {
           order.flightStage = 'scheduled';
@@ -4485,13 +4501,8 @@
         return;
       }
       if (order.flightLandedVerified) return;
-      const schedTs = getOrderTimestamp(order) + (Number(order.flightDelayMin) || 0) * 60000;
-      const now = Date.now();
-      const diffMin = (schedTs - now) / 60000;
-      if (diffMin <= 0 && order.flightStage !== 'eta_reached') {
-        order.flightStage = 'eta_reached';
-        saveOrders();
-      } else if (diffMin > 0 && diffMin <= 28 && order.flightStage === 'scheduled') {
+      const diffMin = (estTs - Date.now()) / 60000;
+      if (diffMin > 0 && diffMin <= 28 && order.flightStage === 'scheduled') {
         order.flightStage = 'landing';
         saveOrders();
       }
@@ -4509,8 +4520,9 @@
         return;
       }
 
-      if (isOrderLandedLocked(target)) {
-        lockOrderFlightAsLanded(target, false);
+      if (isOrderLandedLocked(target) || isFlightLandingTimeReached(target)) {
+        const wasLocked = isOrderLandedLocked(target);
+        lockOrderFlightAsLanded(target, !wasLocked);
         saveOrders();
         lastRadarSyncTimeStr = formatTime24H(`${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')}`);
         if (isManual) renderFlightTracker();
@@ -4569,17 +4581,23 @@
               const tPart = arrTimeRaw.split(' ')[1]?.slice(0, 5);
               if (tPart) target.actualArrivalTime = tPart;
             }
-            if (detectedLanded) {
+            if (detectedLanded || isFlightLandingTimeReached(target)) {
               lockOrderFlightAsLanded(target, true);
             } else if (!isOrderLandedLocked(target)) {
               const statusLower = String(info.status || info.flight_status || '').toLowerCase();
               if (statusLower === 'en-route' || statusLower === 'active' || statusLower === 'flying' || statusLower === 'approaching') {
                 target.flightLandedVerified = false;
-                const schedTs = baseSchedTs + (Number(target.flightDelayMin) || 0) * 60000;
-                const remMin = (schedTs - Date.now()) / 60000;
-                target.flightStage = remMin <= 0 ? 'eta_reached' : (remMin <= 28 ? 'landing' : 'flying');
+                const estTs = getEstimatedFlightLandingTimestamp(target);
+                const remMin = (estTs - Date.now()) / 60000;
+                if (remMin <= 0) {
+                  lockOrderFlightAsLanded(target, true);
+                } else {
+                  target.flightStage = remMin <= 28 ? 'landing' : 'flying';
+                }
               }
             }
+          } else if (isFlightLandingTimeReached(target)) {
+            lockOrderFlightAsLanded(target, true);
           } else if (!isOrderLandedLocked(target)) {
             target.flightStage = 'scheduled';
             target.flightLandedVerified = false;
@@ -4587,10 +4605,13 @@
             target.flightDelayMin = 0;
           }
           saveOrders();
+        } else {
+          autoAdvanceFlightTimeline(target);
         }
         lastRadarSyncTimeStr = formatTime24H(`${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, '0')}`);
         if (isManual) showBanner('🟢 全球雷達同步完成', `${cleanFlight} 最新真實動態已校準（已過濾非當日舊班次）`, false);
       } catch (e) {
+        autoAdvanceFlightTimeline(target);
         if (isManual) showBanner('⚠️ 雷達連線逾時或失敗', '已保留預估狀態，不會誤判為已降落', false);
       } finally {
         isRadarSyncing = false;
@@ -6445,14 +6466,6 @@
         { id: 'landed', label: '確認降落', dot: 'var(--yx-orange)' }
       ];
 
-      const overdueLandingMin = getFlightOverdueLandingMinutes(order);
-      const overdueLandingHintHtml = overdueLandingMin > 5 ? `
-        <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white/8 border border-[#FF6B35]/40">
-          <span class="text-[11px] font-bold text-slate-200 leading-snug">已超過預估落地 ${overdueLandingMin} 分鐘，若雷達未更新可手動鎖定</span>
-          <button type="button" onclick="setManualFlightStage('${order.id}', 'landed')" style="background-color: var(--yx-orange); color: var(--yx-card-light);" class="px-2.5 py-1 rounded-lg text-[11px] font-black whitespace-nowrap shrink-0 active:scale-95 transition">確認降落</button>
-        </div>
-      ` : '';
-
       const flightRadarSectionHtml = shouldShowFlightRadar ? `
         <div class="yx-radar-surface rounded-2xl p-3.5 space-y-3">
           <div class="flex items-center justify-between gap-2">
@@ -6483,7 +6496,6 @@
               return `<button type="button" onclick="setManualFlightStage('${order.id}', '${st.id}')" class="py-1.5 px-1 rounded-xl text-[11px] font-black inline-flex items-center justify-center whitespace-nowrap transition ${active ? 'yx-stage-pill-active' : 'yx-stage-pill-idle'}">${st.label}</button>`;
             }).join('')}
           </div>
-          ${overdueLandingHintHtml}
         </div>
       ` : '';
 
