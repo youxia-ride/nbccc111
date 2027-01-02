@@ -1007,7 +1007,13 @@
             <input id="completed-orders-search" type="text" inputmode="search" autocomplete="off" oninput="renderCompletedOrdersList()" placeholder="搜尋乘客姓名、地址或日期..." class="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-cream-card border border-cream-border text-xs font-bold text-cream-text placeholder:text-cream-muted focus:outline-none focus:border-[#FF6B35] transition" />
             <button id="completed-orders-search-clear" type="button" onclick="clearCompletedOrdersSearch()" aria-label="清除搜尋" class="hidden absolute right-2.5 w-6 h-6 rounded-full bg-cream-pill text-cream-muted text-xs font-black flex items-center justify-center active:scale-95 transition">✕</button>
           </div>
-          <div id="completed-orders-list" class="space-y-4"></div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="inline-flex items-center gap-1 bg-cream-pill p-1 rounded-xl border border-cream-border" role="tablist" aria-label="歷史紀錄分組方式">
+              <button id="completed-group-btn-month" type="button" role="tab" aria-selected="true" onclick="setCompletedHistoryGroupMode('month')" class="yx-pill-active px-3 py-1 rounded-lg text-xs font-black transition">按月</button>
+              <button id="completed-group-btn-week" type="button" role="tab" aria-selected="false" onclick="setCompletedHistoryGroupMode('week')" class="px-3 py-1 rounded-lg text-xs font-bold text-cream-muted transition">按週</button>
+            </div>
+          </div>
+          <div id="completed-orders-list" class="space-y-3"></div>
         </div>
 
         <!-- 底部快捷浮動列：LINE / 補給站彈窗 / 螢幕常亮防休眠 -->
@@ -8690,6 +8696,58 @@
       closeOrderDetailModal();
     }
 
+    let completedHistoryGroupMode = 'month';
+    let completedHistoryDrawerOverrides = Object.create(null);
+
+    function syncCompletedHistoryGroupTabs() {
+      ['month', 'week'].forEach(mode => {
+        const btn = document.getElementById(`completed-group-btn-${mode}`);
+        if (!btn) return;
+        const active = mode === completedHistoryGroupMode;
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        btn.className = active
+          ? 'yx-pill-active px-3 py-1 rounded-lg text-xs font-black transition'
+          : 'px-3 py-1 rounded-lg text-xs font-bold text-cream-muted transition';
+      });
+    }
+
+    function setCompletedHistoryGroupMode(mode) {
+      const nextMode = mode === 'week' ? 'week' : 'month';
+      if (completedHistoryGroupMode !== nextMode) {
+        completedHistoryGroupMode = nextMode;
+        completedHistoryDrawerOverrides = Object.create(null);
+      }
+      syncCompletedHistoryGroupTabs();
+      renderCompletedOrdersList();
+    }
+
+    function toggleCompletedHistoryDrawer(overrideKey, defaultExpanded) {
+      const current = Object.prototype.hasOwnProperty.call(completedHistoryDrawerOverrides, overrideKey)
+        ? completedHistoryDrawerOverrides[overrideKey]
+        : !!defaultExpanded;
+      completedHistoryDrawerOverrides[overrideKey] = !current;
+      renderCompletedOrdersList();
+    }
+
+    function resolveCompletedBucketInfo(order, mode) {
+      const dt = parseLocalDate(order?.date || '');
+      if (isNaN(dt.getTime())) {
+        return { key: '0000-00-00', label: '未標註日期' };
+      }
+      const pad = (n) => String(n).padStart(2, '0');
+      if (mode === 'week') {
+        const diffToMon = (dt.getDay() + 6) % 7;
+        const mon = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - diffToMon);
+        const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+        const key = `${mon.getFullYear()}-${pad(mon.getMonth() + 1)}-${pad(mon.getDate())}`;
+        const label = `${pad(mon.getMonth() + 1)}/${pad(mon.getDate())} - ${pad(sun.getMonth() + 1)}/${pad(sun.getDate())}`;
+        return { key, label };
+      }
+      const key = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}`;
+      const label = `${dt.getFullYear()}年 ${pad(dt.getMonth() + 1)}月`;
+      return { key, label };
+    }
+
     function clearCompletedOrdersSearch() {
       const input = document.getElementById('completed-orders-search');
       if (input) {
@@ -8710,6 +8768,7 @@
     }
 
     function renderCompletedOrdersList() {
+      syncCompletedHistoryGroupTabs();
       const list = document.getElementById('completed-orders-list');
       if (!list) return;
 
@@ -8721,7 +8780,8 @@
 
       const allDone = orders.filter(o => o.completed);
       const tokens = rawQuery.toLowerCase().split(/\s+/).filter(Boolean);
-      const filteredDone = tokens.length === 0
+      const isSearching = tokens.length > 0;
+      const filteredDone = !isSearching
         ? allDone
         : allDone.filter(o => {
             const dt = parseLocalDate(o.date || '');
@@ -8745,7 +8805,7 @@
           });
 
       if (countLabel) {
-        countLabel.textContent = tokens.length > 0
+        countLabel.textContent = isSearching
           ? `符合 ${filteredDone.length} / ${allDone.length} 趟`
           : `共 ${allDone.length} 趟`;
       }
@@ -8761,55 +8821,88 @@
       }
 
       const sortedDone = [...filteredDone].sort((a, b) => getOrderTimestamp(b) - getOrderTimestamp(a));
-      const groupMap = new Map();
+      const bucketMap = new Map();
       for (const o of sortedDone) {
-        const dt = parseLocalDate(o.date || '');
-        const dateKey = !isNaN(dt.getTime())
-          ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
-          : String(o.date || '未標註日期').trim();
-        if (!groupMap.has(dateKey)) groupMap.set(dateKey, []);
-        groupMap.get(dateKey).push(o);
+        const bucket = resolveCompletedBucketInfo(o, completedHistoryGroupMode);
+        if (!bucketMap.has(bucket.key)) {
+          bucketMap.set(bucket.key, { key: bucket.key, label: bucket.label, items: [] });
+        }
+        bucketMap.get(bucket.key).items.push(o);
       }
 
-      const sortedDateKeys = Array.from(groupMap.keys()).sort((a, b) => b.localeCompare(a));
+      const sortedBuckets = Array.from(bucketMap.values()).sort((a, b) => b.key.localeCompare(a.key));
 
-      list.innerHTML = sortedDateKeys.map(dateKey => {
-        const items = groupMap.get(dateKey) || [];
-        const daySubtotal = items.reduce((sum, o) => sum + (Number(o.fare) || 0) + (Number(o.adjustAmount) || 0), 0);
-        const headerDate = formatCompletedGroupDateHeader(dateKey);
+      list.innerHTML = sortedBuckets.map((bucket, bucketIdx) => {
+        const overrideKey = `${completedHistoryGroupMode}:${bucket.key}`;
+        const defaultExpanded = bucketIdx === 0;
+        const isExpanded = isSearching
+          ? true
+          : (Object.prototype.hasOwnProperty.call(completedHistoryDrawerOverrides, overrideKey)
+              ? completedHistoryDrawerOverrides[overrideKey]
+              : defaultExpanded);
 
-        const cardsHtml = items.map(o => {
-          const amt = (Number(o.fare) || 0) + (Number(o.adjustAmount) || 0);
-          const payLabel = o.paymentMethod === '第三方支付' ? '行動支付' : (o.paymentMethod || '已收款');
-          const pickupShort = formatDisplayAddress(splitMultiLocations(o.pickupLocation)[0] || o.pickupLocation || '');
-          const dropoffShort = formatDisplayAddress(splitMultiLocations(o.dropoffLocation)[0] || o.dropoffLocation || '');
-          return `
-            <div onclick="openOrderDetailModal('${o.id}', true)" class="bg-cream-card border border-cream-border rounded-2xl p-3.5 flex items-center justify-between gap-2.5 shadow-sm cursor-pointer active:scale-[0.99] transition">
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5 text-xs font-black text-cream-text flex-wrap">
-                  <span class="px-2 py-0.5 rounded-md bg-cream-pill border border-cream-border text-cream-text text-[11px] font-black">${o.type === 'pickup' ? '接' : '送'}</span>
-                  <span class="font-mono tabular-nums">${escapeHtml(formatTime24H(o.time))}</span>
-                  <span class="truncate">· ${escapeHtml(o.passengerName || '貴賓')}</span>
+        let bodyHtml = '';
+        if (isExpanded) {
+          const dayMap = new Map();
+          for (const o of bucket.items) {
+            const dt = parseLocalDate(o.date || '');
+            const dateKey = !isNaN(dt.getTime())
+              ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
+              : String(o.date || '未標註日期').trim();
+            if (!dayMap.has(dateKey)) dayMap.set(dateKey, []);
+            dayMap.get(dateKey).push(o);
+          }
+          const sortedDateKeys = Array.from(dayMap.keys()).sort((a, b) => b.localeCompare(a));
+
+          const daysHtml = sortedDateKeys.map(dateKey => {
+            const items = dayMap.get(dateKey) || [];
+            const headerDate = formatCompletedGroupDateHeader(dateKey);
+
+            const cardsHtml = items.map(o => {
+              const pickupShort = formatDisplayAddress(splitMultiLocations(o.pickupLocation)[0] || o.pickupLocation || '');
+              const dropoffShort = formatDisplayAddress(splitMultiLocations(o.dropoffLocation)[0] || o.dropoffLocation || '');
+              return `
+                <div onclick="openOrderDetailModal('${o.id}', true)" class="bg-cream-bg/60 border border-cream-border rounded-2xl p-3 shadow-sm cursor-pointer active:scale-[0.99] transition">
+                  <div class="flex items-center gap-1.5 text-xs font-black text-cream-text flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md bg-cream-pill border border-cream-border text-cream-text text-[11px] font-black">${o.type === 'pickup' ? '接' : '送'}</span>
+                    <span class="font-mono tabular-nums">${escapeHtml(formatTime24H(o.time))}</span>
+                    <span class="truncate">· ${escapeHtml(o.passengerName || '貴賓')}</span>
+                  </div>
+                  <div class="text-xs font-bold text-cream-muted truncate mt-1">${escapeHtml(pickupShort || formatAirportShortLabel(o.pickupLocation))} → ${escapeHtml(dropoffShort || formatAirportShortLabel(o.dropoffLocation))}</div>
                 </div>
-                <div class="text-xs font-bold text-cream-muted truncate mt-1">${escapeHtml(pickupShort || formatAirportShortLabel(o.pickupLocation))} → ${escapeHtml(dropoffShort || formatAirportShortLabel(o.dropoffLocation))}</div>
+              `;
+            }).join('');
+
+            return `
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2 px-0.5">
+                  <span class="text-xs font-black text-cream-text tracking-wide">${escapeHtml(headerDate)}</span>
+                  <span class="text-xs font-bold text-cream-muted tabular-nums">共 ${items.length} 趟</span>
+                </div>
+                <div class="space-y-2">
+                  ${cardsHtml}
+                </div>
               </div>
-              <div class="text-right shrink-0">
-                <div style="color: var(--yx-orange);" class="text-sm font-mono font-black tabular-nums">NT$ ${amt.toLocaleString()}</div>
-                <div class="text-[11px] font-bold text-cream-muted mt-0.5">${escapeHtml(payLabel)}</div>
-              </div>
+            `;
+          }).join('');
+
+          bodyHtml = `
+            <div class="border-t border-cream-border px-3 py-3 space-y-3">
+              ${daysHtml}
             </div>
           `;
-        }).join('');
+        }
 
         return `
-          <div class="space-y-2">
-            <div class="flex items-center justify-between gap-2 px-1 pt-0.5">
-              <span class="text-xs font-black text-cream-text tracking-wide">${escapeHtml(headerDate)}</span>
-              <span class="text-xs font-bold text-cream-muted tabular-nums">共 ${items.length} 趟 · 小計 <span style="color: var(--yx-orange);" class="font-mono font-black">NT$ ${daySubtotal.toLocaleString()}</span></span>
-            </div>
-            <div class="space-y-2">
-              ${cardsHtml}
-            </div>
+          <div class="bg-cream-card border border-cream-border rounded-2xl overflow-hidden shadow-sm">
+            <button type="button" onclick="toggleCompletedHistoryDrawer('${escapeHtml(overrideKey)}', ${defaultExpanded ? 'true' : 'false'})" aria-expanded="${isExpanded ? 'true' : 'false'}" class="w-full px-3.5 py-3 flex items-center justify-between gap-2 text-left active:opacity-80 transition">
+              <span class="inline-flex items-center gap-1.5 text-sm font-black text-cream-text">
+                <span class="text-xs text-cream-muted w-3 inline-block text-center">${isExpanded ? '▾' : '▸'}</span>
+                <span>${escapeHtml(bucket.label)}</span>
+              </span>
+              <span class="text-xs font-bold text-cream-muted tabular-nums">共 ${bucket.items.length} 趟</span>
+            </button>
+            ${bodyHtml}
           </div>
         `;
       }).join('');
