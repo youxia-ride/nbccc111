@@ -1360,7 +1360,7 @@
                   <span>編輯名片</span>
                 </button>
               </div>
-              <div id="profile-subtitle-display" class="text-xs font-bold text-white/75 mt-1">遊俠接送 · 你的派單好幫手</div>
+              <div id="profile-subtitle-display" class="text-xs font-bold text-white/75 mt-1">遊俠接送 · 「訂單貼上，行程排好」。</div>
               <div id="profile-plate-display" class="hidden text-xs font-mono font-bold text-white/85 tracking-wider mt-1"></div>
             </div>
           </div>
@@ -1611,8 +1611,11 @@
     <!-- ==================== 彈窗 1：一鍵匯入 LINE 訂車單 ==================== -->
     <div id="import-modal" onclick="if (event.target === this) closeImportModal();" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
       <div class="w-full max-w-[450px] bg-cream-card rounded-3xl p-5 shadow-2xl border border-cream-border space-y-3.5 max-h-[90vh] overflow-y-auto no-scrollbar">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="text-lg font-black text-cream-text">貼上 LINE 訂車單智慧匯入</h3>
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h3 class="text-lg font-black text-cream-text leading-tight">貼上 LINE 訂車單智慧匯入</h3>
+            <div class="text-xs font-bold text-cream-muted mt-0.5 tracking-wide">「訂單貼上，行程排好」。</div>
+          </div>
           <button type="button" onclick="closeImportModal()" aria-label="關閉" class="w-9 h-9 rounded-full bg-cream-pill border border-cream-border text-cream-text font-black text-sm flex items-center justify-center shrink-0 active:scale-95 transition">✕</button>
         </div>
         <textarea id="import-raw-text" rows="6" oninput="clearImportPreview()" placeholder="請貼上訂車單全文..." class="yx-subtle-scroll w-full p-3.5 rounded-2xl bg-white border border-cream-border text-sm font-medium text-cream-text focus:outline-none focus:border-[#0A2A4A]"></textarea>
@@ -1874,9 +1877,12 @@
     <!-- ==================== 全螢幕授權驗證遮罩（MVP 種子司機授權名單） ==================== -->
     <div id="license-gate-overlay" class="hidden yx-license-gate fixed inset-0 z-[90] flex items-center justify-center p-5">
       <div class="yx-license-card w-full max-w-[380px] rounded-3xl p-6 shadow-2xl space-y-5">
-        <div class="flex items-center justify-between gap-2">
-          <div class="text-2xl font-black tracking-wider">Youxia</div>
-          <span class="yx-license-secondary-btn px-2.5 py-1 rounded-xl text-xs font-black">授權驗證</span>
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="text-2xl font-black tracking-wider leading-tight">Youxia</div>
+            <div class="yx-license-muted text-xs font-bold tracking-wide mt-1">「訂單貼上，行程排好」。</div>
+          </div>
+          <span class="yx-license-secondary-btn px-2.5 py-1 rounded-xl text-xs font-black shrink-0">授權驗證</span>
         </div>
 
         <!-- 輸入手機號碼畫面 -->
@@ -3083,12 +3089,17 @@
     const DRIVER_NAME_KEY = 'ranger_driver_name_v1';
     const DRIVER_SUBTITLE_KEY = 'ranger_driver_subtitle_v1';
     const DRIVER_AVATAR_KEY = 'ranger_driver_avatar_v1';
-    const DEFAULT_DRIVER_SUBTITLE = '遊俠接送 · 你的派單好幫手';
+    const DEFAULT_DRIVER_SUBTITLE = '遊俠接送 · 「訂單貼上，行程排好」。';
 
     function loadDriverProfile() {
       const name = localStorage.getItem(DRIVER_NAME_KEY) || '司機夥伴';
       const rawSub = (localStorage.getItem(DRIVER_SUBTITLE_KEY) || '').trim();
-      const isLegacyDefaultSub = rawSub === '遊俠接送 • 桃園機場及全台商務接送' || rawSub === '遊俠接送 · 桃園機場及全台商務接送';
+      const isLegacyDefaultSub = rawSub === '遊俠接送 • 桃園機場及全台商務接送'
+        || rawSub === '遊俠接送 · 桃園機場及全台商務接送'
+        || rawSub === '遊俠接送 · 你的派單好幫手'
+        || rawSub === '遊俠接送 • 你的派單好幫手'
+        || rawSub === '遊俠接送 · 訂單貼上，行程排好'
+        || rawSub === '遊俠接送 • 訂單貼上，行程排好';
       const subtitle = (!rawSub || isLegacyDefaultSub) ? DEFAULT_DRIVER_SUBTITLE : rawSub;
       const avatar = localStorage.getItem(DRIVER_AVATAR_KEY) || '';
       return { name, subtitle, avatar };
@@ -6191,7 +6202,7 @@
           wrapper.className = 'rounded-2xl border border-white/10 shadow-sm transition-all duration-300';
 
           card.innerHTML = `
-            <div class="py-5 px-3 text-center space-y-2.5">
+            <div class="py-6 px-3 text-center space-y-2.5">
               <div class="w-12 h-12 mx-auto rounded-2xl bg-[#2F9CEB]/15 border border-[#2F9CEB]/35 flex items-center justify-center">
                 <svg class="w-6 h-6 text-[#2F9CEB]" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
                   <circle cx="12" cy="12" r="9"></circle>
@@ -6199,12 +6210,15 @@
                   <path stroke-linecap="round" d="M12 3v4M5.6 16.5l3.2-2.2M18.4 16.5l-3.2-2.2"></path>
                 </svg>
               </div>
-              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/8 border border-white/12 text-[11px] font-black text-slate-200">
-                <span class="w-2 h-2 rounded-full bg-[#2EAF7D]"></span>
-                <span>系統待命中</span>
+              <div class="text-xl font-black text-white tracking-wide">「訂單貼上，行程排好」。</div>
+              <div class="text-xs font-bold text-slate-300/80">目前無待執行任務</div>
+              <div class="pt-1 flex flex-col items-center justify-center gap-1 text-slate-300/90">
+                <span class="text-[11px] font-bold tracking-wide">點擊下方「+ 匯入」開始排程</span>
+                <svg class="w-4 h-4 animate-bounce" style="color: var(--yx-orange);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 5v14"></path>
+                  <path d="m19 12-7 7-7-7"></path>
+                </svg>
               </div>
-              <div class="text-lg font-black text-white tracking-tight">目前無待執行任務</div>
-              <p class="text-xs font-bold text-slate-300/85">點選下方「＋ 匯入」新增派單即可開始追蹤</p>
             </div>
           `;
           return;
