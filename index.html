@@ -739,14 +739,33 @@
       from { opacity: 0; transform: translateY(-6px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    @keyframes yxDepartRgbBorderFlow {
+      0% { background-position: 0% 50%, 0% 50%; }
+      50% { background-position: 0% 50%, 100% 50%; }
+      100% { background-position: 0% 50%, 0% 50%; }
+    }
     .yx-depart-summary-card {
+      position: relative;
       background-color: var(--yx-navy-card);
-      border: 1px solid rgba(244, 247, 251, 0.14);
+      background-image:
+        linear-gradient(var(--yx-navy-card), var(--yx-navy-card)),
+        linear-gradient(120deg, #22D3EE, #2F9CEB, #8B72E8, #FF6B35, #A3E635, #22D3EE);
+      background-origin: border-box;
+      background-clip: padding-box, border-box;
+      background-size: 100% 100%, 280% 280%;
+      background-position: 0% 50%, 0% 50%;
+      border: 2px solid transparent;
+      box-shadow: 0 0 12px rgba(47, 156, 235, 0.16), 0 0 20px rgba(139, 114, 232, 0.10);
       max-height: 160px;
       opacity: 1;
       overflow: hidden;
-      animation: yxDepartSummaryReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-      transition: max-height 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, padding 0.24s ease, margin 0.24s ease, border-width 0.2s ease;
+      animation: yxDepartSummaryReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1), yxDepartRgbBorderFlow 5.5s ease-in-out infinite;
+      transition: max-height 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, padding 0.24s ease, margin 0.24s ease, border-width 0.2s ease, box-shadow 0.2s ease;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .yx-depart-summary-card {
+        animation: none;
+      }
     }
     .yx-depart-summary-card.yx-depart-summary-closed {
       max-height: 0 !important;
@@ -756,6 +775,7 @@
       margin-top: 0 !important;
       margin-bottom: 0 !important;
       border-width: 0 !important;
+      box-shadow: none !important;
       pointer-events: none;
     }
     .yx-license-gate {
@@ -5373,7 +5393,7 @@
       departedSummaryAutoHideTimer = setTimeout(() => {
         departedSummaryAutoHideTimer = null;
         hideDepartedSummarySmoothly(orderId);
-      }, 5000);
+      }, 10000);
     }
 
     async function triggerDriverDeparture(orderId) {
@@ -6605,14 +6625,6 @@
             <button type="button" onclick="cyclePinnedTrackerOrder(1)" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-black text-white/90 active:scale-95 transition">下一筆 ›</button>
           </div>
 
-          ${shouldShowTerminalBanner ? `
-            <div style="background-color: var(--yx-orange);" class="text-white rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shadow-sm">
-              <div class="text-base font-black tracking-tight">
-                ${isPickup ? '接機前往航廈：' : '送機前往航廈：'}${escapeHtml(terminalBadgeText)}
-              </div>
-            </div>
-          ` : ''}
-
           ${dropoffRelayBannerHtml}
           ${cardAmountWarningHtml}
 
@@ -6637,9 +6649,17 @@
             ${multiStopsRouteHtml}
           </div>
 
+          ${shouldShowTerminalBanner ? `
+            <div style="background-color: var(--yx-orange);" class="text-white rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shadow-sm">
+              <div class="text-base font-black tracking-tight">
+                ${isPickup ? '接機前往航廈：' : '送機前往航廈：'}${escapeHtml(terminalBadgeText)}
+              </div>
+            </div>
+          ` : ''}
+
           ${flightRadarSectionHtml}
-          ${vehicleCardHtml}
           ${departedSummaryCardHtml}
+          ${vehicleCardHtml}
           ${primarySwipeHtml}
 
           <div class="pt-2 border-t border-white/10 grid grid-cols-3 gap-2">
